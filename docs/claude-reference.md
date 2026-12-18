@@ -1,6 +1,6 @@
 # Claude app reference: top bar, composer and answer text
 
-What Claude's own apps show, measured from public screenshots on 2026-12-05, and what AK.AI took from them. Sizes are points, read off the images, so they are approximate (±2). No Anthropic artwork or logos are used in AK.AI.
+What Claude's own apps show, measured from public screenshots on 2026-12-05, and what IK.AI took from them. Sizes are points, read off the images, so they are approximate (±2). No Anthropic artwork or logos are used in IK.AI.
 
 ## Sources
 
@@ -37,13 +37,13 @@ What Claude's own apps show, measured from public screenshots on 2026-12-05, and
 
 The model menu lists the models with a checkmark on the current one. Below them «Effort» opens the current model's effort levels (Low, Medium, High, Extra high, Max; not every model has every level, and some have none), with the model's recommended level marked «Default»; the composer shows the chosen model and effort next to the send button. The choice belongs to the open chat: picking in one chat leaves the others as they are, and a new chat starts with the last model and effort picked (Claude's help article «Change the model, effort, and thinking settings», https://support.claude.com/en/articles/8664678, read 2026-12-06).
 
-## What AK.AI uses
+## What IK.AI uses
 
 - **Mac toolbar:** no title, no model picker, no new-chat button (new chat is in the sidebar, ⌘N still works). Two system toolbar items, both at `.controlSize(.large)`: the sidebar button (`sidebar.left`), the app's own item in the sidebar column right after the window controls, as in Claude's app, in place of the split view's toggle; and «···», the chat menu, while a chat is open. At the regular size macOS 26 draws a SwiftUI toolbar item as a glass pill only as wide as its glyph, about 26–30 × 35, the narrow tall pill seen in TestFlight 15.1; at the large size it is a circle of about 33 × 35, like Finder's single toolbar buttons (36). The size used to follow the app's text scale (regular at 1.0, large at 1.15, extra large from 1.3); now it is always large. With the sidebar open the sidebar button is a plain glyph, as the split view's toggle was; with it closed it is a glass circle.
 - **iPhone header:** no title and no model picker; sidebar button in a 44 glass circle on the left; new chat and «···» in one glass capsule on the right with 4 inside each end (44 + 44 + 8 = 96 wide, near Claude's 104).
 - **Chat in a project:** the one exception to «no title». The project's name, small secondary text after a folder glyph, opens the project: on the iPhone and iPad right after the sidebar button, on the Mac at the top of the chat column, under the toolbar, which stays empty.
 - **Composer, both platforms:** text on top (16 from the shell edge, 14 from the top), controls row under it at every length: «+» on the left; on the right the model name as compact secondary text with a chevron (type(15), chevron type(11), 4 apart, 10 side insets, a 30-tall capsule fill on hover on the Mac), followed by « · <effort>» only when the effort is not the model's default, the mic, the send / voice disc. The model menu has Claude's «Effort» submenu under the models. The row has 8 side and 4 bottom insets; the shell keeps `ComposerShape` (radius 24 at this height, like the iPhone app). The mic stays while typing, as in Claude's composer, so the model name does not jump.
-- **Not taken:** the model name sits on the right on both platforms (Andrei's choice; Claude's iPhone app puts it on the left beside «+»); AK.AI keeps its own glyphs, monochrome palette and 44 touch targets, with no filled circles behind «+» and the mic.
+- **Not taken:** the model name sits on the right on both platforms (Andrei's choice; Claude's iPhone app puts it on the left beside «+»); IK.AI keeps its own glyphs, monochrome palette and 44 touch targets, with no filled circles behind «+» and the mic.
 
 ## Answer text
 
@@ -61,13 +61,13 @@ Read on 2026-12-05 from claude.ai's public static assets: the stylesheet `https:
 | under a heading | flow × 0.667 | 7.5 |
 | code block lines | 13 px on 20 px (1.5) | |
 
-The reply face is Anthropic Serif (x-height 0.54 em). It has no Cyrillic and its metric-matched fallbacks cover only Latin, so a Russian reply is set in plain Georgia, x-height 0.481 em: 7.2 px of x-height on a 21 px line. SF's x-height is 0.526 em, so at the same em values AK.AI's Russian text looked denser than Claude's.
+The reply face is Anthropic Serif (x-height 0.54 em). It has no Cyrillic and its metric-matched fallbacks cover only Latin, so a Russian reply is set in plain Georgia, x-height 0.481 em: 7.2 px of x-height on a 21 px line. SF's x-height is 0.526 em, so at the same em values IK.AI's Russian text looked denser than Claude's.
 
 The desktop shot (sans reply face, 1 em ≈ 34 px at 3840 wide) agrees: lines 53 px apart (1.55 em), list items 72 (2.1 em), paragraph to list 81 (2.36 em). It is an older build (January 2026): roomier list items, no extra gap after a list.
 
-**What AK.AI uses.** The same rules, converted to SF by x-height: each Claude distance, baseline to baseline, × 0.526 / 0.481 = 1.094, minus SF's own line height (1.193 em), because SwiftUI's line spacing and block margins are added to the font's line box while CSS line-height is the whole box. Values are em of the reply size (17 at the default text size on iPhone and Mac) and follow the text size setting. A heading's top is the paragraph gap plus Claude's extra (h-space − 1) × flow, converted the same way.
+**What IK.AI uses.** The same rules, converted to SF by x-height: each Claude distance, baseline to baseline, × 0.526 / 0.481 = 1.094, minus SF's own line height (1.193 em), because SwiftUI's line spacing and block margins are added to the font's line box while CSS line-height is the whole box. Values are em of the reply size (17 at the default text size on iPhone and Mac) and follow the text size setting. A heading's top is the paragraph gap plus Claude's extra (h-space − 1) × flow, converted the same way.
 
-| | Claude (baseline to baseline) | AK.AI | At 17 (before) |
+| | Claude (baseline to baseline) | IK.AI | At 17 (before) |
 |---|---|---|---|
 | line spacing | 1.4 em | +0.34 em, line 1.53 em | +5.8 (+3.7) |
 | paragraph gap; also quotes, code blocks and question cards between Markdown parts | 2.15 em | 1.16 em | 20 (16) |
@@ -79,9 +79,9 @@ The desktop shot (sans reply face, 1 em ≈ 34 px at 3840 wide) agrees: lines 53
 | code lines | 1.5 | +0.31 em of the 13 pt code, 1.5 | 19.5 (19) |
 | heading lines | 1.25 for `#`, 1.3 below | +0.17 em on H1, +0.23 em below | |
 
-User bubbles and the reasoning text share the theme and follow the same rules. Not taken: Claude's heading sizes (`#` at 1.375 em or less) and its list and quote indents; AK.AI keeps headings at 24 / 22 / 20 and its own indents. MarkdownUI uses the larger of two neighbouring margins, which gives Claude's top-only margins for these values; in a loose list (blank lines between items) it keeps the paragraph gap between items, where Claude uses the item gap.
+User bubbles and the reasoning text share the theme and follow the same rules. Not taken: Claude's heading sizes (`#` at 1.375 em or less) and its list and quote indents; IK.AI keeps headings at 24 / 22 / 20 and its own indents. MarkdownUI uses the larger of two neighbouring margins, which gives Claude's top-only margins for these values; in a loose list (blank lines between items) it keeps the paragraph gap between items, where Claude uses the item gap.
 
-Wide tables: Claude puts a table in a `.prose-scroll` box that scrolls sideways, so a table never widens the chat. AK.AI does the same on iPhone and Mac: no cell is narrower than its longest word (at most 16 em), a table whose narrowest layout fits the column is laid out as before, and a wider one scrolls sideways inside the column.
+Wide tables: Claude puts a table in a `.prose-scroll` box that scrolls sideways, so a table never widens the chat. IK.AI does the same on iPhone and Mac: no cell is narrower than its longest word (at most 16 em), a table whose narrowest layout fits the column is laid out as before, and a wider one scrolls sideways inside the column.
 
 ## Dark theme
 
@@ -94,7 +94,7 @@ Claude's and ChatGPT's chat areas are dark grey, not black. Values from their pu
 | ChatGPT | `--color-border` | #0000001A | #FFFFFF26 (#424242 over #212121) | the same file |
 | Claude | `--bg-100` → `--_gray-800`, the chat background | | hsl(60 6.5% 12.2%) ≈ #21211D | https://assets-proxy.anthropic.com/claude-ai/v1/_next/static/css/5f9618b8fe0ac1d6.css |
 
-**What AK.AI uses (dark only, light is unchanged).** ChatGPT's #212121 was tried first; Andrei wanted it darker, so the chat surface sits halfway between black and it, and the surfaces on it sit halfway between their old values on black and ChatGPT's:
+**What IK.AI uses (dark only, light is unchanged).** ChatGPT's #212121 was tried first; Andrei wanted it darker, so the chat surface sits halfway between black and it, and the surfaces on it sit halfway between their old values on black and ChatGPT's:
 
 - `background` #111111: the chat on the Mac and iPhone (also behind the iPhone drawer), the voice screen and the file viewer;
 - `containerHighest` #222222: cards, attachments and the composer before iOS / macOS 26;
@@ -110,7 +110,7 @@ Sources, read on 2026-12-10:
 - Claude's Settings → Usage («Your usage limits»): one row per limit, the name on the left with when it resets under it, a thin rounded bar filled with the used share and the share as a caption. Claude's help article «About limit resets» (https://support.claude.com/en/articles/17007452-about-limit-resets) names the limits (a five-hour session limit and a weekly usage limit), says their resets are listed in Settings → Usage and that a message in the chat says when a limit is reached. The iPhone app keeps the same page in its Settings.
 - Cursor's and Codex's composers: a small ring next to the model picker that fills as the context is used; hovering names the share, clicking opens the details.
 
-**What AK.AI uses.**
+**What IK.AI uses.**
 
 - **Rows** (Mac popover and iPhone page): the title on the left («Текущая сессия» for the five-hour window, «Неделя · все модели», «Fable · неделя»), the reset in local time under it («Сброс в 14:20», «Сброс завтра в 09:00», «Сброс в пт, 12 дек., в 09:00»; no line when the hub does not know it); on the right a 100 × 6 rounded bar filled with the used share, as Claude draws it, and under it what is left («Осталось 77 %», Andrei's choice; Claude's caption gives the used share). Only the windows the hub reports, in its order: Andrei's own account has no five-hour window, so there is no row and no placeholder for it.
 - **Colours:** grey (`secondaryText`) fill; `warning` (orange) when 20 % or less is left (80 % used) or the hub says `allowed_warning`; `danger` (red) when the window is exhausted.

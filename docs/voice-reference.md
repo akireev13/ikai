@@ -1,6 +1,6 @@
 # Voice mode reference
 
-AK.AI's voice screen follows the full-screen voice mode of the ChatGPT iOS app (Settings → Voice → Separate mode, the blue orb screen). This page records what the real app shows and how AK.AI maps it. Anything not seen in a source is marked **unconfirmed**.
+IK.AI's voice screen follows the full-screen voice mode of the ChatGPT iOS app (Settings → Voice → Separate mode, the blue orb screen). This page records what the real app shows and how IK.AI maps it. Anything not seen in a source is marked **unconfirmed**.
 
 ## Sources
 
@@ -53,23 +53,23 @@ Sizes are points on a 393 pt wide iPhone, measured from source 1 and checked aga
 | Muted | In the chat version the mic button shows a slashed mic. In separate mode: **unconfirmed**. | 7 |
 | Ended | Back to the chat, which shows “Voice chat ended”. | 1 |
 
-## AK.AI
+## IK.AI
 
 `Akai/UI/Shared/Voice/Voice.swift` (screen), `VoiceOrb.swift` (orb), `VoiceDemo.swift` (screenshot states).
 
 - **Screen:** `Palette.background`; no title, timer or model name. The orb is 44 % of the stage width, at most 62 % of its height and 240 pt, at least 64 pt; its centre sits at 46 % of the stage height (the area between the top bar and the button row). On an iPhone that puts it at ≈ 172 pt and ≈ 46 % of the screen, as in the app; in a 700 × 440 Mac window it is ≈ 185 pt.
-- **Top bar:** one trailing `ToolbarGlyph`, captions (`captions.bubble` / `captions.bubble.fill`), no background, as in the app. Captions are off by default (`@AppStorage("voiceCaptions")`). When on, the orb moves up (its top at 16 % of the stage height left over by the orb, its size at most 42 % of the stage height) and the transcript (while listening and thinking) or the spoken reply (while speaking) shows under it, type(17), centred, scrolling and held at the end. Where the app puts captions is unconfirmed, so this placement is AK.AI's.
-- **Button row:** the standard-voice layout, because AK.AI has two of the four buttons: mic at the leading edge, end at the trailing edge, a hint between them. Circles type(56) (`Palette.dynamic(0xF3F3F3, 0x262626)`), glyphs type(20) semibold in `text`, centres 60 pt from the edges, the row at most 480 wide and centred (Mac), 16 above the safe area on iPhone (≈ 78 pt from the screen edge to the centres, as in the app) and 24 on Mac. Muted: `mic.slash.fill` on a `primary` disc with an `onPrimary` glyph, the app's look for a toggle that is on (the muted look itself is unconfirmed). End: `xmark`, grey, Escape on the Mac. The mic is dimmed and disabled while connecting, as in the app.
+- **Top bar:** one trailing `ToolbarGlyph`, captions (`captions.bubble` / `captions.bubble.fill`), no background, as in the app. Captions are off by default (`@AppStorage("voiceCaptions")`). When on, the orb moves up (its top at 16 % of the stage height left over by the orb, its size at most 42 % of the stage height) and the transcript (while listening and thinking) or the spoken reply (while speaking) shows under it, type(17), centred, scrolling and held at the end. Where the app puts captions is unconfirmed, so this placement is IK.AI's.
+- **Button row:** the standard-voice layout, because IK.AI has two of the four buttons: mic at the leading edge, end at the trailing edge, a hint between them. Circles type(56) (`Palette.dynamic(0xF3F3F3, 0x262626)`), glyphs type(20) semibold in `text`, centres 60 pt from the edges, the row at most 480 wide and centred (Mac), 16 above the safe area on iPhone (≈ 78 pt from the screen edge to the centres, as in the app) and 24 on Mac. Muted: `mic.slash.fill` on a `primary` disc with an `onPrimary` glyph, the app's look for a toggle that is on (the muted look itself is unconfirmed). End: `xmark`, grey, Escape on the Mac. The mic is dimmed and disabled while connecting, as in the app.
 - **Hint:** type(13) `secondaryText`, up to two lines: «Подключение…» while connecting, «Микрофон выключен» while muted, «Нажмите, чтобы прервать» while thinking and speaking (tap anywhere interrupts, as standard voice said), «Нажмите, чтобы повторить» after a failure. Nothing while listening or transcribing, as in the app.
 - **Orb:** drawn in SwiftUI: a sky gradient, a blurred wavy sea (`VoiceOrbWave`) whose horizon rises, falls and tilts slowly as in the app, blurred deep-blue and light patches, and white cloud puffs (a band along the horizon, small tops above it, thin wisps in the sky and dipping into the blue) that drift both ways and bob, clipped to a circle and rendered with `drawingGroup()`; colours from the table above. One `TimelineView` drives it; `VoiceOrbClock` eases speed, level, gain and breathing per frame, so state changes never jump. Same look on iOS 17 / macOS 14 and later.
 - **States:**
 
-| Phase | AK.AI |
+| Phase | IK.AI |
 |---|---|
 | Connecting | A `primary` dot (black / light grey) 26 % of the orb, pulsing (scale 0.9–1.02, 1.4 s); on connect the dot grows and fades while the orb grows out of it (spring 0.6 s). |
 | Listening, silent | Full size, saturation 0.9, clouds drifting at speed 1. |
 | Listening, speaking | As silent; the orb grows with the mic level up to +10 % and the sea rises up to 10 % of the orb, both smoothed. |
-| Thinking / transcribing | 88 % size, saturation 0.75, drift at 0.55, breathing ± 4.5 % every 1.6 s. AK.AI's own: the app has no thinking state. |
+| Thinking / transcribing | 88 % size, saturation 0.75, drift at 0.55, breathing ± 4.5 % every 1.6 s. IK.AI's own: the app has no thinking state. |
 | Speaking | Saturation 1.05, drift at 1.8, grows with the playback level (`outputLevel`) up to +16 %, sea rising with it. |
 | Muted | Saturation 0.45, drift at 0.35, no level reaction; the mic button as above. |
 | Failed | Grey (saturation 0), 88 %, still; error banner under the top bar; tap to retry. |
@@ -81,7 +81,7 @@ Sizes are points on a 393 pt wide iPhone, measured from source 1 and checked aga
 
 | App element | Why |
 |---|---|
-| Camera button (live video) | AK.AI has no video input. |
+| Camera button (live video) | IK.AI has no video input. |
 | More (…) button: screen share and other options | No screen share; nothing else to put there. |
 | Share (top bar) | Nothing to share from a live voice session. |
 | Voice settings (sliders, top bar) | No voice or settings sheet reachable from this screen. |

@@ -1,14 +1,22 @@
-# Building and shipping AK.AI
+# Building and shipping IK.AI
 
-AK.AI ships through TestFlight only. GitHub Actions builds it on a macOS runner and uploads it; nothing is built on the Linux server, and no Mac is needed.
+IK.AI ships through TestFlight only. GitHub Actions in [akireev13/ikai](https://github.com/akireev13/ikai) builds it on a macOS runner and uploads it; nothing is built on the Linux server, and no Mac is needed.
+
+IK.AI is a separate app from AK.AI: its own bundle ids, URL scheme, keychain, server and icon, so both install side by side on one iPhone and one Mac.
 
 | | |
 |---|---|
-| App name on devices | AK.AI (the project, targets and bundle ids keep the code name Akai) |
-| Bundle ids | `dev.kireyeu.akai` (iPhone, iPad and Mac, one multiplatform target), `dev.kireyeu.akai.watchkitapp` (Apple Watch) |
-| URL scheme | `akai://` (`akai://pair?link=<pairing link>` or `akai://pair?server=<url>&code=<code>`) |
+| App name on devices | IK.AI (the project, targets, scheme and Swift module keep the code name Akai) |
+| Mac app | `IKAI.app` (product name `IKAI`, module name `Akai`), so it sits next to AK.AI's `Akai.app` in Applications |
+| Bundle ids | `dev.kireyeu.ikai` (iPhone, iPad and Mac, one multiplatform target), `dev.kireyeu.ikai.watchkitapp` (Apple Watch) |
+| URL scheme | `ikai://` (`ikai://pair?link=<pairing link>` or `ikai://pair?server=<url>&code=<code>`) |
 | Minimum OS | iOS 17, macOS 14, watchOS 10 |
-| Server | `https://ai.kireyeu.dev` by default; another one can be typed on the sign-in screen (“Server: …”) |
+| Server | `https://ikai.kireyeu.dev` by default; another one can be typed on the sign-in screen (“Server: …”) |
+
+## Shipping
+
+1. Push to `main` of `akireev13/ikai`.
+2. Run the TestFlight workflow: Actions → TestFlight → Run workflow (or `gh workflow run TestFlight -R akireev13/ikai -f platforms=both`).
 
 ## Builds
 
@@ -19,15 +27,15 @@ AK.AI ships through TestFlight only. GitHub Actions builds it on a macOS runner 
 
 ## One-time setup (no Mac needed)
 
-1. **Bundle id.** [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list) → Certificates, Identifiers & Profiles → Identifiers → “+” → App IDs → App → description `Akai`, explicit Bundle ID `dev.kireyeu.akai` → Continue → Register. (The watch id `dev.kireyeu.akai.watchkitapp` is registered by the first upload run.)
+1. **Bundle id.** [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list) → Certificates, Identifiers & Profiles → Identifiers → “+” → App IDs → App → description `IKAI`, explicit Bundle ID `dev.kireyeu.ikai` → Continue → Register. (The watch id `dev.kireyeu.ikai.watchkitapp` is registered by the first upload run.)
 2. **App record.** [App Store Connect](https://appstoreconnect.apple.com) → Apps → “+” → New App:
    - Platforms: **iOS** and **macOS**;
-   - Name: `Akai` (the name has to be unique in the store; if it is taken, use `Akai Chat` — the name under the icon is “AK.AI” either way);
+   - Name: `IKAI` (the name has to be unique in the store; if it is taken, use `IKAI Chat` — the name under the icon is “IK.AI” either way);
    - Primary language: Russian;
-   - Bundle ID: `dev.kireyeu.akai`;
-   - SKU: `akai`;
+   - Bundle ID: `dev.kireyeu.ikai`;
+   - SKU: `ikai`;
    - User access: Full access.
-3. **API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → “+”: name `GitHub Actions`, access **Admin** (automatic signing creates certificates and profiles, which needs Admin). Download the `.p8` file (it can be downloaded only once) and note the Key ID and the Issuer ID shown above the list. They go into the repository's Actions secrets `ASC_KEY_P8` (the file's text), `ASC_KEY_ID` and `ASC_ISSUER_ID`.
+3. **API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → “+”: name `GitHub Actions`, access **Admin** (automatic signing creates certificates and profiles, which needs Admin). Download the `.p8` file (it can be downloaded only once) and note the Key ID and the Issuer ID shown above the list. They go into the Actions secrets of `akireev13/ikai`: `ASC_KEY_P8` (the file's text), `ASC_KEY_ID` and `ASC_ISSUER_ID`.
 4. **Testers.** App Store Connect → the app → TestFlight → Internal Testing → “+”: a group called “Me”, add yourself, and turn on automatic distribution so every new build reaches you.
 5. **Install.** TestFlight on the iPhone and on the Mac shows the app under its App Store Connect name once a build is processed (about 10–30 minutes after the upload). The watch app installs from the iPhone's Watch app → Available Apps, or by itself if automatic app install is on.
 
@@ -42,7 +50,7 @@ Xcode Cloud also works with this project (`ci_scripts/ci_post_clone.sh` is ready
 
 ## Google sign-in
 
-The app signs in with Google through the system browser sheet (no Google SDK), with PKCE. It uses the iOS OAuth client `542683373907-7krb7tp4i74hiftf4eda5be1cjv05sc1.apps.googleusercontent.com` (build setting `AKAI_GOOGLE_CLIENT_ID` of the Akai target); the native Mac app has the same bundle id and uses the same client. The id token's audience is that client id, which the server accepts, so no web client is needed: `AKAI_GOOGLE_SERVER_CLIENT_ID` stays empty. If it is ever set, the app asks Google for a token for that audience instead. While `AKAI_GOOGLE_CLIENT_ID` is empty the Google button is hidden.
+The app signs in with Google through the system browser sheet (no Google SDK), with PKCE. It uses the iOS OAuth client `542683373907-7krb7tp4i74hiftf4eda5be1cjv05sc1.apps.googleusercontent.com` (build setting `AKAI_GOOGLE_CLIENT_ID` of the Akai target), the same client AK.AI uses; the native Mac app has the same bundle id and uses the same client. The id token's audience is that client id, which the server accepts, so no web client is needed: `AKAI_GOOGLE_SERVER_CLIENT_ID` stays empty. If it is ever set, the app asks Google for a token for that audience instead. While `AKAI_GOOGLE_CLIENT_ID` is empty the Google button is hidden.
 
 ## Package versions
 
