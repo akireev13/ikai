@@ -182,14 +182,14 @@ enum DemoMode {
         )
         let app = HubProject(
             id: appProject,
-            name: "AK.AI",
+            name: "IK.AI",
             description: "Приложение для iPhone, iPad и Mac.",
             instructions: "Пиши на Swift и SwiftUI, повторяй дизайн Conduit. Без комментариев в коде.",
             skills: [
                 HubProjectSkill(name: "release-notes", description: "Пишет заметки к сборке TestFlight по коммитам с прошлой сборки."),
             ],
             folders: [
-                HubProjectFolder(mac: "12", folder: "demo-akai", name: "akai", path: "/Users/andrei/Projects/akai", macName: mac, online: true),
+                HubProjectFolder(mac: "12", folder: "demo-akai", name: "ikai", path: "/Users/andrei/Projects/ikai", macName: mac, online: true),
             ],
             files: [
                 HubProjectFile(name: "design-mapping.md", path: ".projects/prj_demo_akai/design-mapping.md", size: 132_000, mime: "text/markdown", modified: (now - 20 * hour).timeIntervalSince1970),

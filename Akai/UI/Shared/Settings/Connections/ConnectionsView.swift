@@ -200,7 +200,7 @@ struct ConnectionsView: View {
             }
             Button("Cancel", role: .cancel) { }
         } message: { mac in
-            Text("Claude will stop using \(mac.name). It connects again only when access is turned on in AK.AI on that Mac. Files Claude brought over from it stay in your files.")
+            Text("Claude will stop using \(mac.name). It connects again only when access is turned on in IK.AI on that Mac. Files Claude brought over from it stay in your files.")
         }
     }
 
@@ -214,7 +214,7 @@ struct ConnectionsView: View {
         if !items.isEmpty || macSupported {
             ConnectionsSection(
                 title: Text("Computers"),
-                footer: Text("Claude can use a Mac while AK.AI runs there with access turned on. Commands and changes ask you first while “Ask for confirmation” is on.")
+                footer: Text("Claude can use a Mac while IK.AI runs there with access turned on. Commands and changes ask you first while “Ask for confirmation” is on.")
             ) {
                 if items.isEmpty {
                     ConnectionsRowFrame {
@@ -222,7 +222,7 @@ struct ConnectionsView: View {
 #if os(macOS)
                         ConnectionsTexts(title: Text("This Mac is not connected"), subtitle: Text("Turn on access to let Claude use its folders and run commands."))
 #else
-                        ConnectionsTexts(title: Text("No Mac yet"), subtitle: Text("Open AK.AI on your Mac and turn on Settings → Access to this Mac."))
+                        ConnectionsTexts(title: Text("No Mac yet"), subtitle: Text("Open IK.AI on your Mac and turn on Settings → Access to this Mac."))
 #endif
                     }
                 } else {

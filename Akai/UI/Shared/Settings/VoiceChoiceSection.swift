@@ -50,7 +50,7 @@ struct VoiceChoiceSection: View {
             Text("Speech").appFont(.headline)
         } footer: {
             if serverSpeech {
-                Text("AK.AI reads answers aloud and talks in voice mode with this voice, in Russian and English.")
+                Text("IK.AI reads answers aloud and talks in voice mode with this voice, in Russian and English.")
                     .appFont(.footnote)
             }
         }

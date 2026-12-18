@@ -11,14 +11,14 @@ python3 -m venv "$root/.macprobe-venv"
 
 flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePackagesDirPath .spm -derivedDataPath .build COMPILER_INDEX_STORE_ENABLE=NO)
 xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS=.github/e2e/Akai-e2e.entitlements | xcbeautify --renderer github-actions
-app="$root/.build/Build/Products/Debug/Akai.app"
+app="$root/.build/Build/Products/Debug/IKAI.app"
 
 fake_port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
 hub="http://127.0.0.1:$fake_port"
 FAKE_LONG_SECONDS=${FAKE_LONG_SECONDS:-50} python3 "$root/.github/e2e/fake_hub.py" --port "$fake_port" --scenario scroll > "$out/fake-hub.log" 2>&1 &
 fake=$!
 cleanup() {
-  pkill -f "$app/Contents/MacOS/Akai" 2>/dev/null || true
+  pkill -f "$app/Contents/MacOS/IKAI" 2>/dev/null || true
   kill "$fake" 2>/dev/null || true
 }
 trap cleanup EXIT

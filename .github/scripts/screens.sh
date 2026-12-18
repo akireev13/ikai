@@ -49,16 +49,16 @@ print(fallback)
 ')
   xcrun simctl boot "$device" || true
   xcrun simctl bootstatus "$device" -b
-  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Akai.app
+  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/IKAI.app
   xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
-  xcrun simctl launch "$device" dev.kireyeu.akai -AkaiDemo new
+  xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
   sleep 25
 
   shot() {
     local name=$1 appearance=$2 screen=$3 claude=$4
     xcrun simctl ui "$device" appearance "$appearance"
-    xcrun simctl terminate "$device" dev.kireyeu.akai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.akai -AkaiDemo "$screen" -AkaiClaude "$claude" -AppleLanguages "(ru)" -AppleLocale ru_RU
+    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo "$screen" -AkaiClaude "$claude" -AppleLanguages "(ru)" -AppleLocale ru_RU
     sleep 8
     xcrun simctl io "$device" screenshot "$out/$name.png"
     for _ in 1 2 3 4; do
@@ -105,20 +105,20 @@ print(fallback)
   browsershot() {
     local name=$1 appearance=$2 url=$3
     xcrun simctl ui "$device" appearance "$appearance"
-    xcrun simctl terminate "$device" dev.kireyeu.akai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.akai -AkaiDemo chat -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiBrowse "$url"
+    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo chat -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiBrowse "$url"
     sleep 18
     xcrun simctl io "$device" screenshot "$out/$name.png"
   }
 
   browsershot iphone-browser light https://claude.ai/login
   browsershot iphone-browser-dark dark https://claude.ai/login
-  cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.akai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report.txt" || echo "::warning::No iOS speech voice report"
+  cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report.txt" || echo "::warning::No iOS speech voice report"
   for language in english russian; do
-    xcrun simctl terminate "$device" dev.kireyeu.akai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.akai -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language"
+    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language"
     sleep 8
-    cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.akai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report-$language.txt" || echo "::warning::No iOS speech voice report for $language"
+    cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report-$language.txt" || echo "::warning::No iOS speech voice report for $language"
   done
 
   runshot() {
@@ -126,8 +126,8 @@ print(fallback)
     shift 3
     fake_start "${scenario:-shots}"
     xcrun simctl ui "$device" appearance "$appearance"
-    xcrun simctl terminate "$device" dev.kireyeu.akai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.akai -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
+    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
     sleep 10
     xcrun simctl io "$device" screenshot "$out/$name.png"
     for _ in 1 2 3 4; do
@@ -154,8 +154,8 @@ print(fallback)
     shift 2
     fake_start projects-shots
     xcrun simctl ui "$device" appearance "$appearance"
-    xcrun simctl terminate "$device" dev.kireyeu.akai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.akai -AkaiHubURL "$hub" -AkaiHubKey screens -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
+    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
     sleep 10
     xcrun simctl io "$device" screenshot "$out/$name.png"
     for _ in 1 2 3 4; do
@@ -177,7 +177,7 @@ print(fallback)
   projectshot iphone-project-groups-sidebar light -AkaiOpenProject prj_build000000000000000000 -AkaiShowSidebar 1 -sidebar.openProjects prj_build000000000000000000
   projectshot iphone-project-groups-sidebar-dark dark -AkaiOpenProject prj_build000000000000000000 -AkaiShowSidebar 1 -sidebar.openProjects prj_build000000000000000000
   fake_stop
-  xcrun simctl terminate "$device" dev.kireyeu.akai >/dev/null 2>&1 || true
+  xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
   xcrun simctl shutdown "$device" || true
 fi
 
@@ -187,8 +187,8 @@ if [ "$platforms" = ios ]; then
 fi
 
 xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= | xcbeautify --renderer github-actions
-app="$PWD/.build/Build/Products/Debug/Akai.app"
-containers="$HOME/Library/Containers/dev.kireyeu.akai/Data/Documents"
+app="$PWD/.build/Build/Products/Debug/IKAI.app"
+containers="$HOME/Library/Containers/dev.kireyeu.ikai/Data/Documents"
 plutil -extract CFBundleName raw "$app/Contents/Info.plist" | sed 's/^/CFBundleName: /'
 plutil -extract CFBundleDisplayName raw "$app/Contents/Info.plist" | sed 's/^/CFBundleDisplayName: /'
 for lang in en ru; do
@@ -198,7 +198,7 @@ done
 macshot() {
   local name=$1 screen=$2 size=$3 style=${4:-Light} claude=${5:-off}
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/Akai" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude "$claude" -AkaiWindow "$size" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/IKAI" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude "$claude" -AkaiWindow "$size" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   capture "$name" $!
 }
 
@@ -206,7 +206,7 @@ macshot_hub() {
   local name=$1 chat=$2 style=${3:-Light}
   fake_start "${scenario:-shots}"
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/Akai" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/IKAI" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   capture "$name" $!
 }
 
@@ -215,7 +215,7 @@ macshot_project() {
   shift 2
   fake_start projects-shots
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/Akai" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@" &
+  "$app/Contents/MacOS/IKAI" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@" &
   capture "$name" $!
 }
 
@@ -223,7 +223,7 @@ macshot_project() {
 macshot_browser() {
   local name=$1 style=$2 url=$3
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/Akai" -AkaiDemo chat -AkaiClaude on -AkaiSnapshot "$name" -AkaiWindow fit -AkaiBrowse "$url" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/IKAI" -AkaiDemo chat -AkaiClaude on -AkaiSnapshot "$name" -AkaiWindow fit -AkaiBrowse "$url" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   capture "$name" $!
 }
 
@@ -287,7 +287,7 @@ macshot_browser mac-browser-dark Dark https://claude.ai/login
 macmenu() {
   local name=$1 style=$2
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/Akai" -AkaiDemo new -AkaiEffort max -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/IKAI" -AkaiDemo new -AkaiEffort max -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   local pid=$!
   for _ in $(seq 1 30); do
     sleep 1
@@ -310,7 +310,7 @@ macmenu mac-model-menu Light
 macmenu mac-model-menu-dark Dark
 cp "$containers/speech-voice-report.txt" "$out/mac-speech-voice-report.txt" 2>/dev/null || cp "$HOME/Documents/speech-voice-report.txt" "$out/mac-speech-voice-report.txt" 2>/dev/null || echo "::warning::No Mac speech voice report"
 for language in english russian; do
-  "$app/Contents/MacOS/Akai" -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language" &
+  "$app/Contents/MacOS/IKAI" -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language" &
   pid=$!
   sleep 10
   cp "$containers/speech-voice-report.txt" "$out/mac-speech-voice-report-$language.txt" 2>/dev/null || cp "$HOME/Documents/speech-voice-report.txt" "$out/mac-speech-voice-report-$language.txt" 2>/dev/null || echo "::warning::No Mac speech voice report for $language"

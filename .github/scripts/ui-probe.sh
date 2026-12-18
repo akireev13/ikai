@@ -72,12 +72,12 @@ print(fallback)
 echo "Simulator: $device"
 xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Akai.app
+xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/IKAI.app
 xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl ui "$device" appearance light
-xcrun simctl launch "$device" dev.kireyeu.akai -AkaiDemo new
+xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
 sleep 15
-xcrun simctl terminate "$device" dev.kireyeu.akai || true
+xcrun simctl terminate "$device" dev.kireyeu.ikai || true
 
 xcodebuild build-for-testing -project "$probe/UIProbe.xcodeproj" -scheme UIProbe -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$root/.build-probe" COMPILER_INDEX_STORE_ENABLE=NO | xcbeautify --renderer github-actions
 
@@ -124,12 +124,12 @@ serve() {
           ;;
         scrolllog)
           mkdir -p "$(dirname "$out/$argument")"
-          app_data=$(xcrun simctl get_app_container "$device" dev.kireyeu.akai data 2>/dev/null || true)
+          app_data=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
           cp "$app_data/Documents/probe-scroll.txt" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
           ;;
         sample)
           mkdir -p "$(dirname "$out/$argument")"
-          app_pid=$(pgrep -f '/Akai\.app/Akai( |$)' | head -1 || true)
+          app_pid=$(pgrep -f '/IKAI\.app/IKAI( |$)' | head -1 || true)
           if [ -n "$app_pid" ]; then
             ps -o pid=,%cpu=,state= -p "$app_pid" > "$out/$argument.txt" 2>&1 || true
             sample "$app_pid" 3 -mayDie -file "$out/$argument-stack.txt" >> "$out/$argument.txt" 2>&1 || true
@@ -189,7 +189,7 @@ set -e
 touch "$channel/quit"
 wait "$server" || true
 stop_fake
-container=$(xcrun simctl get_app_container "$device" dev.kireyeu.akai data 2>/dev/null || true)
+container=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
 if [ -n "$container" ] && ls "$container"/Documents/probe-browser-*.txt >/dev/null 2>&1; then
   mkdir -p "$out/BrowserProbe"
   cp "$container"/Documents/probe-browser-*.txt "$out/BrowserProbe/" || true

@@ -18,9 +18,9 @@ enum DictationError: LocalizedError {
         switch self {
         case .microphoneDenied:
 #if os(macOS)
-            return String(localized: "Allow AK.AI to use the microphone in System Settings.")
+            return String(localized: "Allow IK.AI to use the microphone in System Settings.")
 #else
-            return String(localized: "Allow AK.AI to use the microphone in Settings.")
+            return String(localized: "Allow IK.AI to use the microphone in Settings.")
 #endif
         case .noMicrophone:
             return String(localized: "No microphone is available.")

@@ -16,9 +16,9 @@ enum MacHelper {
         var errorDescription: String? {
             switch self {
             case .unavailable:
-                return String(localized: "macOS did not give AK.AI a folder for the helper.")
+                return String(localized: "macOS did not give IK.AI a folder for the helper.")
             case .wrongFolder:
-                return String(localized: "Choose the folder AK.AI opened, without moving to another one.")
+                return String(localized: "Choose the folder IK.AI opened, without moving to another one.")
             }
         }
     }
@@ -65,7 +65,7 @@ enum MacHelper {
         panel.canCreateDirectories = false
         panel.showsHiddenFiles = false
         panel.prompt = String(localized: "Install")
-        panel.message = String(localized: "AK.AI puts a small helper in this folder so Claude's commands run with your rights. Click Install to allow it.")
+        panel.message = String(localized: "IK.AI puts a small helper in this folder so Claude's commands run with your rights. Click Install to allow it.")
         guard panel.runModal() == .OK, let chosen = panel.url else { return false }
         let expected = directory.standardizedFileURL.resolvingSymlinksInPath().path
         guard chosen.standardizedFileURL.resolvingSymlinksInPath().path == expected else {

@@ -7,17 +7,17 @@
 	<key>AkaiGoogleServerClientID</key>
 	<string>$(AKAI_GOOGLE_SERVER_CLIENT_ID)</string>
 	<key>CFBundleName</key>
-	<string>AK.AI</string>
+	<string>IK.AI</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string>dev.kireyeu.akai</string>
+			<string>dev.kireyeu.ikai</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>akai</string>
+				<string>ikai</string>
 			</array>
 		</dict>
 	</array>

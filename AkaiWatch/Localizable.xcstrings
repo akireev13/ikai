@@ -1,36 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "AK.AI": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AK.AI"
-          }
-        }
-      }
-    },
-    "AK.AI has a question.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "У AK.AI есть вопрос."
-          }
-        }
-      }
-    },
-    "AK.AI wants to continue. Allow it?": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AK.AI хочет продолжить. Разрешить?"
-          }
-        }
-      }
-    },
     "Allow": {
       "localizations": {
         "ru": {
@@ -71,12 +41,12 @@
         }
       }
     },
-    "Ask AK.AI": {
+    "Ask IK.AI": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спросите AK.AI"
+            "value": "Спросите IK.AI"
           }
         }
       }
@@ -141,6 +111,36 @@
         }
       }
     },
+    "IK.AI": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IK.AI"
+          }
+        }
+      }
+    },
+    "IK.AI has a question.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У IK.AI есть вопрос."
+          }
+        }
+      }
+    },
+    "IK.AI wants to continue. Allow it?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IK.AI хочет продолжить. Разрешить?"
+          }
+        }
+      }
+    },
     "Listen": {
       "localizations": {
         "ru": {
@@ -181,12 +181,12 @@
         }
       }
     },
-    "Open AK.AI on your iPhone to connect the watch": {
+    "Open IK.AI on your iPhone to connect the watch": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте AK.AI на iPhone, чтобы подключить часы"
+            "value": "Откройте IK.AI на iPhone, чтобы подключить часы"
           }
         }
       }

@@ -23,7 +23,7 @@ final class ClaudeLoginRelay: @unchecked Sendable {
         }
     }
 
-    private let queue = DispatchQueue(label: "dev.kireyeu.akai.login-relay")
+    private let queue = DispatchQueue(label: "dev.kireyeu.ikai.login-relay")
     private let upstream: NWEndpoint
     private let parameters: NWParameters
     private var listener: NWListener?

@@ -188,7 +188,7 @@ def mac_rule():
     section("Mac rule")
     row("Default text scale", None, "— (phone/tablet only)",
         S(SCALE, "isMac ? 1.15 : 1.0"), "1.15 on Mac, 1.0 on iOS",
-        "AK.AI's Mac app uses Conduit's tablet layout.")
+        "IK.AI's Mac app uses Conduit's tablet layout.")
     row("`Metrics.type(x)`", None, "—",
         S(PAL, "size / CGFloat(TextScale.platformDefault)"), "x / 1.15 on Mac, x on iOS",
         "Fonts and control sizes; the Mac renders x pt at the default scale. Paddings and radii are raw points on both.")
@@ -288,11 +288,11 @@ def palette():
                  "static let onPrimary = dynamic(0xFFFFFF, 0x000000)", "0xFFFFFF", "0x000000",
                  "`buttonPrimaryText` is the neutral that contrasts more with `primary`, which is this colour in both modes.",
                  extra=(C(EXT, "Color get buttonPrimaryText => _onSurfaceColor(variant.primary);"),))
-    row("`accent` (AK.AI alias)", [reg("primary", "FF000000"), reg("primary", "FFECECEC", True)], "primary 0xFF000000 / 0xFFECECEC",
+    row("`accent` (IK.AI alias)", [reg("primary", "FF000000"), reg("primary", "FFECECEC", True)], "primary 0xFF000000 / 0xFFECECEC",
         S(PAL, "static let accent = primary"), "= `primary`",
-        "AK.AI's tint alias. Conduit's own `accent` role (0xFFECECEC / 0xFF232323) is AK.AI's `control`.")
-    row("`accentText` (AK.AI alias)", [reg("primaryForeground", "FFFFFFFF"), reg("primaryForeground", "FF000000", True)],
-        "primaryForeground 0xFFFFFFFF / 0xFF000000", S(PAL, "static let accentText = onPrimary"), "= `onPrimary`", "AK.AI alias.")
+        "IK.AI's tint alias. Conduit's own `accent` role (0xFFECECEC / 0xFF232323) is IK.AI's `control`.")
+    row("`accentText` (IK.AI alias)", [reg("primaryForeground", "FFFFFFFF"), reg("primaryForeground", "FF000000", True)],
+        "primaryForeground 0xFFFFFFFF / 0xFF000000", S(PAL, "static let accentText = onPrimary"), "= `onPrimary`", "IK.AI alias.")
     palette_pair("`success`",
                  gen("statusSuccess60", "FF10A37F"), gen("statusSuccess60", "FF10A37F", True), "0xFF10A37F", "0xFF10A37F",
                  "static let success = dynamic(0x10A37F, 0x10A37F)", "0x10A37F", "0x10A37F",
@@ -310,10 +310,10 @@ def palette():
     row("`ink(light, dark)` base", [gen("neutralOnSurface", "FF000000"), gen("neutralOnSurface", "FFECECEC", True)],
         "textPrimary 0xFF000000 / 0xFFECECEC",
         S(PAL, "dynamic(0x000000, 0xECECEC, lightAlpha: light, darkAlpha: dark)"), "0x000000 / 0xECECEC at the given alphas",
-        "Every “a% / b%” value is textPrimary at that alpha: `textPrimary.withValues(alpha:)` in Conduit, `ink` in AK.AI.")
+        "Every “a% / b%” value is textPrimary at that alpha: `textPrimary.withValues(alpha:)` in Conduit, `ink` in IK.AI.")
     row("`selection` (sidebar row selected)", C(CT, ": (theme.isDark ? 0.13 : 0.08);"), "8% / 13%",
         S(PAL, "static let selection = ink(0.08, 0.13)"), "8% / 13%",
-        "Conduit blends it over `surfaceBackground`; AK.AI draws it translucent on the same background, which gives the same colour.")
+        "Conduit blends it over `surfaceBackground`; IK.AI draws it translucent on the same background, which gives the same colour.")
     row("`pressed` (sidebar row pressed)", C(CT, "? (theme.isDark ? 0.19 : 0.13)"), "13% / 19%",
         S(PAL, "static let pressed = ink(0.13, 0.19)"), "13% / 19%")
     row("`inlineCode` (inline code chip)", C(MDS, "alpha: dark ? 0.14 : 0.07,"), "7% / 14%",
@@ -342,7 +342,7 @@ def metrics():
     row("`control`", [C(MCI, "static const double _composerControlSize = TouchTarget.minimum;"), C(EXT, "static const double minimum = 44.0;")],
         "TouchTarget.minimum 44", S(PAL, "static let control = type(44)"), "type(44)")
     row("`column`", None, "—", S(PAL, "static let column: CGFloat = 740"), "740",
-        DEVIATION + "The 740 message column is AK.AI's own; Conduit's reply runs to the bubbles' trailing margin.")
+        DEVIATION + "The 740 message column is IK.AI's own; Conduit's reply runs to the bubbles' trailing margin.")
 
 
 def chrome():
@@ -429,7 +429,7 @@ def composer():
         [S(IOS, ".foregroundStyle(Palette.text.opacity(isFocusedInput ? 1 : 0.88))"), S(MIN, ".foregroundStyle(Palette.text.opacity(isFocusedInput ? 1 : 0.88))")],
         "0.88, 1 when focused", "Conduit also goes to 1 while the field has text or is recording.")
     row("Placeholder text", [C(MCI, "AppLocalizations.of(context)!.messageHintText;"), C(EN, '"messageHintText": "Ask Conduit",'), C(RU, '"messageHintText": "Спросите Conduit",')],
-        "messageHintText “Ask Conduit” / «Спросите Conduit»", [S(COMP, 'Text("Ask AK.AI")'), xc("Ask AK.AI", "Спросите AK.AI")], "“Ask AK.AI” / «Спросите AK.AI»",
+        "messageHintText “Ask Conduit” / «Спросите Conduit»", [S(COMP, 'Text("Ask IK.AI")'), xc("Ask IK.AI", "Спросите IK.AI")], "“Ask IK.AI” / «Спросите IK.AI»",
         "Same wording with the product name.")
     row("Placeholder colour", [C(MCI, "final Color placeholderColor = context.conduitTheme.textSecondary"), C(MCI, ".withValues(alpha: 0.5);")],
         "textSecondary 50%", S(COMP, ".foregroundStyle(Palette.secondaryText.opacity(0.5))", n=1), "`secondaryText` 50%")
@@ -607,7 +607,7 @@ def user_bubble():
         [S(MLV, "bubbleWidth: windowWidth > 0 ? min(windowWidth * 0.78, 640) : 640,"), S(CMV, ".frame(maxWidth: bubbleWidth, alignment: .trailing)"),
          S(PAL, "proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing"), S(APP, ".tracksWindowWidth()")],
         "min(78% of the window width, 640)",
-        "Both take the whole window, safe areas included: `MediaQuery.sizeOf` in Conduit, the `windowWidth` environment value read at the window root (`tracksWindowWidth`) in AK.AI.")
+        "Both take the whole window, safe areas included: `MediaQuery.sizeOf` in Conduit, the `windowWidth` environment value read at the window root (`tracksWindowWidth`) in IK.AI.")
     row("Leading space", C(UMB, "margin: const EdgeInsets.only(bottom: Spacing.lg, left: Spacing.xxl),"), "left margin Spacing.xxl 48",
         S(CMV, "Spacer(minLength: 48)"), "48 minimum")
     row("Space below", C(UMB, "margin: const EdgeInsets.only(bottom: Spacing.lg, left: Spacing.xxl),"), "Spacing.lg 24",
@@ -822,7 +822,7 @@ def code_block():
         "the same 141-name table, else “Plain Text” / «Обычный текст»; unknown ids capitalised after a space, `_`, `-`, `.`, `/` or `+`")
     row("Copy glyph", [C(MDC, "static const String copySymbol = 'square.on.square';"), C(MDC, "static const double copyGlyphSize = 14;")],
         "square.on.square 14, textSecondary", [S(CBV, 'Image(systemName: copied ? "checkmark" : "square.on.square")'), S(CBV, ".appFont(size: Metrics.type(14))")],
-        "square.on.square type(14), `secondaryText`", "Conduit draws 16 where the native SF Symbol is unavailable; AK.AI always has it.")
+        "square.on.square type(14), `secondaryText`", "Conduit draws 16 where the native SF Symbol is unavailable; IK.AI always has it.")
     row("Copy target", [C(MDC, "minWidth: 44,", n=1, after="label: _isCopied ? l10n?.codeCopied : l10n?.copy,"),
                         C(MDC, "horizontal: Spacing.md - Spacing.xs,", n=1, after="label: _isCopied ? l10n?.codeCopied : l10n?.copy,")],
         "at least 44 × 36, glyph 12 from the trailing edge", [S(CBV, ".padding(.horizontal, 12)"), S(CBV, ".frame(minWidth: 44, minHeight: 36)")], "at least 44 × 36, glyph 12 from the trailing edge")
@@ -845,8 +845,8 @@ def empty_state():
     section("Empty state")
     row("Greeting size", C(CP, "static const double _emptyStateGreetingFontSize = 28;"), "28",
         [S(ECV, ".appFont(size: Metrics.type(28), weight: .bold)"), S(START, ".appFont(size: Metrics.type(28), weight: .bold)"), S(START, "let largest: CGFloat = wide ? 150 : 120"), S(START, "ProjectPlate(project: project, compact: !wide) {")],
-        "type(28); a new chat shows it under the AK.AI logo (150, 120 when narrower than 560, down to 64 when the height is short) with up to 4 recent project cards below (2 columns from 560, 1 compact column below); cards that do not fit above the composer are left out, all of them when even one row does not fit; the project screen shows the greeting alone",
-        DEVIATION + "Ilya: a new chat outside a project opens the start screen: the AK.AI logo and wordmark, this greeting and the recent projects as engraved cards.")
+        "type(28); a new chat shows it under the IK.AI logo (150, 120 when narrower than 560, down to 64 when the height is short) with up to 4 recent project cards below (2 columns from 560, 1 compact column below); cards that do not fit above the composer are left out, all of them when even one row does not fit; the project screen shows the greeting alone",
+        DEVIATION + "Ilya: a new chat outside a project opens the start screen: the IK.AI logo and wordmark, this greeting and the recent projects as engraved cards.")
     row("Greeting line height", C(CP, "static const double _emptyStateGreetingLineHeight = 34;"), "34",
         S(ECV, ".appFont(size: Metrics.type(28), weight: .bold)"), "system (≈ 33.4 for SF 28)", "One line in practice.")
     row("Greeting weight", C(CP, "fontWeight: FontWeight.w700,", n=1, after="letterSpacing: _emptyStateGreetingTracking,"), "w700",
@@ -872,7 +872,7 @@ def message_list():
     row("Horizontal padding", [C(CP, "horizontalPadding: Spacing.inputPadding,"), C(EXT, "static const double inputPadding = 16.0;")], "Spacing.inputPadding 16",
         S(MLV, ".padding(.horizontal, 16)"), "16")
     row("Column width", None, "—", [S(MLV, ".frame(maxWidth: Metrics.column)"), S(MAC, ".frame(maxWidth: Metrics.column)", n=1)], "740",
-        DEVIATION + "Message column max width 740 is AK.AI's own; the Mac composer shares it.")
+        DEVIATION + "Message column max width 740 is IK.AI's own; the Mac composer shares it.")
 
     section("Scroll to latest")
     button = "Widget _buildScrollToBottomButton(BuildContext context) {"
@@ -893,7 +893,7 @@ def message_list():
         "the user detached from the bottom and is more than 48 from the latest (hides under 12)",
         [S(MLV, "!following && !nearBottom"), S(MLV, "near: geometry.contentSize.height - bottom < 120")],
         "the list stopped following the latest message and is more than 120 from the end; following resumes only at the very end",
-        DEVIATION + "AK.AI shows the button only past 120 from the end, so a short scroll up while reading the newest lines does not bring it up.")
+        DEVIATION + "IK.AI shows the button only past 120 from the end, so a short scroll up while reading the newest lines does not bring it up.")
     row("Appear and hide", [C("lib/features/chat/widgets/chat_scroll_to_latest_button.dart", "stiffness: 380,"), C("lib/features/chat/widgets/chat_scroll_to_latest_button.dart", "static const double riseDistance = 10;")],
         "critically damped spring (stiffness 380), fades and rises 10",
         [S(MLV, ".interpolatingSpring(mass: 1, stiffness: 380, damping: 39)"), S(MLV, ".transition(.opacity.combined(with: .offset(y: 10)))")],
@@ -902,7 +902,7 @@ def message_list():
         "selection haptic, smooth scroll to the latest, following resumes",
         [S(MLV, "Haptics.shared.selection()"), S(MLV, "withAnimation(nil) {", n=1, after="private func jumpToLatest(")],
         "selection haptic, an instant jump to the latest message, following resumes",
-        DEVIATION + "AK.AI scrolls the list without animation: an animated programmatic scroll locks up SwiftUI's lazy stack (4 of 5 sends hung the iPhone app in 27.1).")
+        DEVIATION + "IK.AI scrolls the list without animation: an animated programmatic scroll locks up SwiftUI's lazy stack (4 of 5 sends hung the iPhone app in 27.1).")
     row("Label", [C(EN, '"scrollToBottom": "Scroll to Bottom",'), C(RU, '"scrollToBottom": "Прокрутить вниз",')], "Scroll to Bottom / Прокрутить вниз",
         [S(MLV, '.help(Text("Scroll to bottom"))'), xc("Scroll to bottom", "Прокрутить вниз")], "tooltip and accessibility label «Scroll to bottom» / «Прокрутить вниз»")
     row("Position per chat", [C(CP, "_savedScrollAnchors[id] = anchor;"), C(CP, "while (_savedScrollAnchors.length > 20) {"), C("lib/features/chat/widgets/chat_timeline_viewport.dart", "offsetWithinMessage: best.rect.top - insetY,")],
@@ -988,7 +988,7 @@ def sidebar():
         "a 16 spinner in place of the date while the server generates",
         [S(CHL, "let status: ChatStatus = state == .working ? .working : (state == .background ? .background : (unread ? .ready : .idle))"), S(CHL, ".scaledFrame(width: Metrics.sidebar(14), height: Metrics.sidebar(14))"),
          S(CHL, "PulsingMark(pulsing: !reduceMotion)"), S(CHL, "animation.toValue = 0.35"), S(CHL, "static let duration: CFTimeInterval = 0.6"), S(STORE, "func activity(for conversation: Conversation) -> Activity {")],
-        "the AK.AI mark sidebar(14) before the title, pulsing (opacity 1 → 0.35 and back, 0.6 s each way, run by Core Animation; still under Reduce Motion), "
+        "the IK.AI mark sidebar(14) before the title, pulsing (opacity 1 → 0.35 and back, 0.6 s each way, run by Core Animation; still under Reduce Motion), "
         "while the chat has a running run (the server's `runs` or the device's own); the date stays",
         DEVIATION + "Ilya: a working chat shows the app's mark instead of a spinner; nothing in the row is redrawn per frame.")
     row("Chat waiting for an answer", [C(CT, "if (isAwaitingApproval && !isLoading) {"), C(CT, "Platform.isIOS", n=1, after="if (isAwaitingApproval && !isLoading) {"),
@@ -1035,7 +1035,7 @@ def sidebar():
         [S(CHL, "if showsProjects {"), S(CHL, pinned_header), S(CHL, recent_header), S(CHL, "if !pinned.isEmpty {"), S(CHL, "if !recent.isEmpty {"),
          S(CHL, "conversations.filter { $0.pinned && !inProject($0) }"), S(CHL, "conversations.filter { !$0.pinned && !inProject($0) }")],
         "Projects (when the server has them), then Pinned and Recent, each only when it has chats; a chat in a project sits under its project only, and search lists it again",
-        DEVIATION + "Andrei: projects come first, above the chat sections; Conduit puts Folders between Pinned and Recent. AK.AI's projects stand in for Conduit's folders.")
+        DEVIATION + "Andrei: projects come first, above the chat sections; Conduit puts Folders between Pinned and Recent. IK.AI's projects stand in for Conduit's folders.")
     row("Section: Pinned", [C(EN, '"pinned": "Pinned",'), C(RU, '"pinned": "Закреплено",')], "“Pinned” / «Закреплено»",
         [S(CHL, pinned_header), xc("Pinned", "Закреплено")], "“Pinned” / «Закреплено»")
     row("Section: Recent", [C(EN, '"recent": "Recent",'), C(RU, '"recent": "Недавние",')], "“Recent” / «Недавние»",
@@ -1050,7 +1050,7 @@ def sidebar():
                             C(SSH, "color: style.color ?? theme.iconSecondary,")],
         "SF chevron.down as drawn at the header's 15 pt semibold (13.75 wide), painted in the header tone",
         [S(CHL, 'Image(systemName: "chevron.down")'), S(CHL, ".appFont(size: Metrics.sidebar(15), weight: .semibold)", n=1, after=section_header)],
-        "chevron.down sidebar(15) semibold in `sectionHeader`", "Conduit paints the symbol's outline; AK.AI draws the symbol.")
+        "chevron.down sidebar(15) semibold in `sectionHeader`", "Conduit paints the symbol's outline; IK.AI draws the symbol.")
     row("Chevron turn", [C(SSH, "turns: expanded ? 0 : closedTurns,"), C(SSH, ": -0.25;"), C(SSH, "duration: context.motionDuration(AnimationDuration.fast),"),
                          C(SSH, "curve: Curves.easeOutCubic,"), C(EXT, "static const Duration fast = Duration(milliseconds: 200);")],
         "down when open, −90° (toward the trailing edge) when closed, 200 ms easeOutCubic",
@@ -1176,7 +1176,7 @@ def phone_drawer():
     row("Drawer kind", [C(DSP, "? 0.84"), C(DSP, "roundPushedContent: sliding,"), C(SETS, "get<bool>(PreferenceKeys.slidingSidebarEnabled) ?? false,")],
         "sliding drawer (0.84 of the width, rounded pushed content) when the Sliding sidebar setting is on; off by default, when the sidebar takes the full width",
         S(SBM, "init(fraction: CGFloat = 0.84,"), "always the sliding drawer",
-        DEVIATION + "AK.AI always uses Conduit's opt-in sliding drawer.")
+        DEVIATION + "IK.AI always uses Conduit's opt-in sliding drawer.")
     row("Width", [C(RDL, "return (w * widget.maxFraction).clamp(maximum.clamp(0.0, 280.0), maximum);"), C(RDL, ": (w - 48.0).clamp(0.0, 520.0);")],
         "0.84 × width, kept within 280 … min(width − 48, 520)", S(SBM, "(view.bounds.width * fraction).rounded()"), "0.84 × width, rounded, no limits",
         "The same on every phone 375 pt and wider.")
@@ -1259,12 +1259,12 @@ def prompt_cards():
         "4 above the composer (the stack's 8 less 4), 16 side margins")
     row("Banner title fallback", None, "—",
         [S(UAV, 'content.title.isEmpty ? String(localized: "Claude is not connected") : content.title'), xc("Claude is not connected", "Claude не подключён")],
-        "“Claude is not connected” / «Claude не подключён»", "AK.AI's own: the server's Claude banner.")
+        "“Claude is not connected” / «Claude не подключён»", "IK.AI's own: the server's Claude banner.")
     row("Reconnecting card", None, "—",
         [S(UAV, 'Text("No connection to the server. Reconnecting…")'), S(UAV, ".scaledFrame(width: 21, height: 21)"),
          xc("No connection to the server. Reconnecting…", "Нет связи с сервером. Переподключаюсь…")],
         "the prompt surface: type(16) semibold “No connection to the server. Reconnecting…” / «Нет связи с сервером. Переподключаюсь…», a 21 pt growing-circle indicator in `secondaryText`",
-        "AK.AI's own; Conduit has no reconnecting card in the chat.")
+        "IK.AI's own; Conduit has no reconnecting card in the chat.")
 
 
 def message_files():
@@ -1314,7 +1314,7 @@ def message_files():
         DEVIATION + "The system formatter localizes the units and picks the digits.")
     row("Deleted file", C(EXT, "static const double medium = 0.5;", n=1, after="class Alpha {"), "— (no deleted state; Alpha.medium is 0.5)",
         [S(FC, ".opacity(file.isDeleted ? 0.5 : 1)"), S(FK, 'parts.append(String(localized: "File deleted"))'), xc("File deleted", "Файл удалён")],
-        "card at 50%, meta “.EXT • File deleted” / «Файл удалён», not tappable", "AK.AI's own state.")
+        "card at 50%, meta “.EXT • File deleted” / «Файл удалён», not tappable", "IK.AI's own state.")
     row("Assistant files", [C(AMW, "spacing: Spacing.sm,", n=1, after="Widget _buildNonImageFiles(List<dynamic> nonImageFiles) {"),
                             C(AMW, "constraints: const BoxConstraints(maxWidth: 300, maxHeight: 100),")],
         "Wrap, 8 apart both ways, cards up to 300 wide", flow, "flow layout, 8 apart, cards up to 300 wide")
@@ -1351,7 +1351,7 @@ def message_files():
         [S(MAV, 'Label("Open", systemImage: "eye")'), S(MAV, 'Label("Share or Save", systemImage: "square.and.arrow.up")'), S(MAV, 'Label("Copy Link", systemImage: "link")'),
          xc("Open", "Открыть"), xc("Share or Save", "Поделиться или сохранить"), xc("Copy Link", "Скопировать ссылку")],
         "Open, Share or Save (iOS) / Save As…, Open in Default App (Mac), Copy Link: «Открыть», «Поделиться или сохранить», «Скопировать ссылку»",
-        "AK.AI's own.")
+        "IK.AI's own.")
 
 
 def file_viewer():
@@ -1409,7 +1409,7 @@ def file_viewer():
          S(FVV, "content.glassEffect(.regular.interactive(), in: Circle())"),
          S(FVV, 'ViewerIconButton(systemImage: "xmark", label: "Close", color: Palette.secondaryText, action: onClose)')],
         "type(36) glass circle (iOS/macOS 26) in type(44), glyph type(20); Close in `secondaryText`, Save and Share in `text`, 4 apart",
-        "Save and Share are AK.AI's.")
+        "Save and Share are IK.AI's.")
     row("Header button labels", None, "—",
         [S(FVV, 'ViewerIconButton(systemImage: "square.and.arrow.down", label: "Save to Files") {'), S(FVV, 'ViewerIconButton(systemImage: "square.and.arrow.up", label: "Share") {', n=1),
          xc("Save to Files", "Сохранить в Файлы"), xc("Share", "Поделиться"), xc("Save", "Сохранить"), xc("Close", "Закрыть")],
@@ -1420,13 +1420,13 @@ def file_viewer():
         [S(FVV, bar), S(FVV, ".fill(Palette.ink(0.1, 0.1))"), S(FVV, ".fill(Palette.primary)", n=1, after=bar), S(FVV, ".frame(height: 4)"),
          S(FVV, ".clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))")],
         "4 tall, radius 4, track 10% / 10%, fill `primary`",
-        "Conduit draws it under an attachment uploading from the composer; AK.AI under a file downloading into the viewer.")
+        "Conduit draws it under an attachment uploading from the composer; IK.AI under a file downloading into the viewer.")
     row("Download card", None, "—",
         [S(FVV, download), S(FVV, ".appFont(size: Metrics.type(48))", n=1, after=download), S(FVV, ".frame(maxWidth: 240)", n=1, after=download),
          S(FVV, ".appFont(size: Metrics.type(15), weight: .semibold)", n=1, after="struct ViewerCapsuleButtonStyle: ButtonStyle {"),
          xc("%@ of %@", "%@ из %@"), xc("Downloading…", "Загрузка…"), xc("Download", "Скачать"), xc("Cancel", "Отменить")],
         "emoji type(48), name, a bar up to 240 wide, “x of y” type(13) semibold at 70%, Cancel; or a Download capsule (type(15) semibold `onPrimary` on `primary`, type(44))",
-        "AK.AI's own, built from the file card's styles.")
+        "IK.AI's own, built from the file card's styles.")
     row("Notices", C(RU, '"retry": "Повторить",'), "retry «Повторить»",
         [S(FVV, 'FileNotice(file: file, message: String(localized: "This file was deleted."))'), xc("This file was deleted.", "Этот файл удалён."),
          xc("Could not download %@.", "Не удалось скачать %@."), xc("Try Again", "Повторить")],
@@ -1440,14 +1440,14 @@ def file_viewer():
         [S(FVT, "fontSize: ((monospaced || markdown ? Metrics.type(13) : Metrics.type(16)) * textScale).rounded()"),
          S(FVT, ".markdownTheme(MarkdownColours.assistant(textScale))"), xc("Rendered", "Просмотр"), xc("Raw", "Исходник")],
         "code and Markdown source type(13) monospaced, plain text type(16), rendered Markdown in the reply style; «Просмотр» / «Исходник» switch",
-        "AK.AI's own viewer, in Conduit's code and body sizes.")
+        "IK.AI's own viewer, in Conduit's code and body sizes.")
     row("Mac side panel", None, "— (phone and tablet sheets only)",
         [S(FVH, "static let minPanel: CGFloat = 320"), S(FVH, "static let minChat: CGFloat = 360"), S(FVH, "static let defaultPanel: Double = 440"),
          S(FVH, ".fill(Palette.background)"), S(FVH, ".frame(width: 9)"), S(FVH, ".sidePanel()"),
          S(ZON, "let shape = RoundedRectangle(cornerRadius: Zones.panelRadius, style: .continuous)", n=1, after="func sidePanel() -> some View {")],
         "a resizable panel beside the chat: 320 minimum, the chat keeps 360, 440 by default and remembered; a rounded paper sheet (radius 12, `sidebar` fill, paper shadow, 8 gap) "
         "with a 9 pt drag area over a 1 pt divider in `background`",
-        DEVIATION + "AK.AI's Mac layout.")
+        DEVIATION + "IK.AI's Mac layout.")
 
 
 def dictation():
@@ -1468,16 +1468,16 @@ def dictation():
         [S(REC, "Haptics.shared.selection()", n=1), S(REC, "Haptics.shared.selection()", n=2)], "selection click, on the mic and on the stop button")
     row("Waiting states", None, "—",
         [S(REC, "case .starting, .transcribing:"), S(REC, ".controlSize(.small)")], "a small spinner in the mic slot while dictation starts or the server transcribes",
-        "AK.AI's own.")
+        "IK.AI's own.")
     row("Nothing heard", None, "—",
         S(SPR, "if case DictationError.nothingRecognised = error {"),
         "silence or no words: back to idle without any message, like ChatGPT's and Claude's dictation",
-        "AK.AI's own.")
+        "IK.AI's own.")
     row("Errors", None, "—",
         [S(REC, '.alert(speechRecognizer.failure?.title ?? "", isPresented:'), S(REC, 'Button(failure.openSettingsTitle) {'),
          xc("Microphone access is off", "Нет доступа к микрофону"), xc("Dictation is unavailable", "Диктовка недоступна"), xc("Could not transcribe", "Не удалось распознать речь")],
         "a system alert, never text over the composer; «Открыть Настройки» when the microphone or speech recognition is off",
-        "AK.AI's own.")
+        "IK.AI's own.")
 
 
 def connections():
@@ -1558,7 +1558,7 @@ def connections():
         "two lines, Enabled / Disabled over the endpoint; a chevron, tap to edit",
         [S(CROW, 'return "\\(status) · \\(host)"'), S(CROW, ".scaledFrame(width: Metrics.type(7), height: Metrics.type(7))"), S(CROW, "HStack(alignment: .center, spacing: 6) {")],
         "one line: a type(7) status dot (`success`, `warning`, `danger`, `tertiaryText`), 6, “status · host”; a menu instead of the chevron",
-        DEVIATION + "The status dot and one-line subtitle are AK.AI's.")
+        DEVIATION + "The status dot and one-line subtitle are IK.AI's.")
     row("Empty state", [C(DC, "? CupertinoIcons.add_circled", n=1), C(DC, "color: context.conduitTheme.buttonPrimary,", n=1, after=empty),
                         C(DC, "size: IconSize.medium,", n=1, after=empty), C(RU, '"directMcpEmptyTitle": "MCP-серверов пока нет"')],
         "a row: title, help, add_circled 20 in buttonPrimary; «MCP-серверов пока нет»",
@@ -1583,12 +1583,12 @@ def connections():
         [S(CROW, 'ConnectionsCapsule(title: Text("Log in"))'), S(CLK, ".appFont(size: Metrics.type(14), weight: .semibold)"), S(CLK, ".fill(prominent ? Palette.primary : Palette.control)"),
          S(CLK, ".padding(.horizontal, 12)"), S(CLK, ".padding(.vertical, 6)"), S(CROW, ".buttonStyle(PressStyle())"), S(COMP, "var scale: CGFloat = 0.96"),
          S(COMP, ".opacity(configuration.isPressed ? 0.8 : 1)", n=1, after="struct PressStyle: ButtonStyle {"), xc("Log in", "Войти")],
-        "capsule: type(14) semibold `onPrimary` on `primary`, 12 × 6, presses to 0.96 at 80% opacity; «Войти»", "AK.AI's own.")
+        "capsule: type(14) semibold `onPrimary` on `primary`, 12 × 6, presses to 0.96 at 80% opacity; «Войти»", "IK.AI's own.")
     row("Titles", [C(EN, '"directConnectionsTitle": "Direct Connections",'), C(RU, '"directConnectionsTitle": "Прямые подключения",')],
         "“Direct Connections” / «Прямые подключения»",
         [S(CVW, '.navigationTitle("Connections")'), xc("Connections", "Подключения"), S(CVW, 'title: Text("From your Claude account"),'),
          xc("From your Claude account", "Из аккаунта Claude"), S(CVW, 'title: Text("Your servers"),'), xc("Your servers", "Свои серверы")],
-        "“Connections” / «Подключения»; sections «Из аккаунта Claude», «Свои серверы»", DEVIATION + "AK.AI's own sections.")
+        "“Connections” / «Подключения»; sections «Из аккаунта Claude», «Свои серверы»", DEVIATION + "IK.AI's own sections.")
 
 
 def streaming_fade():
@@ -1604,10 +1604,10 @@ def streaming_fade():
     row("Fade curve", [C(CMW, "duration: const Duration(milliseconds: 320),"), C(CMW, "curve: Curves.easeOutCubic,", n=1, after="_streamingTextFadeController = AnimationController(")],
         "the markdown widget's suffix fade (off in the chat): 320 ms easeOutCubic over the whole new suffix",
         [S(SRV, "static let fade = 0.32"), S(SRV, "return progress * progress * (3 - 2 * progress)")], "0.32 s smoothstep, word by word",
-        "Same length; AK.AI eases with smoothstep and staggers the words.")
+        "Same length; IK.AI eases with smoothstep and staggers the words.")
     row("Pacing", None, "—",
         [S(SRV, "static let maxLag = 0.45"), S(SRV, "let span = max(0, min(min(max(gap, 0.06), 0.35), now + Self.maxLag - start))")],
-        "a chunk's words start spread over the smoothed gap between chunks (0.06 … 0.35 s), never more than 0.45 s after arrival", "AK.AI's own.")
+        "a chunk's words start spread over the smoothed gap between chunks (0.06 … 0.35 s), never more than 0.45 s after arrival", "IK.AI's own.")
     row("Reduce Motion", C(AMW, "if (_disableAnimations || !_uiTreatsAsStreaming) {"), "no fade",
         [S(SFD, "@Environment(\\.accessibilityReduceMotion) private var reduceMotion"), S(SFD, "guard !reduceMotion else { return nil }")], "no fade")
 
@@ -1623,7 +1623,7 @@ def background_work():
          S(BWV, 'Image(systemName: "terminal")', n=1, after=line_fn), S(BWV, ".appFont(size: Metrics.type(13), weight: .medium)", n=1, after=line_fn),
          S(BWV, ".foregroundStyle(Palette.secondaryText)", n=1, after=line_fn), S(BWV, "HStack(spacing: 6) {", n=1, after=line_fn), S(STORE, "var background: [HubBackgroundTask] {")],
         "above the composer while the chat's `background` is not empty, left-aligned: terminal type(13), the title type(13) medium `secondaryText` on one line, 6 apart",
-        t3 + "the iPhone app's `ThreadStatusLine` (apps/mobile/src/features/threads/thread-context-divider.tsx:68-117) closes the feed with SF Symbol `terminal` 13, the title text-xs medium muted, 6 apart; AK.AI keeps its caption size 13.")
+        t3 + "the iPhone app's `ThreadStatusLine` (apps/mobile/src/features/threads/thread-context-divider.tsx:68-117) closes the feed with SF Symbol `terminal` 13, the title text-xs medium muted, 6 apart; IK.AI keeps its caption size 13.")
     row("Background line title", None, "—",
         [S(BWV, 'return String(localized: "Running \\(tasks.count) commands")'), S(BWV, 'String(localized: "Running a command")'), xc("Running · %@", "В фоне · %@"), xc("Running a command", "Команда в фоне")],
         "one command: “Running · <description>” / «В фоне · <описание>», without a description “Running a command” / «Команда в фоне»; several: “Running 2 commands” / «В фоне: 2 команды»",
@@ -1643,11 +1643,11 @@ def background_work():
          S(CHL, "case .working, .background:", n=1, after="struct ChatStatusMark: View {"),
          S(CHL, '.help(status == .background ? Text("Running in the background") : Text("Claude is working"))'),
          S(CHL, "case .idle, .working, .background:", n=1, after=chat_row), S(STORE, "return conversation.background.isEmpty ? .idle : .background"), xc("Running in the background", "Работает в фоне")],
-        "the pulsing AK.AI mark left of the name, as while Claude answers, with the time on the right, while the chat has background commands and no run; on the project screen and on a collapsed group's header too; tooltip and the row's value “Running in the background” / «Работает в фоне»",
+        "the pulsing IK.AI mark left of the name, as while Claude answers, with the time on the right, while the chat has background commands and no run; on the project screen and on a collapsed group's header too; tooltip and the row's value “Running in the background” / «Работает в фоне»",
         t3 + "the sidebar shows a grey `Waiting` dot while background work holds a thread (apps/web/src/components/Sidebar.logic.ts:1023-1139). **Deviation.** Ilya's spec (Task 2): background work is shown with the same pulsing mark as an answer in progress, so one look means «Claude is busy»; the tooltip and VoiceOver still tell them apart.")
     row("Unread chat, spoken", None, "—",
         [S(CHL, '.accessibilityValue(state == .idle && unread ? Text("Unread") : activityLabel(state))'), xc("Unread", "Не прочитано")],
-        "the row's value “Unread” / «Не прочитано» while it shows the unread dot", "AK.AI's own: VoiceOver and the probes read the dot.")
+        "the row's value “Unread” / «Не прочитано» while it shows the unread dot", "IK.AI's own: VoiceOver and the probes read the dot.")
     row("Answer after waking up", None, "—",
         [S(CMV, 'QueuedCaption(text: "Background work finished", identifier: "message-wake", systemImage: "terminal")'), S(STORE, "wake: row.wake ? true : nil"), xc("Background work finished", "Фоновая работа завершена"),
          S(MLV, "canRegenerate: !message.isWake && message.id == lastAssistantID && conversationState != .loading,")],
@@ -1740,7 +1740,7 @@ def conduit_commit(conduit):
     return result.stdout.strip() if result.returncode == 0 else "unknown"
 
 
-INTRO = """# AK.AI ↔ Conduit design mapping
+INTRO = """# IK.AI ↔ Conduit design mapping
 
 Generated by `docs/tools/design_mapping.py`; do not edit by hand. Regenerate after changing any mapped Swift file:
 
@@ -1748,11 +1748,11 @@ Generated by `docs/tools/design_mapping.py`; do not edit by hand. Regenerate aft
 python3 docs/tools/design_mapping.py --conduit ~/projects/conduit-fork
 ```
 
-Every row finds its lines by pattern, and the script exits non-zero, listing every pattern that matches no line or more than one, so the line numbers are those of the sources it ran on. `--check` verifies that this file is current; `--rev <commit>` reads the AK.AI sources from a commit instead of the working tree; `--show` prints every matched line. Conduit paths are relative to the Conduit repository (commit `{commit}`), AK.AI paths to this repository; a Conduit path ending in `@<revision>` is code Conduit has since removed, read with `git show <revision>:<path>`. {rows} rows.
+Every row finds its lines by pattern, and the script exits non-zero, listing every pattern that matches no line or more than one, so the line numbers are those of the sources it ran on. `--check` verifies that this file is current; `--rev <commit>` reads the IK.AI sources from a commit instead of the working tree; `--show` prints every matched line. Conduit paths are relative to the Conduit repository (commit `{commit}`), IK.AI paths to this repository; a Conduit path ending in `@<revision>` is code Conduit has since removed, read with `git show <revision>:<path>`. {rows} rows.
 
 Values are light / dark where they differ. “a% / b%” is textPrimary (0xFF000000 light, 0xFFECECEC dark) at that alpha. Sizes are points.
 
-**Mac rule.** Conduit is a phone/tablet app, and AK.AI's Mac app uses Conduit's tablet layout. Font and control sizes go through `Metrics.type(x) = x / 1.15`, because the Mac default text scale is 1.15, so the Mac renders x points at the default scale. Paddings and radii are raw points on both platforms.
+**Mac rule.** Conduit is a phone/tablet app, and IK.AI's Mac app uses Conduit's tablet layout. Font and control sizes go through `Metrics.type(x) = x / 1.15`, because the Mac default text scale is 1.15, so the Mac renders x points at the default scale. Paddings and radii are raw points on both platforms.
 
 In Note, **Deviation** marks a deliberate difference and **Differs** a difference that is not one of them.
 """
@@ -1766,7 +1766,7 @@ def render(resolved_rows, commit):
             sections.append(entry[0])
     for name in sections:
         out.append(f"\n## {name}\n")
-        out.append("| Element | Conduit | Conduit value | AK.AI | AK.AI value | Note |")
+        out.append("| Element | Conduit | Conduit value | IK.AI | IK.AI value | Note |")
         out.append("|---|---|---|---|---|---|")
         for entry_section, element, conduit, conduit_value, akai, akai_value, note in resolved_rows:
             if entry_section != name:
@@ -1810,7 +1810,7 @@ def build():
 def main():
     parser = argparse.ArgumentParser(description="Generate docs/design-mapping.md")
     parser.add_argument("--conduit", required=True, type=Path, help="Conduit checkout")
-    parser.add_argument("--rev", help="read AK.AI sources from this git revision instead of the working tree")
+    parser.add_argument("--rev", help="read IK.AI sources from this git revision instead of the working tree")
     parser.add_argument("--check", action="store_true", help="fail if docs/design-mapping.md is not current")
     parser.add_argument("--show", action="store_true", help="print every matched line")
     args = parser.parse_args()

@@ -63,9 +63,9 @@ enum SpeechServiceError: LocalizedError {
         case .speech(let code):
             switch code {
             case "speech_limit":
-                return String(localized: "The monthly speech limit is used up. AK.AI reads answers with the device voice.")
+                return String(localized: "The monthly speech limit is used up. IK.AI reads answers with the device voice.")
             default:
-                return String(localized: "The server could not speak the answer. AK.AI reads it with the device voice.")
+                return String(localized: "The server could not speak the answer. IK.AI reads it with the device voice.")
             }
         }
     }

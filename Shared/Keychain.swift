@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 enum Keychain {
-    static let service = "dev.kireyeu.akai"
+    static let service = "dev.kireyeu.ikai"
 
     static func data(for account: String) -> Data? {
         let query: [String: Any] = [

@@ -521,7 +521,7 @@ final class MacLink {
         case .timedOut:
             return String(localized: "The server took too long to answer. Try again.")
         case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
-            return String(localized: "Can't reach your AK.AI server.")
+            return String(localized: "Can't reach your IK.AI server.")
         default:
             return nil
         }

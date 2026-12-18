@@ -8,7 +8,7 @@ import urllib.request
 import jwt
 
 API = "https://api.appstoreconnect.apple.com"
-BUNDLE_ID = "dev.kireyeu.akai"
+BUNDLE_ID = "dev.kireyeu.ikai"
 GROUP_NAME = "Me"
 KEY_ID = os.environ["ASC_KEY_ID"]
 ISSUER_ID = os.environ["ASC_ISSUER_ID"]

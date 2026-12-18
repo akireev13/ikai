@@ -1,7 +1,7 @@
 import Foundation
 
 enum AkaiServer {
-    static let defaultBaseURL = URL(string: "https://ai.kireyeu.dev")!
+    static let defaultBaseURL = URL(string: "https://ikai.kireyeu.dev")!
 
     static func normalized(_ text: String) -> URL? {
         var value = text.trimmingCharacters(in: .whitespacesAndNewlines)

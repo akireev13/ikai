@@ -162,7 +162,7 @@ struct StartLogo: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "AK.AI"))
+        .accessibilityLabel(Text(verbatim: "IK.AI"))
     }
 
     private func letter(_ text: String) -> some View {

@@ -8,7 +8,7 @@ final class BrowserProbe: ProbeCase {
         guard let key = environment["PROBE_REAL_KEY"], !key.isEmpty else {
             throw XCTSkip("PROBE_REAL_KEY is not set")
         }
-        let server = environment["PROBE_REAL_SERVER"].flatMap { $0.isEmpty ? nil : $0 } ?? "https://ai.kireyeu.dev"
+        let server = environment["PROBE_REAL_SERVER"].flatMap { $0.isEmpty ? nil : $0 } ?? "https://ikai.kireyeu.dev"
         let runner = environment["PROBE_RUNNER_IP"] ?? ""
         note("runner address: \(runner.isEmpty ? "unknown" : runner)")
         setAppearance(.light)
@@ -38,7 +38,7 @@ final class BrowserProbe: ProbeCase {
             setAppearance(.light)
             outside.tap()
             let left = app.wait(for: .runningBackground, timeout: 20) || app.state != .runningForeground
-            note("AK.AI went to the background for Safari: \(left)")
+            note("IK.AI went to the background for Safari: \(left)")
             pause(2)
             shot("safari")
             try require(left, "«Открыть в Safari» did not leave the app")

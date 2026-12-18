@@ -8,7 +8,7 @@ on:
       server:
         description: Server
         type: string
-        default: https://ai.kireyeu.dev
+        default: https://ikai.kireyeu.dev
 
 concurrency:
   group: mac-e2e
@@ -32,7 +32,7 @@ jobs:
       - name: Build, connect and check
         env:
           AKAI_E2E_KEY: ${{ secrets.AKAI_E2E_KEY }}
-          AKAI_E2E_SERVER: ${{ inputs.server || 'https://ai.kireyeu.dev' }}
+          AKAI_E2E_SERVER: ${{ inputs.server || 'https://ikai.kireyeu.dev' }}
         run: .github/scripts/mac-e2e.sh
 
       - uses: actions/upload-artifact@v4

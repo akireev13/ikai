@@ -142,7 +142,7 @@ struct AddConnectionView: View {
     private var accessSection: some View {
         ConnectionsSection(
             title: Text("Access"),
-            footer: Text("Only for servers that give you a token. Leave it empty if the server signs you in on its own page. The token is kept on your AK.AI server and is never shown again.")
+            footer: Text("Only for servers that give you a token. Leave it empty if the server signs you in on its own page. The token is kept on your IK.AI server and is never shown again.")
         ) {
             fieldRow(error: attempted || !token.isEmpty ? tokenProblem : nil) {
                 SecureField(text: $token, prompt: Text("Token (optional)")) {

@@ -186,7 +186,7 @@ final class MacAccess {
                 self?.link?.retryNow()
             }
         }
-        monitor.start(queue: DispatchQueue(label: "dev.kireyeu.akai.mac.network"))
+        monitor.start(queue: DispatchQueue(label: "dev.kireyeu.ikai.mac.network"))
         self.monitor = monitor
         refresh()
     }
@@ -333,7 +333,7 @@ final class MacAccess {
             if scoped {
                 url.stopAccessingSecurityScopedResource()
             }
-            notice = String(localized: "AK.AI could not keep access to \(url.lastPathComponent): \(error.localizedDescription)")
+            notice = String(localized: "IK.AI could not keep access to \(url.lastPathComponent): \(error.localizedDescription)")
             return nil
         }
         let folder = MacFolder(id: UUID().uuidString, path: path, bookmark: bookmark)

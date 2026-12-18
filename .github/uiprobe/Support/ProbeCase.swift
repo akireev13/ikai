@@ -17,7 +17,7 @@ class ProbeCase: XCTestCase {
         var object: [String: Any] = [:]
     }
 
-    static let bundleIdentifier = "dev.kireyeu.akai"
+    static let bundleIdentifier = "dev.kireyeu.ikai"
     private static let session = String(Int(Date().timeIntervalSince1970 * 1000))
     private static var sequence = 0
     private static var hostSilent = false

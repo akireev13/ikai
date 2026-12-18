@@ -11,7 +11,7 @@ final class DraftsProbe: ProbeCase {
     private let textHome = "Черновик главного экрана"
     private let textProject = "Черновик нового чата проекта"
     private let oldQuestion = "Почему ночью растёт время ответа API?"
-    private let placeholders = ["Спросите AK.AI", "Новый чат в проекте"]
+    private let placeholders = ["Спросите IK.AI", "Новый чат в проекте"]
     private let lineLimit = 8
 
     override func setUpWithError() throws {
@@ -253,7 +253,7 @@ final class DraftsProbe: ProbeCase {
         if project.exists {
             return project
         }
-        let placeholder = NSPredicate(format: "placeholderValue CONTAINS %@", "AK.AI")
+        let placeholder = NSPredicate(format: "placeholderValue CONTAINS %@", "IK.AI")
         let view = app.textViews.matching(placeholder).firstMatch
         if view.exists {
             return view

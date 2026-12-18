@@ -134,7 +134,7 @@ struct MacAccessView: View {
                 }
             }
         } footer: {
-            Text("Claude on your AK.AI server can work with the folders below and run commands while AK.AI is open on this Mac. Only your own Claude reaches it. Commands and changes to files ask you in the chat first; you can change that in Connections.")
+            Text("Claude on your IK.AI server can work with the folders below and run commands while IK.AI is open on this Mac. Only your own Claude reaches it. Commands and changes to files ask you in the chat first; you can change that in Connections.")
                 .appFont(.footnote)
         }
     }
@@ -248,7 +248,7 @@ struct MacAccessView: View {
     private var generalSection: some View {
         Section {
             Toggle(isOn: Binding(get: { access.openAtLogin }, set: { access.setOpenAtLogin($0) })) {
-                Text("Open AK.AI at login")
+                Text("Open IK.AI at login")
                     .foregroundStyle(Color(.label))
             }
             .toggleStyle(.switch)
@@ -271,7 +271,7 @@ struct MacAccessView: View {
             }
             .toggleStyle(.switch)
         } footer: {
-            Text("With AK.AI opening at login, Claude can reach this Mac after a restart without you opening the app.")
+            Text("With IK.AI opening at login, Claude can reach this Mac after a restart without you opening the app.")
                 .appFont(.footnote)
         }
     }
@@ -380,11 +380,11 @@ struct MacAccessStatusRow: View {
         case .offline:
             return "No connection to the server"
         case .unsupported:
-            return "Your AK.AI server does not support this yet"
+            return "Your IK.AI server does not support this yet"
         case .refused:
             return "The server did not accept this Mac"
         case .signedOut:
-            return "Sign in to AK.AI first"
+            return "Sign in to IK.AI first"
         case .off:
             return "Off"
         }
@@ -410,7 +410,7 @@ struct MacAccessStatusRow: View {
                 parts.append(refusal)
             }
             if retry != nil {
-                parts.append(String(localized: "AK.AI keeps trying to reconnect."))
+                parts.append(String(localized: "IK.AI keeps trying to reconnect."))
             }
             return parts.isEmpty ? nil : parts.joined(separator: " ")
         default:
