@@ -838,6 +838,7 @@ class State:
         self.refuse = None
         self.timezone = None
         self.groups_enabled = True
+        self.replay = {}
 
     def add_session(self, session_id=None, title=None, created=None, project_id=None):
         now = created or time.time()
@@ -1202,6 +1203,8 @@ class State:
         return sorted((row for row in self.sessions.values() if not row["deleted"]), key=lambda row: row["updated"], reverse=True)
 
     def history(self, session_id, language, base=""):
+        if session_id in self.replay:
+            return json.loads(json.dumps(self.replay[session_id]).replace("{BASE}", base))
         rows = []
         for row in self.messages[session_id]:
             data = row["data"]
@@ -2054,7 +2057,44 @@ def scenario_scroll(state):
     seed_scroll_chat(state, "ses_scroll_a", "Переезд в Лиссабон по шагам", 1, "А", 16)
 
 
-SCENARIOS = {"scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
+def sheet_xlsx(rows):
+    cells = "".join(f'<row r="{index}"><c r="A{index}" t="inlineStr"><is><t>{value}</t></is></c></row>' for index, value in enumerate(rows, 1))
+    parts = {
+        "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+        "_rels/.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+        "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+        "xl/worksheets/sheet1.xml": f'<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>{cells}</sheetData></worksheet>',
+    }
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, text in parts.items():
+            archive.writestr(name, text)
+    return buffer.getvalue()
+
+
+def scenario_replay(state):
+    scenario_probe(state)
+    path = os.environ.get("FAKE_REPLAY") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "replay.json")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as handle:
+        replay = json.load(handle)
+    session = replay["session"]
+    project = state.add_project(replay["project"]["name"], created=session["created"] - 86400)
+    for index, title in enumerate(replay.get("others") or []):
+        seed_chat(state, f"ses_replay_other{index}", title, 60 * (index + 1), [("Привет", "Здравствуйте")], project_id=project["id"])
+    row = state.add_session(session["id"], session["title"], session["created"], project["id"])
+    row["updated"] = session["updated"]
+    row["level"] = row["model"] = session.get("model") or "fable"
+    state.replay[session["id"]] = replay["rows"]
+    for item in replay.get("files") or []:
+        data = sheet_xlsx(["Ааа", "Ббб", "Ввв"])
+        state.chat_files[item["path"]] = {"name": item["name"], "path": item["path"], "data": data, "mime": item.get("mime") or mime_of(item["name"]),
+                                          "modified": item.get("modified") or time.time(), "etag": item.get("etag") or f"{len(data):x}"}
+
+
+SCENARIOS = {"replay": scenario_replay, "scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
 
 
 class Hub:

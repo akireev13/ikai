@@ -189,6 +189,8 @@ set -e
 touch "$channel/quit"
 wait "$server" || true
 stop_fake
+mkdir -p "$out/crashes"
+find "$HOME/Library/Logs/DiagnosticReports" -name 'IKAI*' -newer "$channel" -exec cp {} "$out/crashes/" \; 2>/dev/null || true
 container=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
 if [ -n "$container" ] && ls "$container"/Documents/probe-browser-*.txt >/dev/null 2>&1; then
   mkdir -p "$out/BrowserProbe"
