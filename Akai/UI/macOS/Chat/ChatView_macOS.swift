@@ -151,7 +151,7 @@ struct ChatView: View {
             } action: { width in
                 detailWidth = width
             }
-            .background(ScreenBackground())
+            .neronBackdrop(thinking: conversationStore.conversationState == .loading, free: NeronFace.isFree(conversationStore.messages))
             .background {
                 Button("New Chat", action: onNewConversationTap)
                     .keyboardShortcut(KeyEquivalent("n"), modifiers: .command)
@@ -170,8 +170,8 @@ struct ChatView: View {
             .toolbarBackground(.hidden, for: .windowToolbar)
             .fileViewerHost(resetOn: conversationStore.selectedConversation?.id)
             .chatMenuDialogs(conversationStore, action: $chatAction)
+            .neronSplash()
         }
-        .thinkingGlow(conversationStore.conversationState == .loading)
         .navigationTitle("")
     }
 }

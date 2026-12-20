@@ -7,9 +7,7 @@ import AppKit
 
 extension Palette {
     static let engraving = dynamic(0x4A3E33, 0xD8CCB8)
-    static let wordmark = dynamic(0x1C1713, 0xF3EDE3)
     static let plateEdge = ink(0.06, 0.1)
-    static let logoGlow = dynamic(0x6B5643, 0xF3E6CF, lightAlpha: 0, darkAlpha: 0.07)
 }
 
 struct StartScreen: View {
@@ -18,79 +16,39 @@ struct StartScreen: View {
     var projectStore = ProjectStore.shared
     @State private var appeared = false
 
-    private var greeting: String {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? String(localized: "Hello") : String(localized: "Hello, \(name)")
-    }
-
     private var projects: [HubProject] {
         guard projectStore.enabled else { return [] }
         let sorted = projectStore.projects.sorted { ($0.lastActive ?? .distantPast) > ($1.lastActive ?? .distantPast) }
         return Array(sorted.prefix(4))
     }
 
-    private struct Fit {
-        var logo: CGFloat
-        var gap: CGFloat
-        var shown: Int
-    }
-
-    private func fit(height: CGFloat, wide: Bool, count: Int) -> Fit {
+    private func shown(height: CGFloat, wide: Bool, count: Int) -> Int {
         let columns = wide ? 2 : 1
         let plate = ProjectPlate.height(compact: !wide)
         let header = Metrics.type(13) * 1.3 + 10
-        let text = Metrics.type(28) * 1.3
-        let cardsGap: CGFloat = wide ? 36 : 28
-        let padding: CGFloat = 32
-        let largest: CGFloat = wide ? 150 : 120
-        let smallest: CGFloat = 64
-        let block = { (logo: CGFloat) -> CGFloat in logo * 1.07 + max(logo * 0.12, 17) * 1.25 }
-        let gap = { (logo: CGFloat) -> CGFloat in logo < 120 ? 18 : (wide ? 28 : 22) }
-        let size = { (room: CGFloat) -> CGFloat in
-            let small = (room - 17 * 1.25) / 1.07
-            return small * 0.12 > 17 ? room / 1.22 : small
-        }
-        let cards = { (rows: Int) -> CGFloat in
-            rows == 0 ? 0 : cardsGap + header + CGFloat(rows) * plate + CGFloat(rows - 1) * 12
-        }
-        var rows = (count + columns - 1) / columns
-        while rows > 0 && padding + block(smallest) + gap(smallest) + text + cards(rows) > height {
+        let room = height * (wide ? 0.4 : 0.35)
+        var rows = min((count + columns - 1) / columns, wide ? 2 : 4)
+        while rows > 1 && header + CGFloat(rows) * plate + CGFloat(rows - 1) * 12 > room {
             rows -= 1
         }
-        let rest = height - padding - text - cards(rows)
-        var logo = min(size(rest - gap(largest)), largest)
-        if logo < 120 {
-            logo = min(size(rest - gap(smallest)), 119)
-        }
-        logo = max(logo, smallest)
-        return Fit(logo: logo, gap: gap(logo), shown: min(count, rows * columns))
+        return min(count, rows * columns)
     }
 
     var body: some View {
         GeometryReader { proxy in
             let wide = proxy.size.width >= 560
             let list = projects
-            let layout = fit(height: proxy.size.height, wide: wide, count: list.count)
-            let lift = list.isEmpty ? max(proxy.size.height, 0) * 0.04 : 0
+            let count = shown(height: proxy.size.height, wide: wide, count: list.count)
             ScrollView {
                 VStack(spacing: 0) {
-                    StartLogo(size: layout.logo)
-                    Text(verbatim: greeting)
-                        .appFont(size: Metrics.type(28), weight: .bold)
-                        .tracking(0.38)
-                        .foregroundStyle(Palette.text)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, layout.gap)
-                    if layout.shown > 0 {
-                        projectGrid(Array(list.prefix(layout.shown)), wide: wide)
-                            .padding(.top, wide ? 36 : 28)
+                    if count > 0 {
+                        projectGrid(Array(list.prefix(count)), wide: wide)
                     }
                 }
                 .frame(maxWidth: Metrics.column)
                 .padding(.horizontal, wide ? 24 : 16)
                 .padding(.vertical, 16)
-                .frame(maxWidth: .infinity, minHeight: max(proxy.size.height - lift * 2, 0))
-                .padding(.bottom, lift * 2)
+                .frame(maxWidth: .infinity, minHeight: max(proxy.size.height, 0), alignment: .bottom)
                 .opacity(appeared ? 1 : 0)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -116,62 +74,6 @@ struct StartScreen: View {
                 }
             }
         }
-    }
-}
-
-struct StartLogo: View {
-    var size: CGFloat
-
-    private var letterSize: CGFloat {
-        max(size * 0.12, 17)
-    }
-
-    private var spacing: CGFloat {
-        letterSize * 0.42
-    }
-
-    var body: some View {
-        VStack(spacing: size * 0.07) {
-            Image("akai-logo")
-                .resizable()
-                .interpolation(.high)
-                .scaledToFit()
-                .frame(width: size, height: size)
-                .background {
-                    RadialGradient(stops: [
-                        .init(color: Palette.logoGlow, location: 0),
-                        .init(color: Palette.logoGlow.opacity(0.45), location: 0.3),
-                        .init(color: Palette.logoGlow.opacity(0.12), location: 0.62),
-                        .init(color: Palette.logoGlow.opacity(0), location: 1),
-                    ], center: .center, startRadius: 0, endRadius: size * 1.1)
-                    .frame(width: size * 2.2, height: size * 2.2)
-                    .allowsHitTesting(false)
-                }
-            HStack(spacing: letterSize * 1.1) {
-                rule(from: .leading, to: .trailing)
-                HStack(spacing: spacing) {
-                    letter("N")
-                    letter("E")
-                    letter("R")
-                    letter("O")
-                    letter("N")
-                }
-                rule(from: .trailing, to: .leading)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Neron"))
-    }
-
-    private func letter(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.system(size: letterSize, weight: .semibold))
-            .foregroundStyle(Palette.wordmark)
-    }
-
-    private func rule(from start: UnitPoint, to end: UnitPoint) -> some View {
-        LinearGradient(colors: [Palette.engraving.opacity(0), Palette.engraving.opacity(0.55)], startPoint: start, endPoint: end)
-            .frame(width: size * 0.34, height: 1)
     }
 }
 
