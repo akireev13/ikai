@@ -810,6 +810,7 @@ class State:
         self.joined = {}
         self.hold_joins = False
         self.start_delay = 0.0
+        self.first_delay = 0.0
         self.messages_delay = 0.0
         self.files_delay = 0.0
         self.sessions = {}
@@ -1451,6 +1452,8 @@ def work(run):
     try:
         script = Script(run)
         script.take_joins(early=True)
+        if run.state.first_delay:
+            script.sleep(run.state.first_delay)
         PLAYS[run.behaviour](script)
         script.take_joins(final=True)
         with COND:
@@ -2047,11 +2050,37 @@ def seed_photo_chat(state):
     row["updated"] = now - 2 * 60
 
 
+def ink_answer(number):
+    blocks = []
+    blocks.append(f"Записал правку {number}: в текстах от вашего имени буду писать с приветствием, «пожалуйста» и «спасибо», а вместо прямого указания — просьбу. Коротко и с точными цифрами, как и раньше.")
+    if number % 2 == 0:
+        blocks.append("Образцы с этой поправкой:\n\nЗнакомому подрядчику про Scripta:")
+        blocks.append("```\nПривет! Хотел рассказать: я запустил своё направление — исполнительная документация на аутсорсе. Делаем комплект целиком: АОСР, реестры, исполнительные схемы, паспорта. Сейчас ведём объект по кладке.\nЕсли ИД висит или ПТО не успевает, буду рад помочь. Пришли, пожалуйста, что есть по одному объекту — посмотрю и скажу по срокам и цене. Спасибо!\n```")
+        blocks.append("Напоминание об оплате:")
+        blocks.append("```\nДобрый день! Подскажите, пожалуйста, по счёту № 12 от 14.12 — оплата пока не пришла. Когда планируете поставить в оплату? Если в документах что-то не так, напишите, сегодня же поправлю. Спасибо!\n```")
+    if number % 3 == 0:
+        blocks.append("| Объект | Сумма | Статус |\n|---|---|---|\n| Метроном | 552 541,00 | оплачено |\n| Кладка | 546 997,00 | ждём |\n| Протон | 1 068,43 м² | в работе |")
+    if number % 4 == 1:
+        blocks.append("\n".join(f"{i}. Пункт {i}: проверить объём по КС и сверить с объёмником, потом отправить на подпись." for i in range(1, 7)))
+    blocks.append("Так лучше?\n\n1. Да, сохраняю\n2. Ещё поправить: напишите, что именно")
+    return "\n\n".join(blocks)
+
+
+def seed_ink_chat(state):
+    turns = []
+    for number in range(1, 31):
+        question = ["Чуточку вежливее стоит обращаться", "Сделай короче", "Добавь цифры по объекту", "Проверь ещё раз"][number % 4] + f" ({number})"
+        tools = [("Edit", "ilya-voice.md")] if number % 2 else [("Read", "ilya-voice.md"), ("Edit", "ilya-voice.md")]
+        turns.append((question, ink_answer(number), tools))
+    return seed_chat(state, "ses_scroll_ink", "Голос Ильи", 0.5, turns)
+
+
 def scenario_scroll(state):
     scenario_probe(state)
     seed_scroll_chat(state, "ses_scroll_b", "Ремонт кухни по шагам", 3, "Б", 12)
     seed_photo_chat(state)
     seed_scroll_chat(state, "ses_scroll_a", "Переезд в Лиссабон по шагам", 1, "А", 16)
+    seed_ink_chat(state)
 
 
 SCENARIOS = {"scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
@@ -3270,7 +3299,7 @@ class Handler(BaseHTTPRequestHandler):
         with COND:
             value = self.data.get("new_chat_seconds")
             HUB.state.start_delay = max(0.0, min(float(value), 10.0)) if isinstance(value, (int, float)) else 0.0
-            for key, name in (("messages_seconds", "messages_delay"), ("files_seconds", "files_delay")):
+            for key, name in (("messages_seconds", "messages_delay"), ("files_seconds", "files_delay"), ("first_event_seconds", "first_delay")):
                 value = self.data.get(key)
                 setattr(HUB.state, name, max(0.0, min(float(value), 10.0)) if isinstance(value, (int, float)) else 0.0)
         self.fake_state()
