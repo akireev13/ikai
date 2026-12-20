@@ -84,9 +84,12 @@ enum DemoMode {
         } else if screen == "project-chat" {
             chats.selectedConversation = chats.conversations.first { $0.id == "p1c1" }
             chats.messages = projectMessages
-        } else if screen == "new" || screen == "folder-draft" {
+        } else if screen == "new" || screen == "folder-draft" || screen == "new-thinking" {
             chats.selectedConversation = nil
             chats.messages = []
+            if screen == "new-thinking" {
+                chats.demoThinking()
+            }
             if screen == "folder-draft" {
                 chats.draftFolders = [ChatAttachment.macFolder(id: "demo-shop", name: "Shop", path: "/Users/andrei/Projects/Shop", macName: "MacBook Air Андрея")]
             }
