@@ -22,6 +22,7 @@ final class PerfHook: NSObject {
         var scroll: Bool
         var reload = false
         var typing = false
+        var thinking = false
     }
 
     private let speed: Double = 2500
@@ -84,7 +85,11 @@ final class PerfHook: NSObject {
         try? await Task.sleep(for: .seconds(settle))
         info["scroll_views"] = describeScrollViews()
         info["footprint_mb_settled"] = Self.footprintMB()
-        let plan = [
+        let plan = defaults.string(forKey: "AkaiPerfPlan") == "thinking" ? [
+            Phase(name: "idle", seconds: 20, scroll: false),
+            Phase(name: "thinking", seconds: 40, scroll: false, thinking: true),
+            Phase(name: "after-thinking", seconds: 15, scroll: false),
+        ] : [
             Phase(name: "idle", seconds: 20, scroll: false),
             Phase(name: "typing", seconds: 15, scroll: false, typing: true),
             Phase(name: "scroll", seconds: 30, scroll: true),
@@ -134,12 +139,19 @@ final class PerfHook: NSObject {
             scrolling = true
             startLink()
         }
+        if phase.thinking {
+            ConversationStore.shared.demoThinking()
+            startLink()
+        }
         if phase.reload, let id = ConversationStore.shared.selectedConversation?.id {
             Task { @MainActor in
                 await ConversationStore.shared.reloadMessages(id)
             }
         }
         try? await Task.sleep(for: .seconds(phase.seconds))
+        if phase.thinking {
+            ConversationStore.shared.demoStopThinking()
+        }
         scrolling = false
         let wasTyping = typing
         typing = false
@@ -154,7 +166,7 @@ final class PerfHook: NSObject {
             "main_thread_percent": (Self.threadSeconds(mainThread) - mainStart) / wall * 100,
             "footprint_mb": Self.footprintMB(),
         ]
-        if phase.scroll || phase.typing {
+        if phase.scroll || phase.typing || phase.thinking {
             entry.merge(frameStats(seconds: wall)) { _, new in new }
         }
         if phase.scroll {
