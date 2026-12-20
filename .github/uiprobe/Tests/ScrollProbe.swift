@@ -116,6 +116,35 @@ final class ScrollProbe: ProbeCase {
         XCTAssertFalse(jump.exists, "The button shows after following the answer to its end")
     }
 
+    func testSendWaits() throws {
+        for appearance in [Appearance.light, .dark] {
+            let name = appearance.rawValue
+            try resetFake()
+            _ = fake("POST", "/fake/delay", ["first_event_seconds": 6])
+            launchHub(appearance: appearance, arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
+            try require(waitFor(30) { visible(lastA) }, "Chat A did not open at its last paragraph")
+            pause(1.5)
+            try enter("Привет, как дела?")
+            shot("\(name)-typed")
+            host("record", "ScrollProbe/send-wait-\(name)")
+            pause(0.5)
+            let started = Date()
+            try tapSend()
+            var rows: [String] = []
+            while Date().timeIntervalSince(started) < 12 {
+                let list = paragraphs()
+                let asked = visible("Привет, как дела")
+                rows.append(String(format: "%.1fs asked=%@ jump=%@ %@", Date().timeIntervalSince(started), asked ? "yes" : "no", jump.exists ? "yes" : "no", describe(list)))
+            }
+            host("stop")
+            shot("\(name)-after")
+            host("scrolllog", "ScrollProbe/scroll-\(name)")
+            note("send-wait \(name):\n" + rows.joined(separator: "\n"))
+            app.terminate()
+            pause(1)
+        }
+    }
+
     func testSendResponds() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])

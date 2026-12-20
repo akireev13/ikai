@@ -810,6 +810,7 @@ class State:
         self.joined = {}
         self.hold_joins = False
         self.start_delay = 0.0
+        self.first_delay = 0.0
         self.messages_delay = 0.0
         self.files_delay = 0.0
         self.sessions = {}
@@ -1451,6 +1452,8 @@ def work(run):
     try:
         script = Script(run)
         script.take_joins(early=True)
+        if run.state.first_delay:
+            script.sleep(run.state.first_delay)
         PLAYS[run.behaviour](script)
         script.take_joins(final=True)
         with COND:
@@ -3270,7 +3273,7 @@ class Handler(BaseHTTPRequestHandler):
         with COND:
             value = self.data.get("new_chat_seconds")
             HUB.state.start_delay = max(0.0, min(float(value), 10.0)) if isinstance(value, (int, float)) else 0.0
-            for key, name in (("messages_seconds", "messages_delay"), ("files_seconds", "files_delay")):
+            for key, name in (("messages_seconds", "messages_delay"), ("files_seconds", "files_delay"), ("first_event_seconds", "first_delay")):
                 value = self.data.get(key)
                 setattr(HUB.state, name, max(0.0, min(float(value), 10.0)) if isinstance(value, (int, float)) else 0.0)
         self.fake_state()
