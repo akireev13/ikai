@@ -58,8 +58,8 @@ print(fallback)
     local name=$1 appearance=$2 screen=$3 claude=$4
     xcrun simctl ui "$device" appearance "$appearance"
     xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo "$screen" -AkaiClaude "$claude" -AppleLanguages "(ru)" -AppleLocale ru_RU
-    sleep 8
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo "$screen" -AkaiClaude "$claude" -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiWaveAt "${WAVE_AT:-}"
+    sleep 10
     xcrun simctl io "$device" screenshot "$out/$name.png"
     for _ in 1 2 3 4; do
       [ "$(stat -f%z "$out/$name.png")" -gt 80000 ] && break
@@ -68,7 +68,14 @@ print(fallback)
     done
   }
 
-  shot iphone-chat light chat on
+  for t in 0.45 1.0 1.6; do
+    WAVE_AT=$t
+    shot think-busy-light-$t light thinking on
+    shot think-busy-dark-$t dark thinking on
+    shot think-free-light-$t light new-thinking on
+    shot think-free-dark-$t dark new-thinking on
+  done
+  exit 0
   shot iphone-new light new on
   shot iphone-sidebar light sidebar on
   shot iphone-chat-dark dark chat on
