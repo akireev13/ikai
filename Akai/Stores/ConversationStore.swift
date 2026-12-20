@@ -1116,7 +1116,7 @@ final class ConversationStore {
         let token = UUID().uuidString
         let user = ChatMessage(id: "local-\(UUID().uuidString)", role: "user", content: text, attachments: attachments)
         var assistantID: String?
-        withAnimation {
+        do {
             messages.append(user)
             if !busy {
                 let assistant = ChatMessage(id: "local-\(UUID().uuidString)", role: "assistant", content: "", done: false)
