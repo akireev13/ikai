@@ -333,7 +333,7 @@ struct NeronBackdropHost: ViewModifier {
                     .ignoresSafeArea()
             }
             .overlay {
-                NeronFrame(start: start, thinking: thinking, still: reduceMotion)
+                NeronFrame(start: nil, thinking: false, still: false)
                     .ignoresSafeArea()
             }
             .onChange(of: thinking, initial: true) { _, on in
