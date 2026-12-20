@@ -12,6 +12,14 @@ enum FileDownloader {
             .appendingPathComponent("Files", isDirectory: true)
     }
 
+    static func clearCache() {
+        let fileManager = FileManager.default
+        guard let root = cacheRoot, let folders = try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return }
+        for folder in folders {
+            try? fileManager.removeItem(at: folder)
+        }
+    }
+
     static func cacheLocation(for remote: URL, name: String, key: String? = nil) -> URL? {
         cacheRoot?
             .appendingPathComponent(folderName(for: key ?? remote.absoluteString), isDirectory: true)

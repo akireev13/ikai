@@ -12,10 +12,17 @@ enum Browser {
 
     @MainActor
     static func handle(_ url: URL) -> OpenURLAction.Result {
-        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+        guard let scheme = url.scheme?.lowercased() else {
             return .systemAction
         }
-        open(url)
+        if scheme == "http" || scheme == "https" {
+            open(url)
+            return .handled
+        }
+        if scheme == "mailto" {
+            return .systemAction
+        }
+        confirmExternal(url)
         return .handled
     }
 
@@ -25,6 +32,41 @@ enum Browser {
         UIApplication.shared.open(url)
 #elseif os(macOS)
         NSWorkspace.shared.open(url)
+#endif
+    }
+
+#if os(macOS)
+    @MainActor private static var asking = false
+#endif
+
+    @MainActor
+    static func confirmExternal(_ url: URL) {
+        if url.scheme?.lowercased() == "mailto" {
+            openExternally(url)
+            return
+        }
+        let title = String(localized: "Open in another app?")
+        let address = String(url.absoluteString.prefix(400))
+#if os(iOS)
+        guard !(topController() is UIAlertController) else { return }
+        let alert = UIAlertController(title: title, message: address, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "Cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Open"), style: .default) { _ in
+            openExternally(url)
+        })
+        present(alert)
+#elseif os(macOS)
+        guard !asking else { return }
+        asking = true
+        defer { asking = false }
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = address
+        alert.addButton(withTitle: String(localized: "Open"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        if alert.runModal() == .alertFirstButtonReturn {
+            openExternally(url)
+        }
 #endif
     }
 

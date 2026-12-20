@@ -10,9 +10,9 @@ import mac_probe_ax as ax
 import mac_probe_cg as cg
 
 BUILD = "prj_build000000000000000000"
-ROW = "Счёт на аванс по Шаховской"
-TARGET = "Тетрис"
-TARGET_GROUP = "grp_tetris"
+ROW = "Счёт на аванс по Озёрной"
+TARGET = "Кварц"
+TARGET_GROUP = "grp_quartz"
 ANSWER = "Готово, счёт лежит в папке"
 RIGHT_DOWN = 3
 RIGHT_UP = 4

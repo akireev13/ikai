@@ -37,6 +37,7 @@ struct ProjectView: View {
     @State private var failure: ConnectionsFailure?
     @State private var removingFile: HubProjectFile?
     @State private var removingSkill: HubProjectSkill?
+    @State private var removingLastFolder: HubProjectFolder?
 #if os(iOS)
     @State private var showPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
@@ -179,6 +180,21 @@ struct ProjectView: View {
             Button("Cancel", role: .cancel) {}
         } message: { _ in
             Text("Claude will no longer use it in this project's chats.")
+        }
+        .confirmationDialog(
+            String(localized: "Remove the last folder?"),
+            isPresented: Binding(get: { removingLastFolder != nil }, set: { if !$0 { removingLastFolder = nil } }),
+            titleVisibility: .visible,
+            presenting: removingLastFolder
+        ) { folder in
+            Button("Remove from Project", role: .destructive) {
+                perform("folders") {
+                    try await projectStore.removeFolder(project, folder)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Without folders, Claude in this project reaches every folder your Mac shares.")
         }
     }
 
@@ -543,6 +559,10 @@ struct ProjectView: View {
     }
 
     private func removeFolder(_ folder: HubProjectFolder) {
+        guard project.folders.count > 1 else {
+            removingLastFolder = folder
+            return
+        }
         perform("folders") {
             try await projectStore.removeFolder(project, folder)
         }

@@ -238,6 +238,17 @@ final class MacAccess {
         refresh()
     }
 
+    func signedOut() {
+        guard enabled || full else { return }
+        enabled = false
+        full = false
+        UserDefaults.standard.set(false, forKey: Key.enabled)
+        UserDefaults.standard.set(false, forKey: Key.full)
+        stopLink()
+        state = .off
+        notice = String(localized: "Mac access was turned off when you signed out. Turn it on again to let Claude use this Mac.")
+    }
+
     func setMenuBar(_ on: Bool) {
         menuBar = on
         UserDefaults.standard.set(on, forKey: Key.menuBar)
@@ -293,6 +304,28 @@ final class MacAccess {
         panel.message = String(localized: "Claude gets access to the folder you choose and everything inside it.")
         guard panel.runModal() == .OK else { return [] }
         return grant(panel.urls)
+    }
+
+    func confirmGrant(_ urls: [URL]) -> Bool {
+        guard !urls.isEmpty else { return false }
+        let fresh = urls.filter { url in !folders.contains { $0.path == url.standardizedFileURL.path } }
+        guard !fresh.isEmpty || !enabled else { return true }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Give Claude access to this folder?")
+        var lines = [String(localized: "Claude will be able to read and change everything inside:")]
+        lines.append(contentsOf: urls.map { MacFolder.display($0.standardizedFileURL.path) })
+        if !enabled {
+            lines.append("")
+            lines.append(String(localized: "Access to this Mac is off now. It will be turned on."))
+        }
+        if fullAvailable {
+            lines.append("")
+            lines.append(String(localized: "Full access is on: Claude can also run commands on this Mac."))
+        }
+        alert.informativeText = lines.joined(separator: "\n")
+        alert.addButton(withTitle: String(localized: "Give Access"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     func grant(_ urls: [URL]) -> [ChatAttachment] {

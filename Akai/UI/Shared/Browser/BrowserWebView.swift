@@ -124,7 +124,7 @@ final class BrowserCoordinator: NSObject, WKNavigationDelegate, WKUIDelegate {
         let scheme = url.scheme?.lowercased() ?? ""
         if !Self.webSchemes.contains(scheme) {
             if navigationAction.targetFrame?.isMainFrame ?? true {
-                Browser.openExternally(url)
+                Browser.confirmExternal(url)
             }
             return .cancel
         }

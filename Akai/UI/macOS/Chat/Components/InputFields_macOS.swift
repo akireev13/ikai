@@ -56,8 +56,10 @@ struct InputFieldsView: View {
                 rest.append(provider)
             }
         }
-        for folder in MacAccess.shared.grant(folders) {
-            conversationStore.addFolder(folder)
+        if MacAccess.shared.confirmGrant(folders) {
+            for folder in MacAccess.shared.grant(folders) {
+                conversationStore.addFolder(folder)
+            }
         }
         conversationStore.addAttachments(await AttachmentLoader.load(providers: rest))
     }

@@ -3,7 +3,7 @@ import XCTest
 final class GroupsProbe: ProbeCase {
     private let build = "prj_build000000000000000000"
     private let shop = "prj_shop0000000000000000000"
-    private let order = ["Тетрис", "Русские сезоны", "Шаховская", "Налоговая", "Метроном КВМ", "Молоково"]
+    private let order = ["Кварц", "Зелёные холмы", "Озёрная", "Налоговая", "Маяк СД", "Берёзово"]
     private let inBackground = "Работает в фоне"
     private let unread = "Не прочитано"
     private let expanded = "Развёрнуто"
@@ -44,11 +44,11 @@ final class GroupsProbe: ProbeCase {
             XCTAssertLessThan(none.frame.minY, first, "«Без группы» is not above the groups")
         }
         let advance = chat("Счёт на аванс")
-        XCTAssertTrue(advance.exists && advance.frame.minY > none.frame.minY && advance.frame.minY < header("Тетрис").frame.minY, "The chat in no group is not under «Без группы»")
-        let shakh = ["КС по Шаховской", "Объёмы Шаховская", "Редактируем ОПР"].map { chat($0).frame.minY }
-        XCTAssertEqual(shakh, shakh.sorted(), "Chats inside «Шаховская» are not newest first: \(shakh)")
-        XCTAssertGreaterThan(shakh.min() ?? 0, header("Шаховская").frame.minY, "«Шаховская» chats are not under their header")
-        XCTAssertTrue(value(of: header("Шаховская")).contains("3"), "The «Шаховская» header does not count 3 chats: \(value(of: header("Шаховская")))")
+        XCTAssertTrue(advance.exists && advance.frame.minY > none.frame.minY && advance.frame.minY < header("Кварц").frame.minY, "The chat in no group is not under «Без группы»")
+        let ozernaya = ["КС по Озёрной", "Объёмы Озёрная", "Редактируем ОПР"].map { chat($0).frame.minY }
+        XCTAssertEqual(ozernaya, ozernaya.sorted(), "Chats inside «Озёрная» are not newest first: \(ozernaya)")
+        XCTAssertGreaterThan(ozernaya.min() ?? 0, header("Озёрная").frame.minY, "«Озёрная» chats are not under their header")
+        XCTAssertTrue(value(of: header("Озёрная")).contains("3"), "The «Озёрная» header does not count 3 chats: \(value(of: header("Озёрная")))")
 
         let glass = chat("Сумма за стеклопакеты")
         note("background row value «\(value(of: glass))»")
@@ -158,20 +158,20 @@ final class GroupsProbe: ProbeCase {
     func testRenameConflictRollsBack() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenProject", build])
-        let tetris = header("Тетрис")
-        try require(tetris.waitForExistence(timeout: 20), "No «Тетрис» header")
-        longPress(tetris)
+        let quartz = header("Кварц")
+        try require(quartz.waitForExistence(timeout: 20), "No «Кварц» header")
+        longPress(quartz)
         pause(1)
         let rename = menuEntry("group.rename", "Переименовать")
         try require(rename.exists, "The header menu has no «Переименовать»")
         rename.tap()
-        try fillAlert("шаховская", confirm: "Сохранить", clear: true)
-        let refused = waitFor(15) { requests("PATCH", "/x/projects/\(build)/groups/grp_tetris").contains { $0["status"] as? Int == 409 } }
+        try fillAlert("озёрная", confirm: "Сохранить", clear: true)
+        let refused = waitFor(15) { requests("PATCH", "/x/projects/\(build)/groups/grp_quartz").contains { $0["status"] as? Int == 409 } }
         XCTAssertTrue(refused, "Fake hub did not refuse the duplicate name with 409")
         XCTAssertTrue(waitFor(10) { shown("В проекте уже есть группа с таким названием.") }, "No failure card after the refused rename")
-        XCTAssertTrue(waitFor(10) { header("Тетрис").exists }, "The header did not return to «Тетрис» after the refused rename")
-        XCTAssertEqual(all("project.group").filter { $0.label.lowercased() == "шаховская" }.count, 1, "The refused name stays on a second header")
-        XCTAssertEqual(group(build, "Тетрис"), "grp_tetris", "Fake hub renamed the group anyway")
+        XCTAssertTrue(waitFor(10) { header("Кварц").exists }, "The header did not return to «Кварц» after the refused rename")
+        XCTAssertEqual(all("project.group").filter { $0.label.lowercased() == "озёрная" }.count, 1, "The refused name stays on a second header")
+        XCTAssertEqual(group(build, "Кварц"), "grp_quartz", "Fake hub renamed the group anyway")
         note("after the refused rename: \(project(build)?["groups"] ?? "-")")
         shot("rename-refused")
         darkShot("rename-refused-dark")
@@ -181,10 +181,10 @@ final class GroupsProbe: ProbeCase {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenProject", build])
         try require(header("Налоговая").waitForExistence(timeout: 30), "No «Налоговая» header in «Стройка»")
-        let reply = fake("PATCH", "/api/sessions/ses_tax", ["group_id": "grp_tetris"])
+        let reply = fake("PATCH", "/api/sessions/ses_tax", ["group_id": "grp_quartz"])
         note("moved elsewhere: \(reply["session"] ?? reply)")
-        let tetris = waitFor(15) { value(of: header("Тетрис")).contains("3 чата") }
-        XCTAssertTrue(tetris, "«Тетрис» did not count the chat moved elsewhere: \(value(of: header("Тетрис")))")
+        let quartz = waitFor(15) { value(of: header("Кварц")).contains("3 чата") }
+        XCTAssertTrue(quartz, "«Кварц» did not count the chat moved elsewhere: \(value(of: header("Кварц")))")
         let pruned = waitFor(15) { !header("Налоговая").exists }
         XCTAssertTrue(pruned, "The emptied «Налоговая» header stays after the hub dropped the group")
         note("headers after the live move: \(all("project.group").map { "\($0.label)=\(value(of: $0))" })")
@@ -194,27 +194,27 @@ final class GroupsProbe: ProbeCase {
     func testCollapseSurvivesRelaunch() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenProject", build])
-        try require(header("Шаховская").waitForExistence(timeout: 30), "No «Шаховская» header")
-        setExpanded("Шаховская", true)
-        XCTAssertTrue(visible(chat("КС по Шаховской")), "«КС по Шаховской» is not shown with its group expanded")
-        header("Шаховская").tap()
-        let folded = waitFor(5) { value(of: header("Шаховская")).hasPrefix(collapsed) }
-        note("after tapping: «\(value(of: header("Шаховская")))», row exists \(chat("КС по Шаховской").exists)")
-        XCTAssertTrue(folded, "Tapping the header did not collapse «Шаховская»")
-        XCTAssertTrue(waitFor(5) { !visible(chat("КС по Шаховской")) }, "The chats of a collapsed group are still shown")
+        try require(header("Озёрная").waitForExistence(timeout: 30), "No «Озёрная» header")
+        setExpanded("Озёрная", true)
+        XCTAssertTrue(visible(chat("КС по Озёрной")), "«КС по Озёрной» is not shown with its group expanded")
+        header("Озёрная").tap()
+        let folded = waitFor(5) { value(of: header("Озёрная")).hasPrefix(collapsed) }
+        note("after tapping: «\(value(of: header("Озёрная")))», row exists \(chat("КС по Озёрной").exists)")
+        XCTAssertTrue(folded, "Tapping the header did not collapse «Озёрная»")
+        XCTAssertTrue(waitFor(5) { !visible(chat("КС по Озёрной")) }, "The chats of a collapsed group are still shown")
         shot("collapsed")
 
         app.terminate()
         pause(2)
         launchHub(arguments: ["-AkaiOpenProject", build])
-        try require(header("Шаховская").waitForExistence(timeout: 30), "No «Шаховская» header after the relaunch")
+        try require(header("Озёрная").waitForExistence(timeout: 30), "No «Озёрная» header after the relaunch")
         pause(1)
-        note("after relaunch: «\(value(of: header("Шаховская")))»")
-        XCTAssertTrue(value(of: header("Шаховская")).hasPrefix(collapsed), "«Шаховская» is expanded again after a relaunch")
-        XCTAssertFalse(visible(chat("КС по Шаховской")), "The chats of «Шаховская» are shown after a relaunch")
+        note("after relaunch: «\(value(of: header("Озёрная")))»")
+        XCTAssertTrue(value(of: header("Озёрная")).hasPrefix(collapsed), "«Озёрная» is expanded again after a relaunch")
+        XCTAssertFalse(visible(chat("КС по Озёрной")), "The chats of «Озёрная» are shown after a relaunch")
         shot("collapsed-after-relaunch")
-        setExpanded("Шаховская", true)
-        XCTAssertTrue(waitFor(5) { visible(chat("КС по Шаховской")) }, "Expanding «Шаховская» again did not show its chats")
+        setExpanded("Озёрная", true)
+        XCTAssertTrue(waitFor(5) { visible(chat("КС по Озёрной")) }, "Expanding «Озёрная» again did not show its chats")
     }
 
     func testCollapsedHeaderBadge() throws {
@@ -222,27 +222,27 @@ final class GroupsProbe: ProbeCase {
         launchHub(arguments: ["-AkaiOpenProject", build])
         try require(header("Налоговая").waitForExistence(timeout: 30), "No «Налоговая» header")
         setExpanded("Налоговая", false)
-        setExpanded("Тетрис", false)
+        setExpanded("Кварц", false)
         pause(1)
-        note("collapsed: Налоговая «\(value(of: header("Налоговая")))», Тетрис «\(value(of: header("Тетрис")))»")
+        note("collapsed: Налоговая «\(value(of: header("Налоговая")))», Кварц «\(value(of: header("Кварц")))»")
         XCTAssertTrue(value(of: header("Налоговая")).contains(unread), "The collapsed «Налоговая» with an unread chat has no badge")
-        XCTAssertTrue(value(of: header("Тетрис")).contains(inBackground), "The collapsed «Тетрис» with background work has no badge")
-        setExpanded("Русские сезоны", false)
-        XCTAssertFalse(value(of: header("Русские сезоны")).contains(unread) || value(of: header("Русские сезоны")).contains("Claude"), "A quiet collapsed group shows a badge: \(value(of: header("Русские сезоны")))")
+        XCTAssertTrue(value(of: header("Кварц")).contains(inBackground), "The collapsed «Кварц» with background work has no badge")
+        setExpanded("Зелёные холмы", false)
+        XCTAssertFalse(value(of: header("Зелёные холмы")).contains(unread) || value(of: header("Зелёные холмы")).contains("Claude"), "A quiet collapsed group shows a badge: \(value(of: header("Зелёные холмы")))")
         shot("badges")
         darkShot("badges-dark")
 
         let finished = fake("POST", "/fake/background/finish", ["session_id": "ses_glass"])
         note("background finished: \(finished)")
-        let ready = waitFor(45) { value(of: header("Тетрис")).contains(unread) }
-        note("after the wake answer: «\(value(of: header("Тетрис")))»")
+        let ready = waitFor(45) { value(of: header("Кварц")).contains(unread) }
+        note("after the wake answer: «\(value(of: header("Кварц")))»")
         shot("badge-ready")
-        XCTAssertTrue(ready, "The collapsed «Тетрис» does not show the ready badge after the background work finished")
-        setExpanded("Тетрис", true)
+        XCTAssertTrue(ready, "The collapsed «Кварц» does not show the ready badge after the background work finished")
+        setExpanded("Кварц", true)
         let row = chat("Сумма за стеклопакеты")
         XCTAssertTrue(waitFor(10) { value(of: row) == unread }, "The finished chat row should say «\(unread)», got «\(value(of: row))»")
         shot("row-ready")
-        for name in ["Налоговая", "Русские сезоны"] {
+        for name in ["Налоговая", "Зелёные холмы"] {
             setExpanded(name, true)
         }
     }
@@ -258,15 +258,15 @@ final class GroupsProbe: ProbeCase {
         menu.tap()
         pause(1)
         let entries = all("chat.group.item").map(\.label)
-        note("submenu of the open chat: \(entries); Шаховская value «\(value(of: menuEntry("chat.group.item", "Шаховская")))»")
+        note("submenu of the open chat: \(entries); Озёрная value «\(value(of: menuEntry("chat.group.item", "Озёрная")))»")
         shot("chat-menu-groups")
         darkShot("chat-menu-groups-dark")
         XCTAssertEqual(entries, order, "The submenu does not list the project's groups in screen order")
-        let target = menuEntry("chat.group.item", "Молоково")
-        try require(target.exists, "No «Молоково» in the submenu")
+        let target = menuEntry("chat.group.item", "Берёзово")
+        try require(target.exists, "No «Берёзово» in the submenu")
         target.tap()
-        let moved = waitFor(15) { session("ses_ks")?["group_id"] as? String == "grp_molokovo" }
-        XCTAssertTrue(moved, "Fake hub: the open chat did not move into «Молоково»: \(String(describing: session("ses_ks")))")
+        let moved = waitFor(15) { session("ses_ks")?["group_id"] as? String == "grp_berezovo" }
+        XCTAssertTrue(moved, "Fake hub: the open chat did not move into «Берёзово»: \(String(describing: session("ses_ks")))")
 
         app.terminate()
         pause(1)
@@ -304,7 +304,7 @@ final class GroupsProbe: ProbeCase {
         try require(byID("project.screen").waitForExistence(timeout: 30), "The project screen of «Магазин» did not open")
         _ = waitFor(10) { all("project.chat").count == 4 }
         note("shop after the move: chats \(all("project.chat").map(\.label)); headers \(all("project.group").map(\.label))")
-        XCTAssertTrue(chat("КС по Шаховской").exists, "The moved chat is not on the «Магазин» screen")
+        XCTAssertTrue(chat("КС по Озёрной").exists, "The moved chat is not on the «Магазин» screen")
         XCTAssertTrue(all("project.group").isEmpty, "«Магазин» shows group headers after the move")
         shot("moved-to-shop")
 
@@ -318,10 +318,10 @@ final class GroupsProbe: ProbeCase {
                 card.tap()
             }
         }
-        try require(header("Шаховская").waitForExistence(timeout: 30), "No «Шаховская» header in «Стройка»")
-        setExpanded("Шаховская", true)
-        XCTAssertTrue(value(of: header("Шаховская")).contains("2"), "«Шаховская» should count 2 chats after the move: \(value(of: header("Шаховская")))")
-        XCTAssertFalse(chat("КС по Шаховской").exists, "The moved chat is still listed in «Стройка»")
+        try require(header("Озёрная").waitForExistence(timeout: 30), "No «Озёрная» header in «Стройка»")
+        setExpanded("Озёрная", true)
+        XCTAssertTrue(value(of: header("Озёрная")).contains("2"), "«Озёрная» should count 2 chats after the move: \(value(of: header("Озёрная")))")
+        XCTAssertFalse(chat("КС по Озёрной").exists, "The moved chat is still listed in «Стройка»")
     }
 
     func testBackgroundMarkInSidebar() throws {
