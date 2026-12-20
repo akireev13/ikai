@@ -18,6 +18,13 @@ struct SignInView: View {
         let message: String
     }
 
+    private struct PendingPair {
+        let method: Method
+        let server: URL
+        let invite: String?
+        let code: String?
+    }
+
     @AppStorage("serverURL") private var serverURL: String = AkaiServer.defaultBaseURL.absoluteString
     @State private var busy: Method?
     @State private var failure: Failure?
@@ -27,6 +34,7 @@ struct SignInView: View {
     @State private var serverText = ""
     @State private var serverError: String?
     @State private var visibleItems = Set<Int>()
+    @State private var pending: PendingPair?
 #if os(iOS)
     @State private var showScanner = false
 #endif
@@ -55,6 +63,16 @@ struct SignInView: View {
                     visibleItems.insert(index)
                 }
             }
+        }
+        .alert(String(localized: "Connect to this server?"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { item in
+            Button("Connect") {
+                run(item.method) {
+                    try await AccountStore.shared.pair(server: item.server, code: item.code, invite: item.invite)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { item in
+            Text(Self.confirmation(for: item.server))
         }
 #if os(iOS)
         .fullScreenCover(isPresented: $showScanner) {
@@ -381,9 +399,17 @@ struct SignInView: View {
             }
             return
         }
+        guard AkaiServer.same(target.server, server) else {
+            pending = PendingPair(method: method, server: target.server, invite: target.invite, code: target.code)
+            return
+        }
         run(method) {
             try await AccountStore.shared.pair(server: target.server, code: target.code, invite: target.invite)
         }
+    }
+
+    static func confirmation(for server: URL) -> String {
+        String(localized: "Server: \(server.absoluteString). Everything you do in Neron will go through it. Connect only if you trust this server.")
     }
 
     private func run(_ method: Method, _ work: @escaping () async throws -> Void) {
@@ -428,8 +454,11 @@ struct SignInView: View {
 
     private func saveServer() {
         guard let url = AkaiServer.normalized(serverText) else {
+            let insecure = AkaiServer.isInsecure(serverText)
             withAnimation {
-                serverError = String(localized: "This does not look like a server address.")
+                serverError = insecure
+                    ? String(localized: "Use an https address. Plain http works only for a computer on your own network.")
+                    : String(localized: "This does not look like a server address.")
             }
             return
         }
@@ -462,7 +491,11 @@ struct SignInView: View {
             if let link = value("link") {
                 return pairingTarget(from: link)
             }
-            let server = value("server").flatMap { AkaiServer.normalized($0) } ?? AkaiServer.defaultBaseURL
+            var server = AkaiServer.defaultBaseURL
+            if let raw = value("server") {
+                guard let parsed = AkaiServer.normalized(raw) else { return nil }
+                server = parsed
+            }
             if let code = value("code") {
                 return (server: server, invite: nil, code: code)
             }

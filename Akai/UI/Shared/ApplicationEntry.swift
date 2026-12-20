@@ -15,6 +15,7 @@ struct ApplicationEntry: View {
     @State private var conversationStore = ConversationStore.shared
     @State private var appStore = AppStore.shared
     @State private var pairingError: String?
+    @State private var linkPairing: (server: URL, invite: String?, code: String?)?
 #if os(macOS)
     @Environment(\.openWindow) private var openWindow
 #endif
@@ -74,13 +75,15 @@ struct ApplicationEntry: View {
         }
         .onOpenURL { url in
             guard !accountStore.isSignedIn, let target = SignInView.pairingTarget(from: url.absoluteString) else { return }
-            Task {
-                do {
-                    try await accountStore.pair(server: target.server, code: target.code, invite: target.invite)
-                } catch {
-                    pairingError = error.localizedDescription
-                }
+            linkPairing = target
+        }
+        .alert(String(localized: "Connect to this server?"), isPresented: Binding(get: { linkPairing != nil }, set: { if !$0 { linkPairing = nil } }), presenting: linkPairing) { target in
+            Button("Connect") {
+                pairByLink(target)
             }
+            Button("Cancel", role: .cancel) {}
+        } message: { target in
+            Text(SignInView.confirmation(for: target.server))
         }
         .alert(String(localized: "Could not sign in"), isPresented: Binding(get: { pairingError != nil }, set: { if !$0 { pairingError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -96,5 +99,16 @@ struct ApplicationEntry: View {
         }
 #endif
         .preferredColorScheme(colorScheme.toiOSFormat)
+    }
+
+    private func pairByLink(_ target: (server: URL, invite: String?, code: String?)) {
+        guard !accountStore.isSignedIn else { return }
+        Task {
+            do {
+                try await accountStore.pair(server: target.server, code: target.code, invite: target.invite)
+            } catch {
+                pairingError = error.localizedDescription
+            }
+        }
     }
 }

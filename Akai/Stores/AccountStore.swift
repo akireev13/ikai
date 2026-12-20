@@ -124,6 +124,11 @@ final class AccountStore {
         }
         ConversationStore.shared.reset()
         WatchLink.shared.signedOut()
+#if os(macOS)
+        MacAccess.shared.signedOut()
+#endif
+        FileDownloader.clearCache()
+        await BrowserSession.shared.signedOut()
     }
 
     func handle(_ error: Error) {

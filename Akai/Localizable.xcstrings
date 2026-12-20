@@ -6212,6 +6212,106 @@
           }
         }
       }
+    },
+    "Connect to this server?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключиться к этому серверу?"
+          }
+        }
+      }
+    },
+    "Server: %@. Everything you do in Neron will go through it. Connect only if you trust this server.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер: %@. Всё, что вы делаете в Нероне, пойдёт через него. Подключайтесь, только если доверяете этому серверу."
+          }
+        }
+      }
+    },
+    "Use an https address. Plain http works only for a computer on your own network.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужен адрес с https. Обычный http подходит только для компьютера в вашей сети."
+          }
+        }
+      }
+    },
+    "Mac access was turned off when you signed out. Turn it on again to let Claude use this Mac.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к этому Mac выключен при выходе из аккаунта. Включите его снова, чтобы Claude мог пользоваться этим Mac."
+          }
+        }
+      }
+    },
+    "Give Claude access to this folder?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дать Claude доступ к этой папке?"
+          }
+        }
+      }
+    },
+    "Claude will be able to read and change everything inside:": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude сможет читать и менять всё, что внутри:"
+          }
+        }
+      }
+    },
+    "Access to this Mac is off now. It will be turned on.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступ к этому Mac сейчас выключен — он включится."
+          }
+        }
+      }
+    },
+    "Full access is on: Claude can also run commands on this Mac.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включён полный доступ: Claude сможет и выполнять команды на этом Mac."
+          }
+        }
+      }
+    },
+    "Remove the last folder?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать последнюю папку?"
+          }
+        }
+      }
+    },
+    "Open in another app?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть в другом приложении?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

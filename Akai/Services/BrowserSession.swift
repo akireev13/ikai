@@ -28,8 +28,6 @@ final class BrowserSession {
     private var server: URL?
     private var route: Route?
     private var preparing: Task<Route, Error>?
-    /// When the current browser pass was taken. The server changes the pass from time to time,
-    /// so a new page takes a fresh one once the old pass is a few minutes old.
     private var connectedAt: Date?
     private static let passLifetime: TimeInterval = 300
     private lazy var persistentStore = WKWebsiteDataStore(forIdentifier: Self.storeIdentifier)
@@ -65,6 +63,12 @@ final class BrowserSession {
         route = nil
         server = nil
         connectedAt = nil
+    }
+
+    func signedOut() async {
+        reset()
+        directStore = WKWebsiteDataStore.nonPersistent()
+        await persistentStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
     }
 
     private func connect() async throws -> Route {

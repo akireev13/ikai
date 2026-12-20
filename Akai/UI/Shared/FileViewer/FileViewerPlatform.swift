@@ -202,11 +202,16 @@ struct QuickLookView: UIViewControllerRepresentable {
         }
 
         func previewController(_ controller: QLPreviewController, shouldOpen url: URL, for item: QLPreviewItem) -> Bool {
-            guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            let scheme = url.scheme?.lowercased() ?? ""
+            if scheme == "mailto" {
                 return true
             }
             MainActor.assumeIsolated {
-                Browser.open(url)
+                if scheme == "http" || scheme == "https" {
+                    Browser.open(url)
+                } else {
+                    Browser.confirmExternal(url)
+                }
             }
             return false
         }
