@@ -116,6 +116,65 @@ final class ScrollProbe: ProbeCase {
         XCTAssertFalse(jump.exists, "The button shows after following the answer to its end")
     }
 
+    func testSendWaitsInk() throws {
+        for round in 1...3 {
+            let name = "ink-\(round)"
+            try resetFake()
+            _ = fake("POST", "/fake/delay", ["first_event_seconds": 6])
+            launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", "ses_scroll_ink", "-AkaiScrollLog", "YES"])
+            try require(waitFor(30) { visible("Так лучше") }, "Ink chat did not open")
+            pause(2)
+            try enter(round == 2 ? "Сделай подробно и вежливо" : "Чуточку вежливее стоит обращаться")
+            shot("\(name)-typed")
+            host("record", "ScrollProbe/send-\(name)")
+            pause(0.5)
+            let started = Date()
+            try tapSend()
+            var rows: [String] = []
+            while Date().timeIntervalSince(started) < 12 {
+                let asked = visible("Чуточку вежливее стоит обращаться") || visible("Сделай подробно и вежливо")
+                let thinking = visible("Думаю")
+                rows.append(String(format: "%.1fs asked=%@ thinking=%@", Date().timeIntervalSince(started), asked ? "yes" : "no", thinking ? "yes" : "no"))
+                pause(0.3)
+            }
+            host("stop")
+            shot("\(name)-after")
+            host("scrolllog", "ScrollProbe/scroll-\(name)")
+            note("send \(name):\n" + rows.joined(separator: "\n"))
+            app.terminate()
+            pause(1)
+        }
+    }
+
+    func testSendWaits() throws {
+        for appearance in [Appearance.light, .dark] {
+            let name = appearance.rawValue
+            try resetFake()
+            _ = fake("POST", "/fake/delay", ["first_event_seconds": 6])
+            launchHub(appearance: appearance, arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
+            try require(waitFor(30) { visible(lastA) }, "Chat A did not open at its last paragraph")
+            pause(1.5)
+            try enter("Привет, как дела?")
+            shot("\(name)-typed")
+            host("record", "ScrollProbe/send-wait-\(name)")
+            pause(0.5)
+            let started = Date()
+            try tapSend()
+            var rows: [String] = []
+            while Date().timeIntervalSince(started) < 12 {
+                let list = paragraphs()
+                let asked = visible("Привет, как дела")
+                rows.append(String(format: "%.1fs asked=%@ jump=%@ %@", Date().timeIntervalSince(started), asked ? "yes" : "no", jump.exists ? "yes" : "no", describe(list)))
+            }
+            host("stop")
+            shot("\(name)-after")
+            host("scrolllog", "ScrollProbe/scroll-\(name)")
+            note("send-wait \(name):\n" + rows.joined(separator: "\n"))
+            app.terminate()
+            pause(1)
+        }
+    }
+
     func testSendResponds() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
