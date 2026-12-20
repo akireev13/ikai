@@ -221,12 +221,12 @@ struct NeronBackdrop: View {
                     FaceSquare(size: proxy.size) { _, unit in
                         ZStack {
                             if free {
-                                ThinkingWave(start: start, dark: dark)
+                                Color.clear
                                     .blur(radius: 1.4 * unit)
                                     .opacity(thinking ? (dark ? 0.44 : 0.36) : 0)
                                     .transition(.opacity)
                             } else {
-                                ThinkingWave(start: start, dark: dark)
+                                Color.clear
                                     .blur(radius: 7 * unit)
                                     .opacity(thinking ? (dark ? 0.36 : 0.3) : 0)
                                     .transition(.opacity)
