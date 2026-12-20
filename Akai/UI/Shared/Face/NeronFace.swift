@@ -329,11 +329,11 @@ struct NeronBackdropHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                NeronBackdrop(start: reduceMotion ? nil : start, thinking: thinking, free: free)
+                NeronBackdrop(start: start, thinking: thinking, free: free)
                     .ignoresSafeArea()
             }
             .overlay {
-                NeronFrame(start: start, thinking: thinking, still: reduceMotion)
+                NeronFrame(start: start, thinking: thinking, still: false)
                     .ignoresSafeArea()
             }
             .onChange(of: thinking, initial: true) { _, on in
