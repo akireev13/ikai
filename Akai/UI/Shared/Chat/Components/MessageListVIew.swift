@@ -147,13 +147,8 @@ struct MessageListView: View, Equatable {
 
     @ViewBuilder
     private var stack: some View {
-        VStack(spacing: 0) {
-            LazyVStack(spacing: 0) {
-                ForEach(messages[..<settled]) { message in
-                    row(message)
-                }
-            }
-            ForEach(messages[settled...]) { message in
+        LazyVStack(spacing: 0) {
+            ForEach(messages) { message in
                 row(message)
             }
         }
