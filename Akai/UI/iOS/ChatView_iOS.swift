@@ -180,8 +180,7 @@ struct ChatView: View {
             }
             .padding(.top, 32)
         }
-        .background(ScreenBackground().ignoresSafeArea())
-        .thinkingGlow(conversationState == .loading)
+        .neronBackdrop(thinking: conversationState == .loading, free: NeronFace.isFree(conversationStore.messages))
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.safeAreaInsets.bottom
         } action: { inset in
@@ -229,6 +228,7 @@ struct ChatView: View {
         }
         .fileViewerHost(resetOn: conversationStore.selectedConversation?.id)
         .chatMenuDialogs(conversationStore, action: $chatAction)
+        .neronSplash()
     }
 }
 
