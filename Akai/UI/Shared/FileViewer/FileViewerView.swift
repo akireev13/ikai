@@ -286,10 +286,10 @@ struct ViewerCapsuleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .appFont(size: Metrics.type(15), weight: .semibold)
-            .foregroundStyle(Palette.onPrimary)
+            .foregroundStyle(Palette.onBrand)
             .padding(.horizontal, 16)
             .scaledFrame(minHeight: Metrics.control)
-            .background(Capsule().fill(Palette.primary))
+            .background(Capsule().fill(Palette.brandFill))
             .opacity(configuration.isPressed ? 0.8 : 1)
             .contentShape(Capsule())
     }

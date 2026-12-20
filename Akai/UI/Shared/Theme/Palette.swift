@@ -6,21 +6,23 @@ import AppKit
 #endif
 
 enum Palette {
-    static let background = dynamic(0xFBF8F2, 0x0D1119)
-    static let container = dynamic(0xF4EFE6, 0x161E2C)
-    static let containerHighest = dynamic(0xECE5D8, 0x202B3C)
-    static let sidebar = dynamic(0xF3EEE5, 0x141C29)
-    static let userBubble = containerHighest
-    static let control = dynamic(0xE6DFD1, 0x263246)
-    static let border = dynamic(0xDDD4C4, 0x2C3749)
-    static let divider = dynamic(0xEAE3D6, 0x1F2838)
-    static let groupedBackground = dynamic(0xF3EEE5, 0x111826)
-    static let groupedRow = dynamic(0xFDFBF6, 0x1B2434)
-    static let text = dynamic(0x000000, 0xECECEC)
-    static let secondaryText = dynamic(0x6E6E73, 0x98989F)
-    static let tertiaryText = dynamic(0x929295, 0x636367)
-    static let sectionHeader = dynamic(0x6E6E73, 0x818187)
-    static let primary = dynamic(0x000000, 0xECECEC)
+    static let background = dynamic(0xFBF8F2, 0x15120F)
+    static let backgroundTop = dynamic(0xFBF8F2, 0x3B3229)
+    static let backgroundBottom = dynamic(0xFBF8F2, 0x070605)
+    static let container = dynamic(0xF4EFE6, 0x221C17)
+    static let containerHighest = dynamic(0xECE5D8, 0x2E2620)
+    static let sidebar = dynamic(0xF3EEE5, 0x1A1612)
+    static let userBubble = dynamic(0xECE5D8, 0xFBF8F1, darkAlpha: 0.1)
+    static let control = dynamic(0xE6DFD1, 0x382F28)
+    static let border = dynamic(0xDDD4C4, 0x3D342C)
+    static let divider = dynamic(0xEAE3D6, 0x29221D)
+    static let groupedBackground = dynamic(0xF3EEE5, 0x110F0C)
+    static let groupedRow = dynamic(0xFDFBF6, 0x1F1A16)
+    static let text = dynamic(0x000000, 0xF1ECE4)
+    static let secondaryText = dynamic(0x6E6E73, 0xA39B90)
+    static let tertiaryText = dynamic(0x929295, 0x6F675E)
+    static let sectionHeader = dynamic(0x6E6E73, 0x8D857A)
+    static let primary = dynamic(0x000000, 0xF1ECE4)
     static let onPrimary = dynamic(0xFFFFFF, 0x000000)
     static let accent = primary
     static let accentText = onPrimary
@@ -30,18 +32,25 @@ enum Palette {
     static let dangerContainer = dynamic(0xE21313, 0xEF4444, lightAlpha: 0.12, darkAlpha: 0.24)
     static let orange = dynamic(0xFF9800, 0xFF9800)
     static let selection = ink(0.08, 0.13)
-    static let brand = dynamic(0x88355E, 0xC4669C)
+    static let brand = brandTop
     static let pressed = ink(0.13, 0.19)
     static let treeGuide = ink(0.3, 0.3)
     static let inlineCode = ink(0.07, 0.14)
     static let codeBackground = ink(0.04, 0.09)
-    static let monogramTop = dynamic(0x737378, 0x6A6A6F)
-    static let monogramBottom = dynamic(0x5A5A5F, 0x4E4E53)
-    static let homeTop = dynamic(0x9A416C, 0xA54D7D)
-    static let homeBottom = dynamic(0x7A2A52, 0x86385F)
+    static let brandTop = dynamic(0x3B3229, 0x3B3229)
+    static let brandBottom = dynamic(0x070605, 0x070605)
+    static let onBrand = dynamic(0xFBF8F1, 0xFBF8F1)
+    static let brandRim = dynamic(0xFFFFFF, 0xFBF8F1, lightAlpha: 0.12, darkAlpha: 0.2)
+    static var brandFill: LinearGradient {
+        LinearGradient(colors: [brandTop, brandBottom], startPoint: .top, endPoint: .bottom)
+    }
+    static let monogramTop = brandTop
+    static let monogramBottom = brandBottom
+    static let homeTop = brandTop
+    static let homeBottom = brandBottom
 
     static func ink(_ light: CGFloat, _ dark: CGFloat) -> Color {
-        dynamic(0x000000, 0xECECEC, lightAlpha: light, darkAlpha: dark)
+        dynamic(0x000000, 0xF1ECE4, lightAlpha: light, darkAlpha: dark)
     }
 
     static func dynamic(_ light: UInt32, _ dark: UInt32, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {
@@ -127,6 +136,29 @@ extension View {
     }
 }
 
+struct ScreenBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+    var light = Palette.background
+
+    var body: some View {
+        if colorScheme == .dark {
+            Palette.brandFill
+        } else {
+            light
+        }
+    }
+}
+
+struct BrandSurface<S: InsettableShape>: View {
+    var shape: S
+
+    var body: some View {
+        shape
+            .fill(Palette.brandFill)
+            .overlay(shape.strokeBorder(Palette.brandRim, lineWidth: 0.5))
+    }
+}
+
 struct ComposerShape: Shape {
     func path(in rect: CGRect) -> Path {
         RoundedRectangle(cornerRadius: min(24, rect.height / 2), style: .continuous).path(in: rect)
@@ -140,7 +172,7 @@ struct ChromeFade: View {
         let alphas: [Double] = edge == .top ? [0.92, 0.72, 0.28, 0] : [0, 0.28, 0.72, 0.92]
         let steps = Array(zip(alphas, [0, 0.3, 0.65, 1]))
         LinearGradient(
-            stops: steps.map { Gradient.Stop(color: Palette.background.opacity($0), location: $1) },
+            stops: steps.map { Gradient.Stop(color: (edge == .top ? Palette.backgroundTop : Palette.backgroundBottom).opacity($0), location: $1) },
             startPoint: .top,
             endPoint: .bottom
         )

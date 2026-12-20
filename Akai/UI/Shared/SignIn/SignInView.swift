@@ -48,7 +48,7 @@ struct SignInView: View {
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background(Palette.background.ignoresSafeArea())
+        .background(ScreenBackground().ignoresSafeArea())
         .onAppear {
             for index in methods.indices {
                 DispatchQueue.main.async {

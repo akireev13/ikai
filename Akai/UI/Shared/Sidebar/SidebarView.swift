@@ -84,7 +84,7 @@ struct SidebarView: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Palette.sidebar.ignoresSafeArea())
+        .background(ScreenBackground(light: Palette.sidebar).ignoresSafeArea())
 #if os(macOS)
         .focusedSceneValue(\.showSettings, $showSettings)
 #endif
@@ -145,7 +145,7 @@ struct SidebarView: View {
                 Button(action: onSettingsTap) {
                     Text(verbatim: initial)
                         .appFont(size: Metrics.type(36 * 0.4), weight: .semibold)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.onBrand)
                         .scaledFrame(width: Metrics.type(36), height: Metrics.type(36))
                         .background(Circle().fill(LinearGradient(colors: [Palette.monogramTop, Palette.monogramBottom], startPoint: .top, endPoint: .bottom)))
                         .scaledFrame(width: Metrics.control, height: Metrics.control)
@@ -188,7 +188,7 @@ struct SidebarView: View {
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(Palette.onBrand)
             .padding(.leading, 14)
             .padding(.trailing, 16)
             .frame(maxWidth: .infinity)

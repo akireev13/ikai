@@ -178,12 +178,12 @@ struct BrowserView: View {
     private func failureButton(_ title: Text, prominent: Bool) -> some View {
         title
             .appFont(size: Metrics.type(15), weight: .semibold)
-            .foregroundStyle(prominent ? Palette.onPrimary : Palette.text)
+            .foregroundStyle(prominent ? Palette.onBrand : Palette.text)
             .lineLimit(1)
             .frame(maxWidth: 280)
             .padding(.vertical, 11)
             .padding(.horizontal, 16)
-            .background(Capsule().fill(prominent ? Palette.primary : Palette.control))
+            .background(Capsule().fill(prominent ? AnyShapeStyle(Palette.brandFill) : AnyShapeStyle(Palette.control)))
             .contentShape(Capsule())
     }
 

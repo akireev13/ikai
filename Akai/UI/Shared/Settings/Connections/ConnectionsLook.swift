@@ -173,13 +173,13 @@ struct ConnectionsCapsule: View {
     var body: some View {
         title
             .appFont(size: Metrics.type(14), weight: .semibold)
-            .foregroundStyle(prominent ? Palette.onPrimary : Palette.text)
+            .foregroundStyle(prominent ? Palette.onBrand : Palette.text)
             .lineLimit(1)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .background {
                 Capsule()
-                    .fill(prominent ? Palette.primary : Palette.control)
+                    .fill(prominent ? AnyShapeStyle(Palette.brandFill) : AnyShapeStyle(Palette.control))
                     .overlay(Capsule().fill(Palette.background.opacity(pressed ? 0.2 : 0)))
             }
             .scaleEffect(pressed ? 0.95 : 1)

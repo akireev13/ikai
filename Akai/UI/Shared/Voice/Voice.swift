@@ -114,7 +114,7 @@ struct VoiceScreen: View {
             controls
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.background.ignoresSafeArea())
+        .background(ScreenBackground().ignoresSafeArea())
         .contentShape(Rectangle())
         .onTapGesture(perform: tap)
         .animation(.easeOut(duration: 0.2), value: session.errorMessage)
@@ -287,15 +287,15 @@ struct VoiceCircleButton: View {
     var active: Bool
     var action: () -> Void
 
-    static let fill = Palette.dynamic(0xF3F3F3, 0x262626)
+    static let fill = Palette.dynamic(0xF3F3F3, 0x2E2620)
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .appFont(size: Metrics.type(20), weight: .semibold)
-                .foregroundStyle(active ? Palette.onPrimary : Palette.text)
+                .foregroundStyle(active ? Palette.onBrand : Palette.text)
                 .scaledFrame(width: Metrics.type(56), height: Metrics.type(56))
-                .background(Circle().fill(active ? Palette.primary : Self.fill))
+                .background(Circle().fill(active ? AnyShapeStyle(Palette.brandFill) : AnyShapeStyle(Self.fill)))
                 .contentShape(Circle())
                 .animation(.easeOut(duration: 0.15), value: active)
         }

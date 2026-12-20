@@ -6,10 +6,10 @@ import AppKit
 #endif
 
 extension Palette {
-    static let engraving = dynamic(0x722552, 0xC4669C)
-    static let wordmark = dynamic(0x151A29, 0xECECEC)
+    static let engraving = dynamic(0x4A3E33, 0xD8CCB8)
+    static let wordmark = dynamic(0x1C1713, 0xF3EDE3)
     static let plateEdge = ink(0.06, 0.1)
-    static let logoGlow = dynamic(0x722552, 0xC4669C, lightAlpha: 0.1, darkAlpha: 0.16)
+    static let logoGlow = dynamic(0x6B5643, 0xF3E6CF, lightAlpha: 0, darkAlpha: 0.07)
 }
 
 struct StartScreen: View {

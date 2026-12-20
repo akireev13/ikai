@@ -16,11 +16,11 @@ enum Glow {
     static let frameRate = CAFrameRateRange(minimum: 10, maximum: 20, preferred: 20)
 
     static func tint(dark: Bool) -> (red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {
-        let hex: UInt32 = dark ? 0xC4669C : 0x88355E
+        let hex: UInt32 = dark ? 0xE6D3B3 : 0x6B5643
         let red = CGFloat((hex >> 16) & 0xFF) / 255
         let green = CGFloat((hex >> 8) & 0xFF) / 255
         let blue = CGFloat(hex & 0xFF) / 255
-        let alpha: CGFloat = dark ? 0.65 : 0.5
+        let alpha: CGFloat = dark ? 0.55 : 0.5
         return (red, green, blue, alpha)
     }
 

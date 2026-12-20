@@ -73,7 +73,7 @@ struct ClaudeBannerView: View {
             }) {
                 Text(actionTitle)
                     .appFont(size: Metrics.type(16), weight: .semibold)
-                    .foregroundStyle(Palette.onPrimary)
+                    .foregroundStyle(Palette.onBrand)
                     .lineLimit(1)
                     .padding(.horizontal, 16)
                     .scaledFrame(height: Metrics.control)
@@ -113,15 +113,7 @@ struct ClaudeBannerView: View {
 
 struct ProminentCapsule: ViewModifier {
     func body(content: Content) -> some View {
-#if os(iOS)
-        if #available(iOS 26, *) {
-            content.glassEffect(.regular.tint(Palette.primary).interactive(), in: Capsule())
-        } else {
-            content.background(Palette.primary, in: Capsule())
-        }
-#else
-        content.background(Palette.primary, in: Capsule())
-#endif
+        content.background(BrandSurface(shape: Capsule()))
     }
 }
 

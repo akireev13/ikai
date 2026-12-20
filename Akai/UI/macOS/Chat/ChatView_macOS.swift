@@ -99,7 +99,7 @@ struct ChatView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background {
                         VStack(spacing: 0) {
-                            Palette.background
+                            Palette.backgroundTop
                             ChromeFade(edge: .top)
                                 .frame(height: 24)
                         }
@@ -151,7 +151,7 @@ struct ChatView: View {
             } action: { width in
                 detailWidth = width
             }
-            .background(Palette.background)
+            .background(ScreenBackground())
             .background {
                 Button("New Chat", action: onNewConversationTap)
                     .keyboardShortcut(KeyEquivalent("n"), modifiers: .command)

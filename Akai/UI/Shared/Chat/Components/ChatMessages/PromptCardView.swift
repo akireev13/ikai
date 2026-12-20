@@ -246,10 +246,10 @@ struct PromptCardView: View {
         }) {
             Text(title)
                 .appFont(size: 14, weight: .semibold)
-                .foregroundStyle(primary ? Palette.onPrimary : (destructive ? Color(.systemRed) : Color.labelCustom))
+                .foregroundStyle(primary ? Palette.onBrand : (destructive ? Color(.systemRed) : Color.labelCustom))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(primary ? Palette.primary : Palette.control, in: Capsule())
+                .background(primary ? AnyShapeStyle(Palette.brandFill) : AnyShapeStyle(Palette.control), in: Capsule())
         }
         .buttonStyle(GrowingButton())
     }

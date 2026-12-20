@@ -188,9 +188,9 @@ private struct AudioControls: View {
             Button(action: playback.toggle) {
                 Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
                     .appFont(size: Metrics.type(22), weight: .semibold)
-                    .foregroundStyle(Palette.onPrimary)
+                    .foregroundStyle(Palette.onBrand)
                     .scaledFrame(width: Metrics.type(56), height: Metrics.type(56))
-                    .background(Circle().fill(Palette.primary))
+                    .background(Circle().fill(Palette.brandFill))
                     .contentShape(Circle())
             }
             .buttonStyle(PressStyle())

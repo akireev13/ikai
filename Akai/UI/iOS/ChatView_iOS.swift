@@ -180,7 +180,7 @@ struct ChatView: View {
             }
             .padding(.top, 32)
         }
-        .background(Palette.background.ignoresSafeArea())
+        .background(ScreenBackground().ignoresSafeArea())
         .thinkingGlow(conversationState == .loading)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.safeAreaInsets.bottom

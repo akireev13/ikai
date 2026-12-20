@@ -140,7 +140,7 @@ final class SideBarController: UIViewController, UIGestureRecognizerDelegate {
         chat.addSubview(mainHost.view)
         mainHost.didMove(toParent: self)
 
-        dim.backgroundColor = UIColor(Palette.dynamic(0xD6D6D6, 0x262626))
+        dim.backgroundColor = UIColor(Palette.dynamic(0xD6D6D6, 0x2A241F))
         dim.frame = chat.bounds
         dim.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         dim.isUserInteractionEnabled = isOpen

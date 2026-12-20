@@ -118,10 +118,11 @@ struct ReplyButtonLabel: View {
             Text("Reply")
         }
         .font(.body.weight(.semibold))
-        .foregroundStyle(Color.white)
+        .foregroundStyle(AkaiPalette.line)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 10)
-        .background(Capsule().fill(AkaiPalette.diagonal))
+        .background(Capsule().fill(AkaiPalette.button))
+        .overlay(Capsule().strokeBorder(AkaiPalette.line.opacity(0.3), lineWidth: 1))
         .contentShape(Capsule())
     }
 }

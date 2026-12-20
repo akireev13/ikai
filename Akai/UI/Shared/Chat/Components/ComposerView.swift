@@ -133,7 +133,7 @@ struct PrimaryDisc: View {
     var body: some View {
         Image(systemName: systemImage)
             .appFont(size: Metrics.type(16))
-            .foregroundStyle(enabled ? Palette.onPrimary : Palette.text.opacity(0.38))
+            .foregroundStyle(enabled ? Palette.onBrand : Palette.text.opacity(0.38))
             .scaledFrame(width: Metrics.type(32), height: Metrics.type(32))
             .background { disc }
             .scaleEffect(pressed ? 0.9 : 1)
@@ -145,8 +145,7 @@ struct PrimaryDisc: View {
     @ViewBuilder
     private var disc: some View {
         if enabled {
-            Circle()
-                .fill(Palette.primary)
+            BrandSurface(shape: Circle())
                 .overlay(Circle().fill(Palette.background.opacity(pressed ? 0.2 : 0)))
         } else if #available(iOS 26, macOS 26, *) {
             Color.clear.glassEffect(.regular, in: Circle())

@@ -88,15 +88,15 @@ struct AskButtonLabel: View {
         VStack(spacing: 6) {
             ZStack {
                 Circle()
-                    .fill(AkaiPalette.diagonal)
+                    .fill(AkaiPalette.button)
                 Circle()
-                    .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+                    .strokeBorder(AkaiPalette.line.opacity(0.3), lineWidth: 1)
                 Image(systemName: "mic.fill")
                     .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(AkaiPalette.line)
             }
             .frame(width: 66, height: 66)
-            .shadow(color: AkaiPalette.violet.opacity(0.55), radius: 10)
+            .shadow(color: AkaiPalette.sand.opacity(0.25), radius: 10)
             Text("Ask")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)

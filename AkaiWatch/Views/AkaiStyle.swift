@@ -1,10 +1,17 @@
 import SwiftUI
 
 enum AkaiPalette {
-    static let blue = Color(akaiHex: "4285f4")
-    static let violet = Color(akaiHex: "9b72cb")
+    static let top = Color(akaiHex: "3b3229")
+    static let bottom = Color(akaiHex: "070605")
+    static let line = Color(akaiHex: "fbf8f1")
+    static let sand = Color(akaiHex: "d9c3a0")
+    static let violet = sand
     static let rose = Color(akaiHex: "d96570")
-    static let colors: [Color] = [blue, violet, rose]
+    static let colors: [Color] = [line, Color(akaiHex: "eadcc4"), sand]
+
+    static var button: LinearGradient {
+        LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
+    }
 
     static var horizontal: LinearGradient {
         LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
@@ -15,11 +22,11 @@ enum AkaiPalette {
     }
 
     static var homeBackground: LinearGradient {
-        LinearGradient(colors: [violet.opacity(0.55), blue.opacity(0.22), Color.black], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
     }
 
     static var chatBackground: LinearGradient {
-        LinearGradient(colors: [violet.opacity(0.3), Color.black], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [top.opacity(0.7), Color.black], startPoint: .top, endPoint: .bottom)
     }
 }
 
