@@ -252,9 +252,7 @@ private struct ChatComposer<AttachMenu: View>: View {
         if speechRecognizer.isActive {
             speechRecognizer.cancel()
         }
-        withAnimation {
-            isFocusedInput = false
-        }
+        isFocusedInput = false
     }
 
     var body: some View {
