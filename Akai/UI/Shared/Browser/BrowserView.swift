@@ -103,7 +103,11 @@ struct BrowserView: View {
                     .accessibilityIdentifier("browser.web")
                 if let failure = page.failure {
                     failureView(message: route == .hub ? String(localized: "This page did not open through your server.") : String(localized: "This page did not open."), detail: failure) {
-                        page.reload()
+                        if route == .hub {
+                            page.reconnect()
+                        } else {
+                            page.reload()
+                        }
                     }
                 }
                 if let popup = page.popup {

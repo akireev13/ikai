@@ -30,6 +30,8 @@ final class BrowserPage {
     @ObservationIgnored private var subscriptions = Set<AnyCancellable>()
     @ObservationIgnored private var delivered = false
     @ObservationIgnored private var lastFailedURL: URL?
+    @ObservationIgnored private var reconnecting = false
+    @ObservationIgnored private var lastAutoReconnect: Date?
 
     var failedURL: URL? {
         lastFailedURL
@@ -70,6 +72,24 @@ final class BrowserPage {
         } catch {
             route = nil
             setupFailure = error.localizedDescription
+        }
+    }
+
+    /// Takes a fresh browser pass from the server and opens the page again.
+    /// The server can change the pass (after a restart, for example); the old one then
+    /// gets "407 Proxy Authentication Required" on every request until the app restarts.
+    func reconnect() {
+        guard !reconnecting else { return }
+        reconnecting = true
+        let target = lastFailedURL ?? url ?? start
+        failure = nil
+        detach()
+        BrowserSession.shared.reset()
+        route = nil
+        url = target
+        Task {
+            await prepare()
+            reconnecting = false
         }
     }
 
@@ -212,6 +232,12 @@ final class BrowserPage {
             return
         }
         guard !delivered, webView === self.webView else { return }
+        if route == .hub, let relay = BrowserSession.shared.lastFailure, relay.contains("407"),
+           lastAutoReconnect.map({ Date().timeIntervalSince($0) > 20 }) ?? true {
+            lastAutoReconnect = Date()
+            reconnect()
+            return
+        }
         var text = nsError.localizedDescription
         if route == .hub, let relay = BrowserSession.shared.lastFailure, !relay.isEmpty {
             text += "\n" + relay
