@@ -231,11 +231,11 @@ struct NeronBackdrop: View {
                                     .opacity(thinking ? (dark ? 0.36 : 0.3) : 0)
                                     .transition(.opacity)
                             }
-                            ThinkingEyes(start: start, layer: .halo, strength: 0.6, dark: dark)
+                            Color.clear
                                 .blur(radius: 22 * unit)
                                 .opacity(thinking ? 1 : 0)
                             if free {
-                                ThinkingEyes(start: start, layer: .eyeLines, strength: 0.8, dark: dark)
+                                Color.clear
                                     .blur(radius: 1.4 * unit)
                                     .opacity(thinking ? 1 : 0)
                                     .transition(.opacity)
