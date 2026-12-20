@@ -70,6 +70,7 @@ for runtime in sorted(devices, reverse=True):
 print(fallback)
 ')
 echo "Simulator: $device"
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
 xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app

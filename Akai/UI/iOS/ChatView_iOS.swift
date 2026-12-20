@@ -180,7 +180,6 @@ struct ChatView: View {
             }
             .padding(.top, 32)
         }
-        .neronBackdrop(thinking: conversationState == .loading, free: NeronFace.isFree(conversationStore.messages))
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.safeAreaInsets.bottom
         } action: { inset in
