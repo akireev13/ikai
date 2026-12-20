@@ -19,8 +19,16 @@ enum FileTypes {
     }
 
     static func photoName(mime: String = "image/jpeg") -> String {
+        "photo-\(stamp()).\(fileExtension(forMime: mime))"
+    }
+
+    static func videoName(mime: String = "video/quicktime") -> String {
+        "video-\(stamp()).\(fileExtension(forMime: mime))"
+    }
+
+    private static func stamp() -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
-        return "photo-\(formatter.string(from: .now)).\(fileExtension(forMime: mime))"
+        return formatter.string(from: .now)
     }
 }

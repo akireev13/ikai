@@ -198,13 +198,18 @@ struct ChatView: View {
             }
             return true
         }
-        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 10, matching: .images)
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItems, maxSelectionCount: 10, matching: .any(of: [.images, .videos]))
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
             photoItems = []
             Task {
                 for item in items {
                     guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
+                    if let video = item.supportedContentTypes.first(where: { $0.conforms(to: .movie) }) {
+                        let mime = video.preferredMIMEType ?? "video/quicktime"
+                        conversationStore.addAttachment(data: data, name: FileTypes.videoName(mime: mime), mime: mime)
+                        continue
+                    }
                     let type = item.supportedContentTypes.first(where: { $0.conforms(to: .image) })
                     let mime = type?.preferredMIMEType ?? "image/jpeg"
                     conversationStore.addAttachment(data: data, name: FileTypes.photoName(mime: mime), mime: mime)
