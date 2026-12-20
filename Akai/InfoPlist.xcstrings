@@ -7,13 +7,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI"
+            "value": "Neron"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI"
+            "value": "Нерон"
           }
         }
       }
@@ -24,13 +24,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI"
+            "value": "Neron"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI"
+            "value": "Нерон"
           }
         }
       }
@@ -41,13 +41,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI uses the camera to take photos you send in a chat and to scan device pairing codes."
+            "value": "Neron uses the camera to take photos you send in a chat and to scan device pairing codes."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI использует камеру, чтобы снимать фото для чата и сканировать коды для входа на устройствах."
+            "value": "Нерон использует камеру, чтобы снимать фото для чата и сканировать коды для входа на устройствах."
           }
         }
       }
@@ -58,13 +58,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI listens to the microphone while you dictate a message or talk in voice mode."
+            "value": "Neron listens to the microphone while you dictate a message or talk in voice mode."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI слушает микрофон, пока вы диктуете сообщение или говорите в голосовом режиме."
+            "value": "Нерон слушает микрофон, пока вы диктуете сообщение или говорите в голосовом режиме."
           }
         }
       }
@@ -75,13 +75,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI saves images from chats to your photo library when you ask it to."
+            "value": "Neron saves images from chats to your photo library when you ask it to."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI сохраняет картинки из чатов в Фото, когда вы об этом просите."
+            "value": "Нерон сохраняет картинки из чатов в Фото, когда вы об этом просите."
           }
         }
       }
@@ -92,13 +92,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI turns your speech into text when you dictate a message or talk in voice mode."
+            "value": "Neron turns your speech into text when you dictate a message or talk in voice mode."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI превращает речь в текст, когда вы диктуете сообщение или говорите в голосовом режиме."
+            "value": "Нерон превращает речь в текст, когда вы диктуете сообщение или говорите в голосовом режиме."
           }
         }
       }

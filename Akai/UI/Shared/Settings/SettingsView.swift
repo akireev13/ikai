@@ -100,9 +100,9 @@ struct SettingsView: View {
             Button("Disconnect", role: .destructive) { disconnect() }
             Button("Cancel", role: .cancel) { }
         } message: {
-            Text("IK.AI will not answer until you connect Claude again.")
+            Text("Neron will not answer until you connect Claude again.")
         }
-        .confirmationDialog("Sign out of IK.AI?", isPresented: $signOutDialog, titleVisibility: .visible) {
+        .confirmationDialog("Sign out of Neron?", isPresented: $signOutDialog, titleVisibility: .visible) {
             Button("Sign Out", role: .destructive) { performSignOut() }
             Button("Cancel", role: .cancel) { }
         } message: {
@@ -143,7 +143,7 @@ struct SettingsView: View {
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(account.displayName.isEmpty ? String(localized: "IK.AI account") : account.displayName)
+                    Text(account.displayName.isEmpty ? String(localized: "Neron account") : account.displayName)
                         .appFont(.headline)
                         .foregroundStyle(Color(.label))
 
@@ -412,17 +412,17 @@ struct SettingsView: View {
                 switch dictationRecognition {
                 case .automatic:
                     if SpeechCapabilities.shared.flag("hub_transcribe_stream") == true {
-                        Text("Your IK.AI server recognises speech as you talk and tells Russian from English by itself. When it can't, the device does.")
+                        Text("Your Neron server recognises speech as you talk and tells Russian from English by itself. When it can't, the device does.")
                     } else {
-                        Text("Speech is recognised on this device. When it can't be, the recording goes to your IK.AI server.")
+                        Text("Speech is recognised on this device. When it can't be, the recording goes to your Neron server.")
                     }
                 case .device:
-                    Text("Speech is recognised on this device. When it can't be, the recording goes to your IK.AI server.")
+                    Text("Speech is recognised on this device. When it can't be, the recording goes to your Neron server.")
                 case .server:
                     if SpeechCapabilities.shared.flag("hub_transcribe") == false {
                         Text("This server cannot recognise speech, so dictation uses the device.")
                     } else {
-                        Text("Your IK.AI server recognises speech and tells Russian from English by itself.")
+                        Text("Your Neron server recognises speech and tells Russian from English by itself.")
                     }
                 }
             }
@@ -472,7 +472,7 @@ struct SettingsView: View {
             Text("App").appFont(.headline)
         } footer: {
             if AppLanguage.resolve(language) != AppLanguage.launchCode {
-                Text("Some system screens switch language after you reopen IK.AI.")
+                Text("Some system screens switch language after you reopen Neron.")
                     .appFont(.footnote)
             }
         }

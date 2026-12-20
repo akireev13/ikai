@@ -49,7 +49,7 @@ print(fallback)
 ')
   xcrun simctl boot "$device" || true
   xcrun simctl bootstatus "$device" -b
-  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/IKAI.app
+  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
   xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
   xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
   sleep 25
@@ -187,7 +187,7 @@ if [ "$platforms" = ios ]; then
 fi
 
 xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= | xcbeautify --renderer github-actions
-app="$PWD/.build/Build/Products/Debug/IKAI.app"
+app="$PWD/.build/Build/Products/Debug/Neron.app"
 containers="$HOME/Library/Containers/dev.kireyeu.ikai/Data/Documents"
 plutil -extract CFBundleName raw "$app/Contents/Info.plist" | sed 's/^/CFBundleName: /'
 plutil -extract CFBundleDisplayName raw "$app/Contents/Info.plist" | sed 's/^/CFBundleDisplayName: /'
@@ -198,7 +198,7 @@ done
 macshot() {
   local name=$1 screen=$2 size=$3 style=${4:-Light} claude=${5:-off}
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/IKAI" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude "$claude" -AkaiWindow "$size" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/Neron" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude "$claude" -AkaiWindow "$size" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   capture "$name" $!
 }
 
@@ -206,7 +206,7 @@ macshot_hub() {
   local name=$1 chat=$2 style=${3:-Light}
   fake_start "${scenario:-shots}"
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/IKAI" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/Neron" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   capture "$name" $!
 }
 
@@ -215,7 +215,7 @@ macshot_project() {
   shift 2
   fake_start projects-shots
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/IKAI" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@" &
+  "$app/Contents/MacOS/Neron" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@" &
   capture "$name" $!
 }
 
@@ -223,7 +223,7 @@ macshot_project() {
 macshot_browser() {
   local name=$1 style=$2 url=$3
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/IKAI" -AkaiDemo chat -AkaiClaude on -AkaiSnapshot "$name" -AkaiWindow fit -AkaiBrowse "$url" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/Neron" -AkaiDemo chat -AkaiClaude on -AkaiSnapshot "$name" -AkaiWindow fit -AkaiBrowse "$url" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   capture "$name" $!
 }
 
@@ -287,7 +287,7 @@ macshot_browser mac-browser-dark Dark https://claude.ai/login
 macmenu() {
   local name=$1 style=$2
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/IKAI" -AkaiDemo new -AkaiEffort max -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/Neron" -AkaiDemo new -AkaiEffort max -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
   local pid=$!
   for _ in $(seq 1 30); do
     sleep 1
@@ -310,7 +310,7 @@ macmenu mac-model-menu Light
 macmenu mac-model-menu-dark Dark
 cp "$containers/speech-voice-report.txt" "$out/mac-speech-voice-report.txt" 2>/dev/null || cp "$HOME/Documents/speech-voice-report.txt" "$out/mac-speech-voice-report.txt" 2>/dev/null || echo "::warning::No Mac speech voice report"
 for language in english russian; do
-  "$app/Contents/MacOS/IKAI" -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language" &
+  "$app/Contents/MacOS/Neron" -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language" &
   pid=$!
   sleep 10
   cp "$containers/speech-voice-report.txt" "$out/mac-speech-voice-report-$language.txt" 2>/dev/null || cp "$HOME/Documents/speech-voice-report.txt" "$out/mac-speech-voice-report-$language.txt" 2>/dev/null || echo "::warning::No Mac speech voice report for $language"

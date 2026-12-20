@@ -29,7 +29,7 @@ print(fallback)
 ')
   xcrun simctl boot "$device" || true
   xcrun simctl bootstatus "$device" -b
-  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/IKAI.app
+  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
   xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
   xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
   sleep 25
@@ -53,8 +53,8 @@ if [ "$platforms" = ios ]; then
   exit 0
 fi
 xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= | xcbeautify --renderer github-actions
-app="$PWD/.build/Build/Products/Debug/IKAI.app"
-"$app/Contents/MacOS/IKAI" -AkaiDemo chat "${args[@]}" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle Light -AppleLanguages "(ru)" -AppleLocale ru_RU &
+app="$PWD/.build/Build/Products/Debug/Neron.app"
+"$app/Contents/MacOS/Neron" -AkaiDemo chat "${args[@]}" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle Light -AppleLanguages "(ru)" -AppleLocale ru_RU &
 pid=$!
 sleep 3
 screencapture -v -V "$((seconds - 4))" -x "$out/mac-$scenario.mov" &

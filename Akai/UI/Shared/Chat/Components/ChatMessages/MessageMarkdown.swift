@@ -455,10 +455,11 @@ private final class MarkdownBuilder {
 
     private func code(_ language: String?, _ text: String, _ context: Context) {
         flushMarker(context)
-        let codeSize = 13 / 17 * size
-        let spacing = 0.31 * codeSize
-        let codeFont = MarkdownFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
-        let content = highlighted(text, language: language, font: codeFont)
+        let plain = CodeLanguage.isPlain(language)
+        let codeSize: CGFloat = (plain ? 15.0 : 13.0) / 17.0 * size
+        let spacing: CGFloat = (plain ? 0.25 : 0.31) * codeSize
+        let codeFont = plain ? font(size: codeSize) : MarkdownFont.monospacedSystemFont(ofSize: codeSize, weight: .regular)
+        let content = highlighted(text, language: plain ? nil : language, font: codeFont)
         let start = output.length
 #if os(macOS)
         if !style.flat {

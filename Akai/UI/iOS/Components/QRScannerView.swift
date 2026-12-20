@@ -83,7 +83,7 @@ struct QRScannerView: View {
                 message(
                     systemImage: "camera.fill",
                     title: Text("Camera access is off"),
-                    detail: Text("Allow IK.AI to use the camera in Settings to scan the QR code."),
+                    detail: Text("Allow Neron to use the camera in Settings to scan the QR code."),
                     showsSettings: true
                 )
             }

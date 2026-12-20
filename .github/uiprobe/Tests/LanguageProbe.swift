@@ -11,8 +11,8 @@ final class LanguageProbe: ProbeCase {
         let ask: String
     }
 
-    private let russian = Words(chats: "Чаты", settings: "Настройки", language: "Язык интерфейса", done: "Готово", recent: "Недавние", yesterday: "Вчера", ask: "Спросите IK.AI")
-    private let english = Words(chats: "Chats", settings: "Settings", language: "Interface language", done: "Done", recent: "Recent", yesterday: "Yesterday", ask: "Ask IK.AI")
+    private let russian = Words(chats: "Чаты", settings: "Настройки", language: "Язык интерфейса", done: "Готово", recent: "Недавние", yesterday: "Вчера", ask: "Спросите Нерона")
+    private let english = Words(chats: "Chats", settings: "Settings", language: "Interface language", done: "Done", recent: "Recent", yesterday: "Yesterday", ask: "Ask Neron")
 
     private func openSidebar(_ words: Words) {
         let menu = button(words.chats, exact: true)

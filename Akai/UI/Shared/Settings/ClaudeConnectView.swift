@@ -95,7 +95,7 @@ struct ClaudeConnectView: View {
         if let reconnect {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Sign in to Claude below and press “Authorize”. IK.AI connects by itself.")
+                    Text("Sign in to Claude below and press “Authorize”. Neron connects by itself.")
                     Text("If Claude emails you a sign-in link, copy the link and press “Paste the link from the email”.")
                 }
                 .appFont(size: 14)
@@ -452,7 +452,7 @@ struct ClaudeConnectView: View {
 
     private struct ProxyFailure: LocalizedError {
         var errorDescription: String? {
-            String(localized: "The server sent a sign-in proxy IK.AI cannot use.")
+            String(localized: "The server sent a sign-in proxy Neron cannot use.")
         }
     }
 

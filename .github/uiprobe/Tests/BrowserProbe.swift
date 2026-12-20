@@ -38,7 +38,7 @@ final class BrowserProbe: ProbeCase {
             setAppearance(.light)
             outside.tap()
             let left = app.wait(for: .runningBackground, timeout: 20) || app.state != .runningForeground
-            note("IK.AI went to the background for Safari: \(left)")
+            note("Neron went to the background for Safari: \(left)")
             pause(2)
             shot("safari")
             try require(left, "«Открыть в Safari» did not leave the app")

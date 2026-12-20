@@ -38,9 +38,9 @@ arguments=(-AkaiHubURL "$fake_url" -AkaiHubKey perf -AkaiOpenChat ses_perf -Akai
 
 if [ "$platform" = macos ]; then
   xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS=.github/e2e/Akai-e2e.entitlements | xcbeautify --renderer github-actions
-  app="$root/.build/Build/Products/Debug/IKAI.app"
+  app="$root/.build/Build/Products/Debug/Neron.app"
   docs="$HOME/Library/Containers/dev.kireyeu.ikai/Data/Documents"
-  patterns=("app=IKAI.app/Contents/MacOS/IKAI" "render=/WindowServer")
+  patterns=("app=Neron.app/Contents/MacOS/Neron" "render=/WindowServer")
   system_profiler SPDisplaysDataType SPHardwareDataType > "$out/machine.txt" 2>&1 || true
 else
   xcodebuild build "${flags[@]}" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
@@ -62,10 +62,10 @@ print(fallback)
   echo "Simulator: $device"
   xcrun simctl boot "$device" || true
   xcrun simctl bootstatus "$device" -b
-  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/IKAI.app
+  xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
   xcrun simctl ui "$device" appearance light
   docs="$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data)/Documents"
-  patterns=("app=IKAI.app/IKAI" "render=backboardd")
+  patterns=("app=Neron.app/Neron" "render=backboardd")
 fi
 
 phase() {
@@ -135,7 +135,7 @@ summarise() {
 launch() {
   local name=$1
   if [ "$platform" = macos ]; then
-    "$app/Contents/MacOS/IKAI" "${arguments[@]}" -AkaiPerf "$name" > "$out/$name-app.log" 2>&1 &
+    "$app/Contents/MacOS/Neron" "${arguments[@]}" -AkaiPerf "$name" > "$out/$name-app.log" 2>&1 &
     pid=$!
   else
     xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true

@@ -6,7 +6,7 @@ struct MacMenuBarLabel: View {
 
     var body: some View {
         Image(systemName: Self.symbol(access.state, busy: access.isBusy))
-            .accessibilityLabel(Text("IK.AI access to this Mac"))
+            .accessibilityLabel(Text("Neron access to this Mac"))
             .task {
                 access.start()
             }
@@ -50,7 +50,7 @@ struct MacMenuBarContent: View {
             openWindow(id: MacAccessWindow.id)
         }
 
-        Button("Open IK.AI") {
+        Button("Open Neron") {
             NSApp.activate(ignoringOtherApps: true)
             if !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
                 openWindow(id: AkaiApp.mainWindow)

@@ -7,7 +7,7 @@
 	<key>AkaiGoogleServerClientID</key>
 	<string>$(AKAI_GOOGLE_SERVER_CLIENT_ID)</string>
 	<key>CFBundleName</key>
-	<string>IK.AI</string>
+	<string>Neron</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

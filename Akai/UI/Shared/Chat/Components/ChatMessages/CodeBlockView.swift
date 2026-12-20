@@ -17,6 +17,10 @@ struct CodeBlockView: View {
         CodeLanguage.displayName(configuration.language)
     }
 
+    private var plain: Bool {
+        CodeLanguage.isPlain(configuration.language)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
@@ -62,18 +66,32 @@ struct CodeBlockView: View {
                     .frame(height: 0.5)
             }
 
-            ScrollView(.horizontal) {
+            if plain {
                 configuration.label
                     .streamingFade(code: configuration.content)
                     .fixedSize(horizontal: false, vertical: true)
-                    .relativeLineSpacing(.em(0.31))
+                    .relativeLineSpacing(.em(0.25))
                     .markdownTextStyle {
-                        FontFamilyVariant(.monospaced)
-                        FontSize(.em(13.0 / 17))
+                        FontSize(.em(15.0 / 17))
                     }
                     .padding(.leading, 12)
                     .padding(.trailing, 16)
                     .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ScrollView(.horizontal) {
+                    configuration.label
+                        .streamingFade(code: configuration.content)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .relativeLineSpacing(.em(0.31))
+                        .markdownTextStyle {
+                            FontFamilyVariant(.monospaced)
+                            FontSize(.em(13.0 / 17))
+                        }
+                        .padding(.leading, 12)
+                        .padding(.trailing, 16)
+                        .padding(.vertical, 10)
+                }
             }
         }
         .background(MarkdownColours.secondaryBackground)

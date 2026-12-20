@@ -22,7 +22,11 @@ def token():
     return jwt.encode(payload, PRIVATE_KEY, algorithm="ES256", headers={"kid": KEY_ID, "typ": "JWT"})
 
 
-def call(method, path, body=None):
+class AscError(Exception):
+    pass
+
+
+def call(method, path, body=None, soft=False):
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(API + path, data=data, method=method, headers={
         "Authorization": "Bearer " + token(),
@@ -34,7 +38,10 @@ def call(method, path, body=None):
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as error:
         detail = error.read().decode(errors="replace")
-        sys.exit(f"{method} {path.split('?')[0]} -> {error.code}: {detail[:600]}")
+        message = f"{method} {path.split('?')[0]} -> {error.code}: {detail[:600]}"
+        if soft:
+            raise AscError(message)
+        sys.exit(message)
 
 
 def ensure_group(app_id):
@@ -97,10 +104,34 @@ def rename(app_id, name):
             if attributes.get("name") == name:
                 print(f"App name ({attributes.get('locale')}, {state}) is already {name}")
                 continue
-            call("PATCH", f"/v1/appInfoLocalizations/{item['id']}", {"data": {
-                "type": "appInfoLocalizations", "id": item["id"], "attributes": {"name": name},
-            }})
+            try:
+                call("PATCH", f"/v1/appInfoLocalizations/{item['id']}", {"data": {
+                    "type": "appInfoLocalizations", "id": item["id"], "attributes": {"name": name},
+                }}, soft=True)
+            except AscError as error:
+                print(f"::warning::App name ({attributes.get('locale')}) stays {attributes.get('name')}: {error}")
+                continue
             print(f"App name ({attributes.get('locale')}, {state}): {attributes.get('name')} -> {name}")
+
+
+def whats_new(app_id, latest, text):
+    locale = call("GET", f"/v1/apps/{app_id}?fields[apps]=primaryLocale")["data"]["attributes"].get("primaryLocale") or "ru"
+    for platform, build in latest.items():
+        version = build["attributes"]["version"]
+        items = call("GET", f"/v1/builds/{build['id']}/betaBuildLocalizations?limit=50")["data"]
+        if not items:
+            call("POST", "/v1/betaBuildLocalizations", {"data": {
+                "type": "betaBuildLocalizations",
+                "attributes": {"locale": locale, "whatsNew": text},
+                "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}},
+            }})
+            print(f"{platform} build {version}: What to Test ({locale}) set")
+            continue
+        for item in items:
+            call("PATCH", f"/v1/betaBuildLocalizations/{item['id']}", {"data": {
+                "type": "betaBuildLocalizations", "id": item["id"], "attributes": {"whatsNew": text},
+            }})
+            print(f"{platform} build {version}: What to Test ({item['attributes'].get('locale')}) set")
 
 
 def main():
@@ -131,6 +162,11 @@ def main():
             call("POST", f"/v1/betaGroups/{group['id']}/relationships/builds", {"data": [{"type": "builds", "id": build["id"]}]})
         beta = call("GET", f"/v1/builds/{build['id']}/buildBetaDetail")["data"]["attributes"]
         print(f"{platform} build {attributes['version']}: {state}, internal testing: {beta.get('internalBuildState')}, external testing: {beta.get('externalBuildState')}")
+    text = os.environ.get("WHATS_NEW", "").strip()
+    if not text and os.path.exists("docs/whats-new.txt"):
+        text = open("docs/whats-new.txt", encoding="utf-8").read().strip()
+    if text:
+        whats_new(app_id, latest, text)
     report_groups(app_id, latest)
 
 

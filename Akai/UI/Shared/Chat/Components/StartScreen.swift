@@ -150,19 +150,17 @@ struct StartLogo: View {
             HStack(spacing: letterSize * 1.1) {
                 rule(from: .leading, to: .trailing)
                 HStack(spacing: spacing) {
-                    letter("A")
-                    letter("K")
-                    Circle()
-                        .fill(Palette.engraving)
-                        .frame(width: letterSize * 0.17, height: letterSize * 0.17)
-                    letter("A")
-                    letter("I")
+                    letter("N")
+                    letter("E")
+                    letter("R")
+                    letter("O")
+                    letter("N")
                 }
                 rule(from: .trailing, to: .leading)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "IK.AI"))
+        .accessibilityLabel(Text("Neron"))
     }
 
     private func letter(_ text: String) -> some View {

@@ -67,10 +67,10 @@ struct HomeHeader: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(verbatim: "IK.AI")
+            Text("Neron")
                 .font(.system(.title, design: .default, weight: .thin))
                 .akaiGradient()
-            TextFieldLink(prompt: Text("Ask IK.AI"), label: {
+            TextFieldLink(prompt: Text("Ask Neron"), label: {
                 AskButtonLabel()
             }, onSubmit: { text in
                 store.startNewChat(text)

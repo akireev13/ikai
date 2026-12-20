@@ -333,7 +333,7 @@ final class MacAccess {
             if scoped {
                 url.stopAccessingSecurityScopedResource()
             }
-            notice = String(localized: "IK.AI could not keep access to \(url.lastPathComponent): \(error.localizedDescription)")
+            notice = String(localized: "Neron could not keep access to \(url.lastPathComponent): \(error.localizedDescription)")
             return nil
         }
         let folder = MacFolder(id: UUID().uuidString, path: path, bookmark: bookmark)

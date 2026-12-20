@@ -182,7 +182,7 @@ enum DemoMode {
         )
         let app = HubProject(
             id: appProject,
-            name: "IK.AI",
+            name: "Neron",
             description: "Приложение для iPhone, iPad и Mac.",
             instructions: "Пиши на Swift и SwiftUI, повторяй дизайн Conduit. Без комментариев в коде.",
             skills: [

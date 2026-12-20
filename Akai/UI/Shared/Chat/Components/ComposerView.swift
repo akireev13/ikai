@@ -214,7 +214,7 @@ struct ComposerIcon: View {
 
 enum ComposerPrompt {
     static var text: Text {
-        Text("Ask IK.AI").foregroundStyle(Palette.secondaryText.opacity(0.5))
+        Text("Ask Neron").foregroundStyle(Palette.secondaryText.opacity(0.5))
     }
 
     static var project: Text {

@@ -1,13 +1,13 @@
-# Building and shipping IK.AI
+# Building and shipping Neron
 
-IK.AI ships through TestFlight only. GitHub Actions in [akireev13/ikai](https://github.com/akireev13/ikai) builds it on a macOS runner and uploads it; nothing is built on the Linux server, and no Mac is needed.
+Neron ships through TestFlight only. GitHub Actions in [akireev13/ikai](https://github.com/akireev13/ikai) builds it on a macOS runner and uploads it; nothing is built on the Linux server, and no Mac is needed.
 
-IK.AI is a separate app from AK.AI: its own bundle ids, URL scheme, keychain, server and icon, so both install side by side on one iPhone and one Mac.
+Neron is a separate app from AK.AI: its own bundle ids, URL scheme, keychain, server and icon, so both install side by side on one iPhone and one Mac.
 
 | | |
 |---|---|
-| App name on devices | IK.AI (the project, targets, scheme and Swift module keep the code name Akai) |
-| Mac app | `IKAI.app` (product name `IKAI`, module name `Akai`), so it sits next to AK.AI's `Akai.app` in Applications |
+| App name on devices | Neron (the project, targets, scheme and Swift module keep the code name Akai) |
+| Mac app | `Neron.app` (product name `Neron`, module name `Akai`; it was `IKAI.app` before 1.1), so it sits next to AK.AI's `Akai.app` in Applications |
 | Bundle ids | `dev.kireyeu.ikai` (iPhone, iPad and Mac, one multiplatform target), `dev.kireyeu.ikai.watchkitapp` (Apple Watch) |
 | URL scheme | `ikai://` (`ikai://pair?link=<pairing link>` or `ikai://pair?server=<url>&code=<code>`) |
 | Minimum OS | iOS 17, macOS 14, watchOS 10 |
@@ -30,7 +30,7 @@ IK.AI is a separate app from AK.AI: its own bundle ids, URL scheme, keychain, se
 1. **Bundle id.** [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list) → Certificates, Identifiers & Profiles → Identifiers → “+” → App IDs → App → description `IKAI`, explicit Bundle ID `dev.kireyeu.ikai` → Continue → Register. (The watch id `dev.kireyeu.ikai.watchkitapp` is registered by the first upload run.)
 2. **App record.** [App Store Connect](https://appstoreconnect.apple.com) → Apps → “+” → New App:
    - Platforms: **iOS** and **macOS**;
-   - Name: `IKAI` (the name has to be unique in the store; if it is taken, use `IKAI Chat` — the name under the icon is “IK.AI” either way);
+   - Name: `IKAI` at first, renamed for 1.1 with the “TestFlight status” workflow (`app_name`); the name under the icon is “Neron” (“Нерон” in Russian) either way;
    - Primary language: Russian;
    - Bundle ID: `dev.kireyeu.ikai`;
    - SKU: `ikai`;

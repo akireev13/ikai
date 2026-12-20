@@ -72,7 +72,7 @@ print(fallback)
 echo "Simulator: $device"
 xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/IKAI.app
+xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
 xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl ui "$device" appearance light
 xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
@@ -129,7 +129,7 @@ serve() {
           ;;
         sample)
           mkdir -p "$(dirname "$out/$argument")"
-          app_pid=$(pgrep -f '/IKAI\.app/IKAI( |$)' | head -1 || true)
+          app_pid=$(pgrep -f '/Neron\.app/Neron( |$)' | head -1 || true)
           if [ -n "$app_pid" ]; then
             ps -o pid=,%cpu=,state= -p "$app_pid" > "$out/$argument.txt" 2>&1 || true
             sample "$app_pid" 3 -mayDie -file "$out/$argument-stack.txt" >> "$out/$argument.txt" 2>&1 || true

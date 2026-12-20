@@ -236,7 +236,7 @@ final class ModelProbe: ProbeCase {
     }
 
     private var composer: XCUIElement {
-        let placeholder = NSPredicate(format: "placeholderValue CONTAINS %@", "IK.AI")
+        let placeholder = NSPredicate(format: "placeholderValue CONTAINS %@ OR placeholderValue CONTAINS %@", "Нерон", "Neron")
         let view = app.textViews.matching(placeholder).firstMatch
         if view.exists {
             return view

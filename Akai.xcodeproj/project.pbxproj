@@ -38,7 +38,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		BFD8D292B2AA1934518EE0F9 /* IKAI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IKAI.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BFD8D292B2AA1934518EE0F9 /* Neron.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Neron.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A07DD7076AF351C89269CFC /* AkaiWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AkaiWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -107,7 +107,7 @@
 		83221DC2DE4CA094B5BE3E73 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				BFD8D292B2AA1934518EE0F9 /* IKAI.app */,
+				BFD8D292B2AA1934518EE0F9 /* Neron.app */,
 				9A07DD7076AF351C89269CFC /* AkaiWatch.app */,
 			);
 			name = Products;
@@ -141,7 +141,7 @@
 				CC722F76504DBD9641561A2D /* ActivityIndicatorView */,
 			);
 			productName = Akai;
-			productReference = BFD8D292B2AA1934518EE0F9 /* IKAI.app */;
+			productReference = BFD8D292B2AA1934518EE0F9 /* Neron.app */;
 			productType = "com.apple.product-type.application";
 		};
 		C0BA997D88E6BB235C905B8B /* AkaiWatch */ = {
@@ -385,12 +385,12 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Akai/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "IK.AI";
+				INFOPLIST_KEY_CFBundleDisplayName = "Neron";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "IK.AI uses the camera to take photos you send in a chat and to scan device pairing codes.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "IK.AI listens to the microphone while you dictate a message or talk in voice mode.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "IK.AI saves images from chats to your photo library when you ask it to.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "IK.AI turns your speech into text when you dictate a message or talk in voice mode.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Neron uses the camera to take photos you send in a chat and to scan device pairing codes.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Neron listens to the microphone while you dictate a message or talk in voice mode.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Neron saves images from chats to your photo library when you ask it to.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Neron turns your speech into text when you dictate a message or talk in voice mode.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -411,10 +411,10 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai;
 				PRODUCT_MODULE_NAME = Akai;
-				PRODUCT_NAME = IKAI;
+				PRODUCT_NAME = Neron;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -442,12 +442,12 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Akai/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "IK.AI";
+				INFOPLIST_KEY_CFBundleDisplayName = "Neron";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "IK.AI uses the camera to take photos you send in a chat and to scan device pairing codes.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "IK.AI listens to the microphone while you dictate a message or talk in voice mode.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "IK.AI saves images from chats to your photo library when you ask it to.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "IK.AI turns your speech into text when you dictate a message or talk in voice mode.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Neron uses the camera to take photos you send in a chat and to scan device pairing codes.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Neron listens to the microphone while you dictate a message or talk in voice mode.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Neron saves images from chats to your photo library when you ask it to.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Neron turns your speech into text when you dictate a message or talk in voice mode.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -468,10 +468,10 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai;
 				PRODUCT_MODULE_NAME = Akai;
-				PRODUCT_NAME = IKAI;
+				PRODUCT_NAME = Neron;
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
@@ -492,8 +492,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "IK.AI";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "IK.AI listens to the microphone while you ask a question.";
+				INFOPLIST_KEY_CFBundleDisplayName = "Neron";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Neron listens to the microphone while you ask a question.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.kireyeu.ikai;
@@ -502,7 +502,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai.watchkitapp;
 				PRODUCT_NAME = AkaiWatch;
 				SDKROOT = watchos;
@@ -524,8 +524,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "IK.AI";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "IK.AI listens to the microphone while you ask a question.";
+				INFOPLIST_KEY_CFBundleDisplayName = "Neron";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Neron listens to the microphone while you ask a question.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = dev.kireyeu.ikai;
@@ -534,7 +534,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai.watchkitapp;
 				PRODUCT_NAME = AkaiWatch;
 				SDKROOT = watchos;

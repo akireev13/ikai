@@ -92,7 +92,7 @@ struct ConnectionsFailure: Equatable {
         case .timedOut:
             return String(localized: "The server took too long to answer. Try again.")
         case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed:
-            return String(localized: "Can't reach your IK.AI server.")
+            return String(localized: "Can't reach your Neron server.")
         default:
             return error.localizedDescription
         }

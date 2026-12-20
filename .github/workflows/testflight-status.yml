@@ -9,6 +9,9 @@ on:
       app_name:
         description: Rename the app in App Store Connect (leave empty to keep)
         default: ""
+      whats_new:
+        description: What to Test for the latest builds (empty = docs/whats-new.txt)
+        default: ""
 
 permissions:
   contents: read
@@ -22,6 +25,7 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       WAIT_MINUTES: ${{ inputs.wait_minutes }}
       APP_NAME: ${{ inputs.app_name }}
+      WHATS_NEW: ${{ inputs.whats_new }}
     steps:
       - uses: actions/checkout@v4
 

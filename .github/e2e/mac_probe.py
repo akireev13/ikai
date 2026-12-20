@@ -259,7 +259,7 @@ class CpuMonitor(threading.Thread):
 
 class Probe:
     def __init__(self, args):
-        self.binary = os.path.join(args.app, "Contents", "MacOS", "IKAI")
+        self.binary = os.path.join(args.app, "Contents", "MacOS", "Neron")
         self.hub = args.hub.rstrip("/")
         self.out = os.path.abspath(args.out)
         self.docs = os.path.expanduser("~/Library/Containers/dev.kireyeu.ikai/Data/Documents")

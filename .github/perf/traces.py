@@ -56,7 +56,7 @@ class Bucket:
             self.leaf_main[top] += ms
             for item in set(f"{frame}  [{binary}]" for frame, binary in frames):
                 self.inclusive_main[item] += ms
-        for item in set(frame for frame, binary in frames if binary.startswith("IKAI") or binary in ("MarkdownUI", "Splash")):
+        for item in set(frame for frame, binary in frames if binary.startswith("Neron") or binary in ("MarkdownUI", "Splash")):
             self.inclusive_app[item] += ms
 
     def write(self, label, out, limit=40):

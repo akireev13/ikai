@@ -30,7 +30,7 @@ def press(code, flags=0):
 
 class Select:
     def __init__(self, args):
-        self.binary = os.path.join(args.app, "Contents", "MacOS", "IKAI")
+        self.binary = os.path.join(args.app, "Contents", "MacOS", "Neron")
         self.out = os.path.abspath(args.out)
         os.makedirs(self.out, exist_ok=True)
         self.docs = os.path.expanduser("~/Library/Containers/dev.kireyeu.ikai/Data/Documents")
@@ -97,14 +97,14 @@ class Select:
         if alive:
             subprocess.run(["sample", str(self.process.pid), "3", "-file", os.path.join(self.out, f"sample-{name}.txt")], capture_output=True, timeout=60)
         result = subprocess.run(["log", "show", "--last", "2m", "--style", "compact", "--predicate",
-                                 'process == "IKAI" AND (eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "terminating" OR messageType == fault)'],
+                                 'process == "Neron" AND (eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "terminating" OR messageType == fault)'],
                                 capture_output=True, text=True, timeout=120)
         with open(os.path.join(self.out, f"log-{name}.txt"), "w") as handle:
             handle.write(result.stdout[:30000] + "\n…\n" + result.stdout[-8000:] + result.stderr[-2000:])
         reports = os.path.expanduser("~/Library/Logs/DiagnosticReports")
         try:
             for item in os.listdir(reports):
-                if item.startswith("IKAI"):
+                if item.startswith("Neron"):
                     subprocess.run(["cp", os.path.join(reports, item), self.out], capture_output=True, timeout=10)
         except OSError:
             pass

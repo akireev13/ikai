@@ -465,32 +465,32 @@
         }
       }
     },
-    "Allow IK.AI to use the camera in Settings to scan the QR code.": {
+    "Allow Neron to use the camera in Settings to scan the QR code.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешите IK.AI доступ к камере в Настройках, чтобы сканировать QR-код."
+            "value": "Разрешите Нерону доступ к камере в Настройках, чтобы сканировать QR-код."
           }
         }
       }
     },
-    "Allow IK.AI to use the microphone in Settings.": {
+    "Allow Neron to use the microphone in Settings.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешите IK.AI доступ к микрофону в Настройках."
+            "value": "Разрешите Нерону доступ к микрофону в Настройках."
           }
         }
       }
     },
-    "Allow IK.AI to use the microphone in System Settings.": {
+    "Allow Neron to use the microphone in System Settings.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разрешите IK.AI доступ к микрофону в Системных настройках."
+            "value": "Разрешите Нерону доступ к микрофону в Системных настройках."
           }
         }
       }
@@ -615,12 +615,12 @@
         }
       }
     },
-    "Ask IK.AI": {
+    "Ask Neron": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спросите IK.AI"
+            "value": "Спросите Нерона"
           }
         }
       }
@@ -725,12 +725,12 @@
         }
       }
     },
-    "Can't reach your IK.AI server.": {
+    "Can't reach your Neron server.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нет связи с вашим сервером IK.AI."
+            "value": "Нет связи с вашим сервером Нерона."
           }
         }
       }
@@ -815,12 +815,12 @@
         }
       }
     },
-    "Choose the folder IK.AI opened, without moving to another one.": {
+    "Choose the folder Neron opened, without moving to another one.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выберите папку, которую открыл IK.AI, не переходя в другую."
+            "value": "Выберите папку, которую открыл Нерон, не переходя в другую."
           }
         }
       }
@@ -875,12 +875,12 @@
         }
       }
     },
-    "Claude can use a Mac while IK.AI runs there with access turned on. Commands and changes ask you first while “Ask for confirmation” is on.": {
+    "Claude can use a Mac while Neron runs there with access turned on. Commands and changes ask you first while “Ask for confirmation” is on.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude может пользоваться Mac, пока там открыт IK.AI с включённым доступом. Пока включено «Спрашивать подтверждение», команды и изменения сначала спрашивают вас."
+            "value": "Claude может пользоваться Mac, пока там открыт Нерон с включённым доступом. Пока включено «Спрашивать подтверждение», команды и изменения сначала спрашивают вас."
           }
         }
       }
@@ -1015,12 +1015,12 @@
         }
       }
     },
-    "Claude on your IK.AI server can work with the folders below and run commands while IK.AI is open on this Mac. Only your own Claude reaches it. Commands and changes to files ask you in the chat first; you can change that in Connections.": {
+    "Claude on your Neron server can work with the folders below and run commands while Neron is open on this Mac. Only your own Claude reaches it. Commands and changes to files ask you in the chat first; you can change that in Connections.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude на вашем сервере IK.AI может работать с папками ниже и выполнять команды, пока IK.AI открыт на этом Mac. Доступ есть только у вашего Claude. Команды и изменения файлов сначала спрашивают вас в чате; это настраивается в «Подключениях»."
+            "value": "Claude на вашем сервере Нерона может работать с папками ниже и выполнять команды, пока Нерон открыт на этом Mac. Доступ есть только у вашего Claude. Команды и изменения файлов сначала спрашивают вас в чате; это настраивается в «Подключениях»."
           }
         }
       }
@@ -1161,12 +1161,12 @@
         }
       }
     },
-    "Claude will stop using %@. It connects again only when access is turned on in IK.AI on that Mac. Files Claude brought over from it stay in your files.": {
+    "Claude will stop using %@. It connects again only when access is turned on in Neron on that Mac. Files Claude brought over from it stay in your files.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude перестанет пользоваться «%@». Он подключится снова, только когда доступ включат в IK.AI на этом Mac. Файлы, которые Claude с него перенёс, останутся в ваших файлах."
+            "value": "Claude перестанет пользоваться «%@». Он подключится снова, только когда доступ включат в Нероне на этом Mac. Файлы, которые Claude с него перенёс, останутся в ваших файлах."
           }
         }
       }
@@ -2603,77 +2603,77 @@
         }
       }
     },
-    "IK.AI": {
+    "Neron": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI"
+            "value": "Нерон"
           }
         }
       }
     },
-    "IK.AI access to this Mac": {
+    "Neron access to this Mac": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Доступ IK.AI к этому Mac"
+            "value": "Доступ Нерона к этому Mac"
           }
         }
       }
     },
-    "IK.AI account": {
+    "Neron account": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Аккаунт IK.AI"
+            "value": "Аккаунт Нерона"
           }
         }
       }
     },
-    "IK.AI could not keep access to %@: %@": {
+    "Neron could not keep access to %@: %@": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI не смог сохранить доступ к %@: %@"
+            "value": "Нерон не смог сохранить доступ к %@: %@"
           }
         }
       }
     },
-    "IK.AI is based on Enchanted by Augustinas Malinauskas and has been modified.": {
+    "Neron is based on Enchanted by Augustinas Malinauskas and has been modified.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI создан на основе Enchanted (автор — Augustinas Malinauskas) и изменён."
+            "value": "Нерон создан на основе Enchanted (автор — Augustinas Malinauskas) и изменён."
           }
         }
       }
     },
-    "IK.AI is built with these open-source components.": {
+    "Neron is built with these open-source components.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В IK.AI используются эти компоненты с открытым кодом."
+            "value": "В Нероне используются эти компоненты с открытым кодом."
           }
         }
       }
     },
-    "IK.AI keeps trying to reconnect.": {
+    "Neron keeps trying to reconnect.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI продолжает попытки подключиться."
+            "value": "Нерон продолжает попытки подключиться."
           }
         }
       }
     },
-    "IK.AI needs your Claude subscription to answer. You do this once.": {
+    "Neron needs your Claude subscription to answer. You do this once.": {
       "localizations": {
         "ru": {
           "stringUnit": {
@@ -2683,32 +2683,32 @@
         }
       }
     },
-    "IK.AI puts a small helper in this folder so Claude's commands run with your rights. Click Install to allow it.": {
+    "Neron puts a small helper in this folder so Claude's commands run with your rights. Click Install to allow it.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI положит в эту папку небольшого помощника, чтобы команды Claude выполнялись с вашими правами. Нажмите «Установить», чтобы разрешить."
+            "value": "Нерон положит в эту папку небольшого помощника, чтобы команды Claude выполнялись с вашими правами. Нажмите «Установить», чтобы разрешить."
           }
         }
       }
     },
-    "IK.AI reads answers aloud and talks in voice mode with this voice, in Russian and English.": {
+    "Neron reads answers aloud and talks in voice mode with this voice, in Russian and English.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Этим голосом IK.AI читает ответы вслух и говорит в голосовом режиме — по-русски и по-английски."
+            "value": "Этим голосом Нерон читает ответы вслух и говорит в голосовом режиме — по-русски и по-английски."
           }
         }
       }
     },
-    "IK.AI will not answer until you connect Claude again.": {
+    "Neron will not answer until you connect Claude again.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI не будет отвечать, пока вы снова не подключите Claude."
+            "value": "Нерон не будет отвечать, пока вы снова не подключите Claude."
           }
         }
       }
@@ -3555,12 +3555,12 @@
         }
       }
     },
-    "On the new device open IK.AI and scan this code, or enter the code": {
+    "On the new device open Neron and scan this code, or enter the code": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На новом устройстве откройте IK.AI и отсканируйте этот QR-код или введите код"
+            "value": "На новом устройстве откройте Нерон и отсканируйте этот QR-код или введите код"
           }
         }
       }
@@ -3585,12 +3585,12 @@
         }
       }
     },
-    "Only for servers that give you a token. Leave it empty if the server signs you in on its own page. The token is kept on your IK.AI server and is never shown again.": {
+    "Only for servers that give you a token. Leave it empty if the server signs you in on its own page. The token is kept on your Neron server and is never shown again.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Только для серверов, которые выдают токен. Оставьте пустым, если сервер просит войти на своей странице. Токен хранится на вашем сервере IK.AI и больше не показывается."
+            "value": "Только для серверов, которые выдают токен. Оставьте пустым, если сервер просит войти на своей странице. Токен хранится на вашем сервере Нерона и больше не показывается."
           }
         }
       }
@@ -3605,42 +3605,42 @@
         }
       }
     },
-    "Open IK.AI": {
+    "Open Neron": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открыть IK.AI"
+            "value": "Открыть Нерон"
           }
         }
       }
     },
-    "Open IK.AI at login": {
+    "Open Neron at login": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Открывать IK.AI при входе в систему"
+            "value": "Открывать Нерон при входе в систему"
           }
         }
       }
     },
-    "Open IK.AI on your Mac and add a folder there: in this project, or with the folder button in the message field. Then it shows up here.": {
+    "Open Neron on your Mac and add a folder there: in this project, or with the folder button in the message field. Then it shows up here.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте IK.AI на Маке и добавьте папку там: в этом проекте или кнопкой папки в поле сообщения. Тогда она появится здесь."
+            "value": "Откройте Нерон на Маке и добавьте папку там: в этом проекте или кнопкой папки в поле сообщения. Тогда она появится здесь."
           }
         }
       }
     },
-    "Open IK.AI on your Mac and turn on Settings → Access to this Mac.": {
+    "Open Neron on your Mac and turn on Settings → Access to this Mac.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте IK.AI на Mac и включите Настройки → Доступ к этому Mac."
+            "value": "Откройте Нерон на Mac и включите Настройки → Доступ к этому Mac."
           }
         }
       }
@@ -4613,22 +4613,22 @@
         }
       }
     },
-    "Sign in to Claude below and press “Authorize”. IK.AI connects by itself.": {
+    "Sign in to Claude below and press “Authorize”. Neron connects by itself.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Войдите в Claude ниже и нажмите «Authorize». IK.AI подключится сам."
+            "value": "Войдите в Claude ниже и нажмите «Authorize». Нерон подключится сам."
           }
         }
       }
     },
-    "Sign in to IK.AI first": {
+    "Sign in to Neron first": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сначала войдите в IK.AI"
+            "value": "Сначала войдите в Нерон"
           }
         }
       }
@@ -4643,12 +4643,12 @@
         }
       }
     },
-    "Sign out of IK.AI?": {
+    "Sign out of Neron?": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выйти из IK.AI?"
+            "value": "Выйти из Нерона?"
           }
         }
       }
@@ -4733,12 +4733,12 @@
         }
       }
     },
-    "Some system screens switch language after you reopen IK.AI.": {
+    "Some system screens switch language after you reopen Neron.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Часть системных экранов сменит язык после перезапуска IK.AI."
+            "value": "Часть системных экранов сменит язык после перезапуска Нерона."
           }
         }
       }
@@ -4773,12 +4773,12 @@
         }
       }
     },
-    "Speech is recognised on this device. When it can't be, the recording goes to your IK.AI server.": {
+    "Speech is recognised on this device. When it can't be, the recording goes to your Neron server.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Речь распознаётся на этом устройстве. Если не получается, запись уходит на ваш сервер IK.AI."
+            "value": "Речь распознаётся на этом устройстве. Если не получается, запись уходит на ваш сервер Нерона."
           }
         }
       }
@@ -5023,12 +5023,12 @@
         }
       }
     },
-    "The clipboard has no IK.AI pairing link. Copy the link on another device first.": {
+    "The clipboard has no Neron pairing link. Copy the link on another device first.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В буфере обмена нет ссылки для входа в IK.AI. Сначала скопируйте ссылку на другом устройстве."
+            "value": "В буфере обмена нет ссылки для входа в Нерон. Сначала скопируйте ссылку на другом устройстве."
           }
         }
       }
@@ -5113,12 +5113,12 @@
         }
       }
     },
-    "The monthly speech limit is used up. IK.AI reads answers with the device voice.": {
+    "The monthly speech limit is used up. Neron reads answers with the device voice.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Месячный лимит озвучки исчерпан. IK.AI читает ответы голосом устройства."
+            "value": "Месячный лимит озвучки исчерпан. Нерон читает ответы голосом устройства."
           }
         }
       }
@@ -5153,12 +5153,12 @@
         }
       }
     },
-    "The server could not speak the answer. IK.AI reads it with the device voice.": {
+    "The server could not speak the answer. Neron reads it with the device voice.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сервер не смог озвучить ответ. IK.AI читает его голосом устройства."
+            "value": "Сервер не смог озвучить ответ. Нерон читает его голосом устройства."
           }
         }
       }
@@ -5183,12 +5183,12 @@
         }
       }
     },
-    "The server sent a sign-in proxy IK.AI cannot use.": {
+    "The server sent a sign-in proxy Neron cannot use.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сервер прислал прокси для входа, которым IK.AI не может воспользоваться."
+            "value": "Сервер прислал прокси для входа, которым Нерон не может воспользоваться."
           }
         }
       }
@@ -5313,22 +5313,22 @@
         }
       }
     },
-    "This Mac is offline. Claude reaches its folders when IK.AI runs there with access turned on.": {
+    "This Mac is offline. Claude reaches its folders when Neron runs there with access turned on.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Этот Мак не в сети. Claude доберётся до его папок, когда на нём будет открыт IK.AI с включённым доступом."
+            "value": "Этот Мак не в сети. Claude доберётся до его папок, когда на нём будет открыт Нерон с включённым доступом."
           }
         }
       }
     },
-    "This QR code is not an IK.AI pairing code.": {
+    "This QR code is not a Neron pairing code.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Это не QR-код для входа в IK.AI."
+            "value": "Это не QR-код для входа в Нерон."
           }
         }
       }
@@ -6003,12 +6003,12 @@
         }
       }
     },
-    "With IK.AI opening at login, Claude can reach this Mac after a restart without you opening the app.": {
+    "With Neron opening at login, Claude can reach this Mac after a restart without you opening the app.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Если IK.AI открывается при входе в систему, Claude сможет работать с этим Mac после перезагрузки, даже если вы не открывали приложение."
+            "value": "Если Нерон открывается при входе в систему, Claude сможет работать с этим Mac после перезагрузки, даже если вы не открывали приложение."
           }
         }
       }
@@ -6093,32 +6093,32 @@
         }
       }
     },
-    "Your IK.AI server does not support this yet": {
+    "Your Neron server does not support this yet": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваш сервер IK.AI пока это не поддерживает"
+            "value": "Ваш сервер Нерона пока это не поддерживает"
           }
         }
       }
     },
-    "Your IK.AI server recognises speech and tells Russian from English by itself.": {
+    "Your Neron server recognises speech and tells Russian from English by itself.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваш сервер IK.AI распознаёт речь и сам отличает русский от английского."
+            "value": "Ваш сервер Нерона распознаёт речь и сам отличает русский от английского."
           }
         }
       }
     },
-    "Your IK.AI server recognises speech as you talk and tells Russian from English by itself. When it can't, the device does.": {
+    "Your Neron server recognises speech as you talk and tells Russian from English by itself. When it can't, the device does.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ваш сервер IK.AI распознаёт речь прямо во время разговора и сам отличает русский от английского. Если он не может, распознаёт устройство."
+            "value": "Ваш сервер Нерона распознаёт речь прямо во время разговора и сам отличает русский от английского. Если он не может, распознаёт устройство."
           }
         }
       }
@@ -6173,12 +6173,12 @@
         }
       }
     },
-    "macOS did not give IK.AI a folder for the helper.": {
+    "macOS did not give Neron a folder for the helper.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS не выдал IK.AI папку для помощника."
+            "value": "macOS не выдал Нерону папку для помощника."
           }
         }
       }

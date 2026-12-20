@@ -38,12 +38,12 @@ struct ProjectFolderPicker: View {
                     ConnectionsSection {
                         ConnectionsRowFrame {
                             ConnectionsGlyph(systemImage: "laptopcomputer")
-                            ConnectionsTexts(title: Text("No shared folders yet"), subtitle: Text("Open IK.AI on your Mac and add a folder there: in this project, or with the folder button in the message field. Then it shows up here."))
+                            ConnectionsTexts(title: Text("No shared folders yet"), subtitle: Text("Open Neron on your Mac and add a folder there: in this project, or with the folder button in the message field. Then it shows up here."))
                         }
                     }
                 } else {
                     ForEach(macs) { mac in
-                        ConnectionsSection(title: Text(verbatim: mac.name), footer: mac.online ? nil : Text("This Mac is offline. Claude reaches its folders when IK.AI runs there with access turned on.")) {
+                        ConnectionsSection(title: Text(verbatim: mac.name), footer: mac.online ? nil : Text("This Mac is offline. Claude reaches its folders when Neron runs there with access turned on.")) {
                             ProjectMacState(online: mac.online)
                         } content: {
                             ForEach(Array(mac.folders.enumerated()), id: \.element.id) { index, folder in

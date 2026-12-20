@@ -41,12 +41,12 @@
         }
       }
     },
-    "Ask IK.AI": {
+    "Ask Neron": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Спросите IK.AI"
+            "value": "Спросите Нерона"
           }
         }
       }
@@ -111,32 +111,32 @@
         }
       }
     },
-    "IK.AI": {
+    "Neron": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI"
+            "value": "Нерон"
           }
         }
       }
     },
-    "IK.AI has a question.": {
+    "Neron has a question.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "У IK.AI есть вопрос."
+            "value": "У Нерона есть вопрос."
           }
         }
       }
     },
-    "IK.AI wants to continue. Allow it?": {
+    "Neron wants to continue. Allow it?": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "IK.AI хочет продолжить. Разрешить?"
+            "value": "Нерон хочет продолжить. Разрешить?"
           }
         }
       }
@@ -181,12 +181,12 @@
         }
       }
     },
-    "Open IK.AI on your iPhone to connect the watch": {
+    "Open Neron on your iPhone to connect the watch": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Откройте IK.AI на iPhone, чтобы подключить часы"
+            "value": "Откройте Нерон на iPhone, чтобы подключить часы"
           }
         }
       }

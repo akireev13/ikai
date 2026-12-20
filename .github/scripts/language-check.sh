@@ -7,7 +7,7 @@ flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePa
 bundle=dev.kireyeu.ikai
 
 xcodebuild build "${flags[@]}" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
-ios_app=.build/Build/Products/Debug-iphonesimulator/IKAI.app
+ios_app=.build/Build/Products/Debug-iphonesimulator/Neron.app
 find "$ios_app" -maxdepth 2 -path '*.lproj*' | sort | sed 's/^/ios resource: /'
 device=$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
@@ -103,7 +103,7 @@ plutil -convert json -o - "$container/Library/Preferences/$bundle.plist" 2>/dev/
 xcrun simctl shutdown "$device" || true
 
 xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= | xcbeautify --renderer github-actions
-app="$PWD/.build/Build/Products/Debug/IKAI.app"
+app="$PWD/.build/Build/Products/Debug/Neron.app"
 find "$app/Contents/Resources" -maxdepth 2 -path '*.lproj*' | sort | sed 's/^/mac resource: /'
 containers="$HOME/Library/Containers/$bundle/Data/Documents"
 
@@ -113,7 +113,7 @@ maclive() {
   local name=$1 screen=$2 system=$3 region=$4 target=$5
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window"
   kind=select; local selects; selects=$(count "${mreports[@]}")
-  "$app/Contents/MacOS/IKAI" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle Light \
+  "$app/Contents/MacOS/Neron" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle Light \
     -AppleLanguages "($system)" -AppleLocale "$region" -AkaiLanguage system -AkaiLanguageSwitch "$target" -AkaiLanguageSwitchAfter 14 -AkaiLanguageReport YES > "$out/logs/$name.log" 2>&1 &
   local pid=$!
   local wid=""

@@ -147,6 +147,10 @@ enum CodeLanguage {
         "zsh": "Zsh"
     ]
 
+    static func isPlain(_ id: String?) -> Bool {
+        plain.contains((id ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+    }
+
     static func displayName(_ id: String?) -> String {
         let trimmed = (id ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let key = trimmed.lowercased()
