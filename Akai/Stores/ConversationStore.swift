@@ -1116,16 +1116,14 @@ final class ConversationStore {
         let token = UUID().uuidString
         let user = ChatMessage(id: "local-\(UUID().uuidString)", role: "user", content: text, attachments: attachments)
         var assistantID: String?
-        withAnimation {
-            messages.append(user)
-            if !busy {
-                let assistant = ChatMessage(id: "local-\(UUID().uuidString)", role: "assistant", content: "", done: false)
-                messages.append(assistant)
-                assistantID = assistant.id
-            }
-            failure = nil
-            liveRuns[token] = LiveRun(token: token, order: nextOrder(), runID: nil, key: key, userMessageID: user.id, assistantID: assistantID, status: busy ? (join ? .joining : .queued) : .starting)
+        messages.append(user)
+        if !busy {
+            let assistant = ChatMessage(id: "local-\(UUID().uuidString)", role: "assistant", content: "", done: false)
+            messages.append(assistant)
+            assistantID = assistant.id
         }
+        failure = nil
+        liveRuns[token] = LiveRun(token: token, order: nextOrder(), runID: nil, key: key, userMessageID: user.id, assistantID: assistantID, status: busy ? (join ? .joining : .queued) : .starting)
         Haptics.shared.mediumTap()
         let choice = modelChoice
         let level = choice.level
