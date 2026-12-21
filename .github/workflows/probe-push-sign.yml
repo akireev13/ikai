@@ -1,0 +1,100 @@
+name: Probe push signing
+
+on:
+  push:
+    branches: [check/push-19-sign]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ hashFiles('Akai.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          dir="$RUNNER_TEMP/asc"
+          mkdir -p "$dir"
+          key="$dir/AuthKey_$ASC_KEY_ID.p8"
+          if printf '%s' "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$ASC_KEY_P8" > "$key"
+          else
+            printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key"
+          fi
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>KMW2MBWU83</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+            <key>uploadSymbols</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Archive iOS as in TestFlight
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Akai.xcodeproj -scheme Akai -configuration Release \
+            -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/A.xcarchive" \
+            -clonedSourcePackagesDirPath .spm CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=999 \
+            | xcbeautify --renderer github-actions
+          app="$RUNNER_TEMP/A.xcarchive/Products/Applications/Neron.app"
+          echo "PROBE archive files:"; find "$RUNNER_TEMP/A.xcarchive" -name "*.xcent" -print
+          ls "$app" | sed 's/^/PROBE app: /'
+          echo "PROBE archive entitlements:"; codesign -d --entitlements - --xml "$app" 2>&1 | sed 's/^/PROBE A0 /' || true
+          find . -path ./.spm -prune -o -name "*.xcent" -print 2>/dev/null | head | sed 's/^/PROBE xcent: /'
+
+      - name: Export A (as is)
+        run: |
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/A.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/exA" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -40 | sed 's/^/PROBE exA: /'
+          cd "$RUNNER_TEMP/exA" && ls | sed 's/^/PROBE exA file: /'
+          unzip -q -o *.ipa -d payA && codesign -d --entitlements - --xml payA/Payload/Neron.app 2>&1 | plutil -convert xml1 -o - - 2>/dev/null | sed 's/^/PROBE A ent: /' || codesign -d --entitlements - payA/Payload/Neron.app 2>&1 | sed 's/^/PROBE A ent: /'
+          security cms -D -i payA/Payload/Neron.app/embedded.mobileprovision 2>/dev/null | plutil -extract Entitlements xml1 -o - - | sed 's/^/PROBE A prof: /'
+
+      - name: Export B (ad-hoc signed with entitlements first)
+        if: ${{ !cancelled() }}
+        run: |
+          cp -R "$RUNNER_TEMP/A.xcarchive" "$RUNNER_TEMP/B.xcarchive"
+          app="$RUNNER_TEMP/B.xcarchive/Products/Applications/Neron.app"
+          codesign --force --sign - --entitlements Akai/Akai-iOS.entitlements --generate-entitlement-der "$app" 2>&1 | sed 's/^/PROBE B sign: /'
+          codesign -d --entitlements - --xml "$app" 2>&1 | sed 's/^/PROBE B0 /'
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/B.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/exB" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | tail -40 | sed 's/^/PROBE exB: /'
+          cd "$RUNNER_TEMP/exB" && ls | sed 's/^/PROBE exB file: /'
+          unzip -q -o *.ipa -d payB && codesign -d --entitlements - --xml payB/Payload/Neron.app 2>&1 | sed 's/^/PROBE B ent: /'
+          security cms -D -i payB/Payload/Neron.app/embedded.mobileprovision 2>/dev/null | plutil -extract Entitlements xml1 -o - - | sed 's/^/PROBE B prof: /'
+
+      - name: Remove key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
