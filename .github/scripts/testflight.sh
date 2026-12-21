@@ -27,6 +27,16 @@ xcodebuild archive \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   | xcbeautify --renderer github-actions
 
+if [ "$platform" = iOS ]; then
+  app=$(find "$archive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+  codesign --force --sign - --entitlements Akai/Akai-iOS.entitlements --generate-entitlement-der "$app"
+  entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null || true)
+  if [[ "$entitlements" != *aps-environment* ]]; then
+    echo "::error::Push entitlement is missing from $app"
+    exit 1
+  fi
+fi
+
 xcodebuild -exportArchive \
   -archivePath "$archive" \
   -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \

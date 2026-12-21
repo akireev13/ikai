@@ -10,7 +10,6 @@
 		B981489D35112486A19F6317 /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = E45FD40287D2957F8E6A8E59 /* MarkdownUI */; };
 		B965E99174DB7A2279ABB20B /* Splash in Frameworks */ = {isa = PBXBuildFile; productRef = FEAE11A79E009F80127D0200 /* Splash */; };
 		3197BA326D4BA2D1B9B04973 /* ActivityIndicatorView in Frameworks */ = {isa = PBXBuildFile; productRef = CC722F76504DBD9641561A2D /* ActivityIndicatorView */; };
-		F6CC4D4561C13D21A9E6DDCA /* AkaiWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9A07DD7076AF351C89269CFC /* AkaiWatch.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -22,20 +21,6 @@
 			remoteInfo = AkaiWatch;
 		};
 /* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		10EC78DF872909C42AE2E7CC /* Embed Watch Content */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
-			dstSubfolderSpec = 16;
-			files = (
-				F6CC4D4561C13D21A9E6DDCA /* AkaiWatch.app in Embed Watch Content */,
-			);
-			name = "Embed Watch Content";
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		BFD8D292B2AA1934518EE0F9 /* Neron.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Neron.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -123,7 +108,6 @@
 				F800D97397E9BEA435FE1C21 /* Sources */,
 				CA855142E880A81260D677A7 /* Frameworks */,
 				8A2D192BF9FA58B2377A57F6 /* Resources */,
-				10EC78DF872909C42AE2E7CC /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
@@ -378,6 +362,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Akai/Akai.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Akai/Akai-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Akai/Akai-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
@@ -411,7 +397,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai;
 				PRODUCT_MODULE_NAME = Akai;
 				PRODUCT_NAME = Neron;
@@ -435,6 +421,8 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Akai/Akai.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Akai/Akai-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Akai/Akai-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEAD_CODE_STRIPPING = YES;
@@ -468,7 +456,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai;
 				PRODUCT_MODULE_NAME = Akai;
 				PRODUCT_NAME = Neron;
@@ -502,7 +490,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai.watchkitapp;
 				PRODUCT_NAME = AkaiWatch;
 				SDKROOT = watchos;
@@ -534,7 +522,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai.watchkitapp;
 				PRODUCT_NAME = AkaiWatch;
 				SDKROOT = watchos;

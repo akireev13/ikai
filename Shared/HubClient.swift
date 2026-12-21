@@ -350,6 +350,20 @@ final class HubClient: @unchecked Sendable {
         try await perform("DELETE", "/api/devices/\(id)")
     }
 
+    func registerPush(_ fields: [String: Any]) async throws -> HubPushState {
+        let (data, response) = try await session.data(for: request("PUT", "/api/devices/push", json: fields))
+        try check(response, data: data)
+        return (try? decoder.decode(HubPushState.self, from: data)) ?? HubPushState(badge: nil, ready: nil)
+    }
+
+    func unregisterPush() async throws {
+        try await perform("DELETE", "/api/devices/push")
+    }
+
+    func testPush() async throws {
+        try await perform("POST", "/api/devices/push/test")
+    }
+
     func pair(code: String?, invite: String?, device: String) async throws -> HubKey {
         var body: [String: Any] = ["device": device]
         if let code {
