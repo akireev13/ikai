@@ -54,21 +54,52 @@ print(fallback)
   xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
   sleep 25
 
-  shot() {
-    local name=$1 appearance=$2 screen=$3 claude=$4
+  launch() {
+    local appearance=$1 screen=$2
+    shift 2
     xcrun simctl ui "$device" appearance "$appearance"
     xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo "$screen" -AkaiClaude "$claude" -AppleLanguages "(ru)" -AppleLocale ru_RU
-    sleep 8
-    xcrun simctl io "$device" screenshot "$out/$name.png"
-    for _ in 1 2 3 4; do
-      [ "$(stat -f%z "$out/$name.png")" -gt 80000 ] && break
-      sleep 6
-      xcrun simctl io "$device" screenshot "$out/$name.png"
-    done
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo "$screen" -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
+  }
+  snap() {
+    xcrun simctl io "$device" screenshot "$out/$1.png" >/dev/null 2>&1 || echo "::warning::snap $1 failed"
   }
 
-  shot iphone-chat light chat on
+  for screen in thinking new-thinking; do
+    if [ "$screen" = thinking ]; then s=busy; else s=free; fi
+    launch dark $screen -AkaiWaveAt 1.0
+    sleep 12
+    snap ref-dark-$s
+    launch light $screen -AkaiWaveAt 1.0
+    sleep 8
+    snap flip-light-$s
+    xcrun simctl ui "$device" appearance dark
+    sleep 6
+    snap flip-dark-$s
+    launch light $screen
+    sleep 8
+    for i in 1 2 3 4 5 6; do snap bg-before-$s-$i; sleep 0.2; done
+    xcrun simctl launch "$device" com.apple.Preferences
+    sleep 6
+    snap bg-away-$s
+    xcrun simctl launch "$device" dev.kireyeu.ikai
+    sleep 3
+    for i in 1 2 3 4 5 6; do snap bg-after-$s-$i; sleep 0.2; done
+  done
+  for screen in thinking new-thinking; do
+    if [ "$screen" = thinking ]; then s=busy; else s=free; fi
+    launch light $screen -AkaiWaveAt 1.0 -AkaiRotateAfter 0.05
+    sleep 12
+    snap rot-early-$s
+    launch light $screen -AkaiWaveAt 1.0 -AkaiRotateAfter 6
+    sleep 14
+    snap rot-late-$s
+  done
+  xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+  xcrun simctl shutdown "$device" || true
+  ls -la "$out"
+fi
+if false; then
   shot iphone-new light new on
   shot iphone-sidebar light sidebar on
   shot iphone-chat-dark dark chat on
@@ -198,7 +229,7 @@ done
 macshot() {
   local name=$1 screen=$2 size=$3 style=${4:-Light} claude=${5:-off}
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/Neron" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude "$claude" -AkaiWindow "$size" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/Neron" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude "$claude" -AkaiWindow "$size" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiWaveAt "${WAVE_AT:-}" &
   capture "$name" $!
 }
 
@@ -235,7 +266,7 @@ capture() {
     wid=$(cat "$containers/$name.window" 2>/dev/null || cat "$HOME/Documents/$name.window" 2>/dev/null || true)
     [ -n "$wid" ] && break
   done
-  sleep 1
+  sleep 8
   cat "$containers/$name.info" 2>/dev/null || cat "$HOME/Documents/$name.info" 2>/dev/null || true
   cp "$containers/$name.info" "$out/" 2>/dev/null || cp "$HOME/Documents/$name.info" "$out/" 2>/dev/null || true
   if [ -n "$wid" ]; then
@@ -248,6 +279,49 @@ capture() {
   sleep 1
 }
 
+macrun() {
+  local name=$1 screen=$2 size=$3 style=$4
+  shift 4
+  rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
+  "$app/Contents/MacOS/Neron" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow "$size" -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@" &
+  capture "$name" $!
+}
+
+machide() {
+  local name=$1 screen=$2
+  rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
+  "$app/Contents/MacOS/Neron" -AkaiDemo "$screen" -AkaiSnapshot "$name" -AkaiClaude on -AkaiWindow fit -AppleInterfaceStyle Light -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiHideAfter 10 &
+  local pid=$! wid=""
+  for _ in $(seq 1 30); do
+    sleep 1
+    wid=$(cat "$containers/$name.window" 2>/dev/null || cat "$HOME/Documents/$name.window" 2>/dev/null || true)
+    [ -n "$wid" ] && break
+  done
+  if [ -z "$wid" ]; then
+    echo "::warning::No window for $name"
+    kill "$pid" 2>/dev/null || true
+    return
+  fi
+  sleep 1
+  for i in 1 2 3 4 5; do screencapture -x -o -l"$wid" "$out/$name-before-$i.png" || true; sleep 0.2; done
+  sleep 4
+  screencapture -x "$out/$name-hidden-screen.png" || true
+  sleep 6
+  for i in 1 2 3 4 5; do screencapture -x -o -l"$wid" "$out/$name-after-$i.png" || true; sleep 0.2; done
+  kill "$pid" 2>/dev/null || true
+  sleep 1
+}
+
+for screen in thinking new-thinking; do
+  if [ "$screen" = thinking ]; then s=busy; else s=free; fi
+  macrun mac-ref-dark-$s $screen fit Dark -AkaiWaveAt 1.0
+  macrun mac-flip-dark-$s $screen fit Light -AkaiWaveAt 1.0 -AkaiFlipAfter 7
+  macrun mac-min-$s $screen min Light -AkaiWaveAt 1.0
+  macrun mac-fit-$s $screen fit Light -AkaiWaveAt 1.0
+  machide mac-hide-$s $screen
+done
+ls -la "$out"
+exit 0
 macshot mac-chat chat fit Light on
 macshot mac-chat-dark chat fit Dark on
 macshot mac-new new fit Dark on

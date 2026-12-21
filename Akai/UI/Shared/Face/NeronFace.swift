@@ -70,6 +70,7 @@ enum NeronFace {
 }
 
 enum NeronMotion {
+    static let frozen: Double? = UserDefaults.standard.string(forKey: "AkaiWaveAt").flatMap(Double.init)
     static let period = 2.3
     static let step = 0.058
     static let pulseDelay = 0.662
@@ -260,7 +261,7 @@ private struct ThinkingWave: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-            FaceCanvas(layer: .lines(NeronMotion.lines(at: timeline.date.timeIntervalSince(start))), dark: dark)
+            FaceCanvas(layer: .lines(NeronMotion.lines(at: (NeronMotion.frozen ?? timeline.date.timeIntervalSince(start)))), dark: dark)
         }
     }
 }
@@ -274,7 +275,7 @@ private struct ThinkingEyes: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             FaceCanvas(layer: layer, paint: .gold, dark: dark)
-                .opacity(strength * NeronMotion.pulse(at: timeline.date.timeIntervalSince(start)))
+                .opacity(strength * NeronMotion.pulse(at: (NeronMotion.frozen ?? timeline.date.timeIntervalSince(start))))
         }
     }
 }
@@ -295,7 +296,7 @@ struct NeronFrame: View {
             } else if let start {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
                     FrameGlow(color: color)
-                        .opacity(NeronMotion.pulse(at: timeline.date.timeIntervalSince(start)))
+                        .opacity(NeronMotion.pulse(at: (NeronMotion.frozen ?? timeline.date.timeIntervalSince(start))))
                 }
             }
         }
@@ -329,11 +330,11 @@ struct NeronBackdropHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                NeronBackdrop(start: reduceMotion ? nil : start, thinking: thinking, free: free)
+                NeronBackdrop(start: start, thinking: thinking, free: free)
                     .ignoresSafeArea()
             }
             .overlay {
-                NeronFrame(start: start, thinking: thinking, still: reduceMotion)
+                NeronFrame(start: start, thinking: thinking, still: false)
                     .ignoresSafeArea()
             }
             .onChange(of: thinking, initial: true) { _, on in
