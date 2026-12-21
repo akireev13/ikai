@@ -6312,6 +6312,146 @@
           }
         }
       }
+    },
+    "Notifications": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления"
+          }
+        }
+      }
+    },
+    "Allow in iPhone Settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить в настройках iPhone"
+          }
+        }
+      }
+    },
+    "Send a test notification": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прислать пробное"
+          }
+        }
+      }
+    },
+    "Neron will not send notifications to this iPhone. The number on the icon is off too.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нерон не будет присылать уведомления на этот iPhone. Цифры на значке тоже не будет."
+          }
+        }
+      }
+    },
+    "Notifications for Neron are turned off in iPhone Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления для Нерона выключены в настройках iPhone."
+          }
+        }
+      }
+    },
+    "Your Neron server cannot send notifications yet.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер Нерона пока не умеет присылать уведомления."
+          }
+        }
+      }
+    },
+    "Neron tells you when an answer is ready, when it has a question or needs permission. The number on the icon shows unread chats.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нерон сообщит, когда ответ готов, когда у него есть вопрос или нужно разрешение. Цифра на значке — сколько чатов не прочитано."
+          }
+        }
+      }
+    },
+    "Sent. The notification will arrive in a few seconds.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправлено. Уведомление придёт через несколько секунд."
+          }
+        }
+      }
+    },
+    "This iPhone is not registered for notifications yet. Close Neron and open it again, then try once more.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот iPhone ещё не записан для уведомлений. Закройте Нерон, откройте снова и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Apple did not accept the notification.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple не принял уведомление."
+          }
+        }
+      }
+    },
+    "Apple did not accept the notification: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple не принял уведомление: %@"
+          }
+        }
+      }
+    },
+    "iPhone did not give Neron an address for notifications: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone не выдал Нерону адрес для уведомлений: %@"
+          }
+        }
+      }
+    },
+    "The server did not register this iPhone for notifications: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не записал этот iPhone для уведомлений: %@"
+          }
+        }
+      }
+    },
+    "The server could not be reached. Notifications will be turned off there when Neron opens next time.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не ответил. Уведомления выключатся на нём, когда Нерон откроется в следующий раз."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
