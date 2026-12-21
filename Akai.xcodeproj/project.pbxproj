@@ -10,6 +10,7 @@
 		B981489D35112486A19F6317 /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = E45FD40287D2957F8E6A8E59 /* MarkdownUI */; };
 		B965E99174DB7A2279ABB20B /* Splash in Frameworks */ = {isa = PBXBuildFile; productRef = FEAE11A79E009F80127D0200 /* Splash */; };
 		3197BA326D4BA2D1B9B04973 /* ActivityIndicatorView in Frameworks */ = {isa = PBXBuildFile; productRef = CC722F76504DBD9641561A2D /* ActivityIndicatorView */; };
+		1A4908B3C97A7D15F2D81A3D /* NeronActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 20AB5CEDF1A91209442B9B88 /* NeronActivity.appex */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -20,11 +21,33 @@
 			remoteGlobalIDString = C0BA997D88E6BB235C905B8B;
 			remoteInfo = AkaiWatch;
 		};
+		7D5CE0085F8E489E84BE0264 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BE416DB80B3756E2D996DE97 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DDB8711F7032F8B58D5F4EF2;
+			remoteInfo = NeronActivity;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		8EC451B01BA06EF89FA66108 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1A4908B3C97A7D15F2D81A3D /* NeronActivity.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		BFD8D292B2AA1934518EE0F9 /* Neron.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Neron.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A07DD7076AF351C89269CFC /* AkaiWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AkaiWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		20AB5CEDF1A91209442B9B88 /* NeronActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NeronActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -34,6 +57,13 @@
 				Info.plist,
 			);
 			target = C9EE1267DD4A6C14F02CBBC7 /* Akai */;
+		};
+		A3D897000FC1D7C68B783D0C /* Exceptions for "NeronActivity" folder in "NeronActivity" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = DDB8711F7032F8B58D5F4EF2 /* NeronActivity */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -56,6 +86,19 @@
 			path = AkaiWatch;
 			sourceTree = "<group>";
 		};
+		A091F76C3C69643EF74595EC /* NeronActivity */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A3D897000FC1D7C68B783D0C /* Exceptions for "NeronActivity" folder in "NeronActivity" target */,
+			);
+			path = NeronActivity;
+			sourceTree = "<group>";
+		};
+		16826F4F30B10A29C645163D /* ActivityShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ActivityShared;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,6 +119,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DF665A15D269AA0CCED7F091 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -85,6 +135,8 @@
 				EC602581E240C397E88ECADE /* Akai */,
 				4EF31D8F52DA028DD28789E3 /* Shared */,
 				C1FA6B5F8D1A206B1C6A08B4 /* AkaiWatch */,
+				A091F76C3C69643EF74595EC /* NeronActivity */,
+				16826F4F30B10A29C645163D /* ActivityShared */,
 				83221DC2DE4CA094B5BE3E73 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -94,6 +146,7 @@
 			children = (
 				BFD8D292B2AA1934518EE0F9 /* Neron.app */,
 				9A07DD7076AF351C89269CFC /* AkaiWatch.app */,
+				20AB5CEDF1A91209442B9B88 /* NeronActivity.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -108,15 +161,18 @@
 				F800D97397E9BEA435FE1C21 /* Sources */,
 				CA855142E880A81260D677A7 /* Frameworks */,
 				8A2D192BF9FA58B2377A57F6 /* Resources */,
+				8EC451B01BA06EF89FA66108 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				2A1C4C1655CFB463EE077D4E /* PBXTargetDependency */,
+				C6AF08013E04ADA8A3A6A159 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				EC602581E240C397E88ECADE /* Akai */,
 				4EF31D8F52DA028DD28789E3 /* Shared */,
+				16826F4F30B10A29C645163D /* ActivityShared */,
 			);
 			name = Akai;
 			packageProductDependencies = (
@@ -151,6 +207,29 @@
 			productReference = 9A07DD7076AF351C89269CFC /* AkaiWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
+		DDB8711F7032F8B58D5F4EF2 /* NeronActivity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F86A78DCA676E57CA59F50EA /* Build configuration list for PBXNativeTarget "NeronActivity" */;
+			buildPhases = (
+				7C0C289B2496E82E8CC66181 /* Sources */,
+				DF665A15D269AA0CCED7F091 /* Frameworks */,
+				C0F4DE1646E3A51AA201B5C3 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A091F76C3C69643EF74595EC /* NeronActivity */,
+				16826F4F30B10A29C645163D /* ActivityShared */,
+			);
+			name = NeronActivity;
+			packageProductDependencies = (
+			);
+			productName = NeronActivity;
+			productReference = 20AB5CEDF1A91209442B9B88 /* NeronActivity.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -166,6 +245,9 @@
 					};
 					C0BA997D88E6BB235C905B8B = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					DDB8711F7032F8B58D5F4EF2 = {
+						CreatedOnToolsVersion = 26.0;
 					};
 				};
 			};
@@ -191,6 +273,7 @@
 			targets = (
 				C9EE1267DD4A6C14F02CBBC7 /* Akai */,
 				C0BA997D88E6BB235C905B8B /* AkaiWatch */,
+				DDB8711F7032F8B58D5F4EF2 /* NeronActivity */,
 			);
 		};
 /* End PBXProject section */
@@ -204,6 +287,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		966BBA651784623F1E98C2DE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0F4DE1646E3A51AA201B5C3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -227,6 +317,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7C0C289B2496E82E8CC66181 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -235,6 +332,12 @@
 			platformFilter = ios;
 			target = C0BA997D88E6BB235C905B8B /* AkaiWatch */;
 			targetProxy = 47CC76C1C50AE901ADA4863B /* PBXContainerItemProxy */;
+		};
+		C6AF08013E04ADA8A3A6A159 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = DDB8711F7032F8B58D5F4EF2 /* NeronActivity */;
+			targetProxy = 7D5CE0085F8E489E84BE0264 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -377,6 +480,8 @@
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Neron listens to the microphone while you dictate a message or talk in voice mode.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Neron saves images from chats to your photo library when you ask it to.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Neron turns your speech into text when you dictate a message or talk in voice mode.";
+				"INFOPLIST_KEY_NSSupportsLiveActivities[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_NSSupportsLiveActivities[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -436,6 +541,8 @@
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Neron listens to the microphone while you dictate a message or talk in voice mode.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Neron saves images from chats to your photo library when you ask it to.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Neron turns your speech into text when you dictate a message or talk in voice mode.";
+				"INFOPLIST_KEY_NSSupportsLiveActivities[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_NSSupportsLiveActivities[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
@@ -535,6 +642,64 @@
 			};
 			name = Release;
 		};
+		302AC9160B6234D941BAF9CA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NeronActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Neron";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.8;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai.activity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		9CC82D1AB0F0BE4D6DE2C15B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NeronActivity/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Neron";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.8;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.kireyeu.ikai.activity;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -561,6 +726,15 @@
 			buildConfigurations = (
 				4CB190E9EA9EBDA8085E8631 /* Debug */,
 				9D28D5EE2E526A70127655B0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F86A78DCA676E57CA59F50EA /* Build configuration list for PBXNativeTarget "NeronActivity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				302AC9160B6234D941BAF9CA /* Debug */,
+				9CC82D1AB0F0BE4D6DE2C15B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
