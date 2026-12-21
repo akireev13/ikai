@@ -29,6 +29,14 @@ xcodebuild archive \
 
 if [ "$platform" = iOS ]; then
   app=$(find "$archive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+  for extension in "$app"/PlugIns/*.appex; do
+    [ -e "$extension" ] || continue
+    codesign --force --sign - --generate-entitlement-der "$extension"
+  done
+  if [ ! -d "$app/PlugIns/NeronActivity.appex" ]; then
+    echo "::error::Live Activity extension is missing from $app"
+    exit 1
+  fi
   codesign --force --sign - --entitlements Akai/Akai-iOS.entitlements --generate-entitlement-der "$app"
   entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null || true)
   if [[ "$entitlements" != *aps-environment* ]]; then

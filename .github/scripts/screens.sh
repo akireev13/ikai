@@ -68,114 +68,17 @@ print(fallback)
     done
   }
 
-  shot iphone-chat light chat on
-  shot iphone-new light new on
-  shot iphone-sidebar light sidebar on
-  shot iphone-chat-dark dark chat on
-  shot iphone-sidebar-dark dark sidebar on
-  shot iphone-new-dark dark new on
-  shot iphone-new-banner light new off
-  shot iphone-voice-listening light voice-listening on
-  shot iphone-voice-listening-dark dark voice-listening on
-  shot iphone-voice-thinking light voice-thinking on
-  shot iphone-voice-thinking-dark dark voice-thinking on
-  shot iphone-voice-speaking light voice-speaking on
-  shot iphone-voice-speaking-dark dark voice-speaking on
-  shot iphone-voice-connecting light voice-connecting on
-  shot iphone-voice-muted-dark dark voice-muted on
-  shot iphone-settings light settings-top on
-  shot iphone-settings-dark dark settings-top on
-  shot iphone-settings-voice light settings on
-  shot iphone-settings-voice-dark dark settings on
-  shot iphone-markdown light markdown on
-  shot iphone-markdown-top light markdown-top on
-  shot iphone-markdown-dark dark markdown on
-  shot iphone-connections light connections on
-  shot iphone-connections-dark dark connections on
-  shot iphone-approval light approval on
-  shot iphone-approval-dark dark approval on
-  shot iphone-approval-mac light approval-mac on
-  shot iphone-approval-mac-dark dark approval-mac on
-  shot iphone-limits light limits on
-  shot iphone-limits-dark dark limits on
-  shot iphone-limits-weekly light limits-weekly on
-  shot iphone-limit-card light limit-card on
-  shot iphone-limit-card-dark dark limit-card on
-  shot iphone-limit-card-weekly light limit-card-weekly on
-  browsershot() {
-    local name=$1 appearance=$2 url=$3
-    xcrun simctl ui "$device" appearance "$appearance"
-    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo chat -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiBrowse "$url"
-    sleep 18
-    xcrun simctl io "$device" screenshot "$out/$name.png"
-  }
-
-  browsershot iphone-browser light https://claude.ai/login
-  browsershot iphone-browser-dark dark https://claude.ai/login
-  cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report.txt" || echo "::warning::No iOS speech voice report"
-  for language in english russian; do
-    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language"
-    sleep 8
-    cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report-$language.txt" || echo "::warning::No iOS speech voice report for $language"
-  done
-
-  runshot() {
-    local name=$1 appearance=$2 chat=$3
-    shift 3
-    fake_start "${scenario:-shots}"
-    xcrun simctl ui "$device" appearance "$appearance"
-    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
-    sleep 10
-    xcrun simctl io "$device" screenshot "$out/$name.png"
-    for _ in 1 2 3 4; do
-      [ "$(stat -f%z "$out/$name.png")" -gt 80000 ] && break
-      sleep 6
-      xcrun simctl io "$device" screenshot "$out/$name.png"
-    done
-  }
-
-  runshot iphone-runs light ses_work
-  runshot iphone-runs-dark dark ses_work
-  runshot iphone-runs-sidebar light ses_work -AkaiShowSidebar 1
-  runshot iphone-runs-sidebar-dark dark ses_work -AkaiShowSidebar 1
-  runshot iphone-runs-ask light ses_ask
-  scenario=background runshot iphone-background light ses_build
-  scenario=background runshot iphone-background-dark dark ses_build
-  scenario=background runshot iphone-background-sidebar light ses_build -AkaiShowSidebar 1
-  scenario=background runshot iphone-background-sidebar-dark dark ses_build -AkaiShowSidebar 1
-  scenario=background runshot iphone-background-wake light ses_export
-  scenario=background runshot iphone-background-wake-dark dark ses_export
-
-  projectshot() {
-    local name=$1 appearance=$2
-    shift 2
-    fake_start projects-shots
-    xcrun simctl ui "$device" appearance "$appearance"
-    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
-    sleep 10
-    xcrun simctl io "$device" screenshot "$out/$name.png"
-    for _ in 1 2 3 4; do
-      [ "$(stat -f%z "$out/$name.png")" -gt 80000 ] && break
-      sleep 6
-      xcrun simctl io "$device" screenshot "$out/$name.png"
-    done
-  }
-
-  projectshot iphone-projects-sidebar light -AkaiOpenChat ses_prices -AkaiShowSidebar 1 -sidebar.openProjects prj_shop0000000000000000000
-  projectshot iphone-projects-sidebar-dark dark -AkaiOpenChat ses_prices -AkaiShowSidebar 1 -sidebar.openProjects prj_shop0000000000000000000
-  projectshot iphone-project light -AkaiOpenProject prj_shop0000000000000000000
-  projectshot iphone-project-dark dark -AkaiOpenProject prj_shop0000000000000000000
-  projectshot iphone-project-chat light -AkaiOpenChat ses_prices
-  projectshot iphone-project-chat-dark dark -AkaiOpenChat ses_prices
-  build_collapsed=grp_mayak,grp_berezovo,grp_ozernaya,grp_tax
-  projectshot iphone-project-groups light -AkaiOpenProject prj_build000000000000000000 -project.collapsed.prj_build000000000000000000 "$build_collapsed"
-  projectshot iphone-project-groups-dark dark -AkaiOpenProject prj_build000000000000000000 -project.collapsed.prj_build000000000000000000 "$build_collapsed"
-  projectshot iphone-project-groups-sidebar light -AkaiOpenProject prj_build000000000000000000 -AkaiShowSidebar 1 -sidebar.openProjects prj_build000000000000000000
-  projectshot iphone-project-groups-sidebar-dark dark -AkaiOpenProject prj_build000000000000000000 -AkaiShowSidebar 1 -sidebar.openProjects prj_build000000000000000000
+  shot iphone-activity light activity on
+  shot iphone-activity-dark dark activity on
+  xcrun simctl ui "$device" appearance light
+  xcrun simctl launch "$device" com.apple.Preferences || true
+  sleep 8
+  xcrun simctl io "$device" screenshot "$out/iphone-activity-island.png"
+  xcrun simctl ui "$device" appearance dark
+  sleep 4
+  xcrun simctl io "$device" screenshot "$out/iphone-activity-island-dark.png"
+  shot iphone-settings-live light settings-live on
+  shot iphone-settings-live-dark dark settings-live on
   fake_stop
   xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
   xcrun simctl shutdown "$device" || true
