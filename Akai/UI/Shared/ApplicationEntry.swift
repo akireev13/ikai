@@ -44,6 +44,9 @@ struct ApplicationEntry: View {
             async let me: () = account.refresh(freshLimits: true)
             async let list: () = chats.loadConversations()
             _ = await (me, list)
+#if os(iOS)
+            await PushCenter.shared.start()
+#endif
 #if DEBUG
             await chats.openRequestedChat()
             PerfHook.start()
@@ -57,17 +60,27 @@ struct ApplicationEntry: View {
         .onChange(of: accountStore.credentials) { _, _ in
             MacAccess.shared.refresh()
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            conversationStore.pauseSoon()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            conversationStore.resumeIfPaused()
+        }
 #endif
         .onChange(of: scenePhase) { _, phase in
             conversationStore.visible = phase != .background
             if phase == .background {
                 conversationStore.stopListening()
+                conversationStore.pauseFollowing()
             }
             guard phase == .active, accountStore.isSignedIn else { return }
             Task {
                 await accountStore.refresh(freshLimits: true)
                 await accountStore.refreshClaude()
                 await conversationStore.loadConversations()
+#if os(iOS)
+                await PushCenter.shared.start()
+#endif
             }
             conversationStore.resumeIfNeeded()
             appStore.checkNow()

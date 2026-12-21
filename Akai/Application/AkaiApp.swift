@@ -15,6 +15,9 @@ struct AkaiApp: App {
 #if os(macOS)
     @State private var macAccess = MacAccess.shared
 #endif
+#if os(iOS)
+    @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
+#endif
 
     init() {
         AppLanguage.start()

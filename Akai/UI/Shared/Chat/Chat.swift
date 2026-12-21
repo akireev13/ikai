@@ -13,6 +13,9 @@ struct Chat: View {
     var conversationStore: ConversationStore
     var appStore: AppStore
     @State var showMenu = Chat.startsWithMenu
+#if os(iOS)
+    @State private var push = PushCenter.shared
+#endif
 
     private static var startsWithMenu: Bool {
 #if DEBUG
@@ -81,5 +84,21 @@ struct Chat: View {
             .ignoresSafeArea()
 #endif
         }
+#if os(iOS)
+        .onChange(of: push.openRequest) { _, id in
+            openRequested(id)
+        }
+        .onAppear {
+            openRequested(push.openRequest)
+        }
+#endif
     }
+
+#if os(iOS)
+    private func openRequested(_ id: String?) {
+        guard let id else { return }
+        push.openRequest = nil
+        onConversationTap(conversationStore.conversation(id) ?? Conversation(id: id, title: ""))
+    }
+#endif
 }
