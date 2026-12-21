@@ -52,5 +52,12 @@ jobs:
           plutil -extract WKApplication raw "$plist"
           plutil -extract WKCompanionAppBundleIdentifier raw "$plist"
 
+      - name: Archive check
+        run: |
+          set -o pipefail && xcodebuild archive -project Akai.xcodeproj -scheme Akai -configuration Release -destination 'generic/platform=iOS' -archivePath .build/A.xcarchive -clonedSourcePackagesDirPath .spm CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=99.1 | xcbeautify --renderer github-actions
+          find .build/A.xcarchive -name "*.app" -maxdepth 8
+          if [ -d .build/A.xcarchive/Products/Applications/Akai.app/Watch ]; then echo "PROBE WATCH_PRESENT"; ls .build/A.xcarchive/Products/Applications/Akai.app/Watch; else echo "PROBE NO_WATCH"; fi
+          plutil -extract CFBundleShortVersionString raw .build/A.xcarchive/Products/Applications/Akai.app/Info.plist | sed 's/^/PROBE version /'
+
       - name: Mac
         run: set -o pipefail && xcodebuild build $FLAGS -destination 'generic/platform=macOS' | xcbeautify --renderer github-actions
