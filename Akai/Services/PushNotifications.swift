@@ -91,12 +91,13 @@ final class PushCenter {
 
     private func register() async {
         guard enabled, let token, let client = AccountStore.shared.client else { return }
-        let fields: [String: Any] = [
+        var fields: [String: Any] = [
             "token": token,
             "topic": Bundle.main.bundleIdentifier ?? "dev.kireyeu.ikai",
             "environment": Self.environment,
             "platform": "ios",
         ]
+        fields.merge(LiveActivities.shared.registration) { current, _ in current }
         do {
             let state = try await client.registerPush(fields)
             guard enabled else { return }
@@ -109,6 +110,13 @@ final class PushCenter {
             registered = false
             problem = String(localized: "The server did not register this iPhone for notifications: \(error.localizedDescription)")
             AccountStore.shared.handle(error)
+        }
+    }
+
+    func refreshRegistration() {
+        guard token != nil, enabled else { return }
+        Task {
+            await register()
         }
     }
 
@@ -130,6 +138,7 @@ final class PushCenter {
     }
 
     func signedOut() {
+        LiveActivities.shared.endAll()
         registered = false
         problem = nil
         offSent = false
@@ -218,6 +227,7 @@ final class PushDelegate: NSObject, UNUserNotificationCenterDelegate {
 final class PushAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = PushCenter.delegate
+        LiveActivities.shared.watch()
         return true
     }
 
