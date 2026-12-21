@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 enum NeronFace {
@@ -70,9 +71,12 @@ enum NeronFace {
 }
 
 enum NeronMotion {
+    static let frozen: Double? = UserDefaults.standard.string(forKey: "AkaiWaveAt").flatMap(Double.init)
     static let period = 2.3
     static let step = 0.058
     static let pulseDelay = 0.662
+    static let pulseRise = 0.15
+    static let pulseFall = 0.42
 
     static func line(_ index: Int, at time: Double) -> Double {
         keyframe(time - Double(index) * step, rise: 0.11, fall: 0.3)
@@ -83,7 +87,15 @@ enum NeronMotion {
     }
 
     static func pulse(at time: Double) -> Double {
-        keyframe(time - pulseDelay, rise: 0.15, fall: 0.42)
+        keyframe(time - pulseDelay, rise: pulseRise, fall: pulseFall)
+    }
+
+    static func glow(at time: Double) -> (on: Bool, until: Double) {
+        let local = time - pulseDelay
+        guard local >= 0 else { return (false, -local) }
+        let phase = local.truncatingRemainder(dividingBy: period)
+        let span = period * pulseFall
+        return phase < span ? (true, span - phase) : (false, period - phase)
     }
 
     static func keyframe(_ local: Double, rise: Double, fall: Double) -> Double {
@@ -122,8 +134,8 @@ enum NeronMotion {
     }
 }
 
-struct FaceCanvas: View {
-    enum Layer {
+struct FaceCanvas: View, Equatable {
+    enum Layer: Equatable {
         case lines([Double]?)
         case eyeLines
         case halo
@@ -205,6 +217,7 @@ struct NeronBackdrop: View {
     var start: Date?
     var thinking: Bool
     var free: Bool
+    var glowing: Bool
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -218,25 +231,19 @@ struct NeronBackdrop: View {
                         .opacity(NeronFace.rest(dark: dark))
                 }
                 if let start {
-                    FaceSquare(size: proxy.size) { _, unit in
+                    FaceSquare(size: proxy.size) { side, unit in
                         ZStack {
                             if free {
-                                ThinkingWave(start: start, dark: dark)
-                                    .blur(radius: 1.4 * unit)
-                                    .opacity(thinking ? (dark ? 0.44 : 0.36) : 0)
+                                ThinkingWave(start: start, dark: dark, side: side, radius: 1.4 * unit, level: thinking ? (dark ? 0.44 : 0.36) : 0)
                                     .transition(.opacity)
                             } else {
-                                ThinkingWave(start: start, dark: dark)
-                                    .blur(radius: 7 * unit)
-                                    .opacity(thinking ? (dark ? 0.36 : 0.3) : 0)
+                                ThinkingWave(start: start, dark: dark, side: side, radius: 7 * unit, level: thinking ? (dark ? 0.36 : 0.3) : 0)
                                     .transition(.opacity)
                             }
-                            ThinkingEyes(start: start, layer: .halo, strength: 0.6, dark: dark)
-                                .blur(radius: 22 * unit)
+                            ThinkingEyes(start: start, glowing: glowing, layer: .halo, strength: 0.6, blur: 22 * unit, dark: dark)
                                 .opacity(thinking ? 1 : 0)
                             if free {
-                                ThinkingEyes(start: start, layer: .eyeLines, strength: 0.8, dark: dark)
-                                    .blur(radius: 1.4 * unit)
+                                ThinkingEyes(start: start, glowing: glowing, layer: .eyeLines, strength: 0.8, blur: 1.4 * unit, dark: dark)
                                     .opacity(thinking ? 1 : 0)
                                     .transition(.opacity)
                             }
@@ -254,27 +261,256 @@ struct NeronBackdrop: View {
     }
 }
 
-private struct ThinkingWave: View {
-    var start: Date
+private struct WaveKey: Hashable {
+    var side: CGFloat
+    var radius: CGFloat
+    var scale: CGFloat
     var dark: Bool
+}
 
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-            FaceCanvas(layer: .lines(NeronMotion.lines(at: timeline.date.timeIntervalSince(start))), dark: dark)
-        }
+private struct WaveSprite: Identifiable {
+    var id: Int
+    var image: CGImage
+    var frame: CGRect
+}
+
+@MainActor
+private enum WaveSprites {
+    static var store: [WaveKey: [WaveSprite]] = [:]
+
+    static func make(_ index: Int, key: WaveKey) -> WaveSprite? {
+        let unit = key.side / NeronFace.box.width
+        let bounds = NeronFace.lines[index].boundingRect
+        let margin = (key.radius * 3).rounded(.up) + 1
+        let minX = ((bounds.minX - NeronFace.box.minX) * unit - margin).rounded(.down)
+        let minY = ((bounds.minY - NeronFace.box.minY) * unit - margin).rounded(.down)
+        let maxX = ((bounds.maxX - NeronFace.box.minX) * unit + margin).rounded(.up)
+        let maxY = ((bounds.maxY - NeronFace.box.minY) * unit + margin).rounded(.up)
+        let frame = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+        var alphas = Array(repeating: 0.0, count: NeronFace.count)
+        alphas[index] = 1
+        let content = FaceCanvas(layer: .lines(alphas), dark: key.dark)
+            .frame(width: key.side, height: key.side)
+            .blur(radius: key.radius)
+            .offset(x: -frame.minX, y: -frame.minY)
+            .frame(width: frame.width, height: frame.height, alignment: .topLeading)
+            .clipped()
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = key.scale
+        guard let image = renderer.cgImage else { return nil }
+        return WaveSprite(id: index, image: image, frame: frame)
     }
 }
 
+private struct ThinkingWave: View {
+    var start: Date
+    var dark: Bool
+    var side: CGFloat
+    var radius: CGFloat
+    var level: Double
+    @Environment(\.displayScale) private var displayScale
+    @State private var sprites: [WaveSprite] = []
+
+    var body: some View {
+        let key = WaveKey(side: side, radius: radius, scale: radius >= 3 ? 1 : min(displayScale, 2), dark: dark)
+        WaveLayers(start: start, key: key, sprites: sprites, level: level)
+            .frame(width: side, height: side)
+            .task(id: key) {
+                await load(key)
+            }
+    }
+
+    private func load(_ key: WaveKey) async {
+        if let ready = WaveSprites.store[key] {
+            sprites = ready
+            return
+        }
+        sprites = []
+        var made: [WaveSprite] = []
+        for index in 0..<NeronFace.count {
+            guard !Task.isCancelled else { return }
+            if let sprite = WaveSprites.make(index, key: key) {
+                made.append(sprite)
+                sprites = made
+            }
+            try? await Task.sleep(for: .milliseconds(16))
+        }
+        if WaveSprites.store.count >= 4 {
+            WaveSprites.store.removeAll()
+        }
+        WaveSprites.store[key] = made
+    }
+}
+
+#if os(macOS)
+private typealias LayerHost = NSView
+#else
+private typealias LayerHost = UIView
+#endif
+
+private final class WaveLayerView: LayerHost {
+    private let container = CALayer()
+    private var layers: [Int: CALayer] = [:]
+    private var frames: [Int: CGRect] = [:]
+    private var start: Date?
+    private var key: WaveKey?
+    private var level = 0.0
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        container.allowsGroupOpacity = false
+        container.opacity = 0
+#if os(macOS)
+        wantsLayer = true
+        layer?.addSublayer(container)
+#else
+        isUserInteractionEnabled = false
+        layer.addSublayer(container)
+#endif
+    }
+
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+#if os(macOS)
+    override func layout() {
+        super.layout()
+        place()
+    }
+#else
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        place()
+    }
+#endif
+
+    func update(start: Date, key: WaveKey, sprites: [WaveSprite], level: Double) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if start != self.start || key != self.key {
+            layers.values.forEach { $0.removeFromSuperlayer() }
+            layers = [:]
+            frames = [:]
+            self.start = start
+            self.key = key
+        }
+        for sprite in sprites where layers[sprite.id] == nil {
+            let layer = CALayer()
+            layer.contents = sprite.image
+            layer.contentsScale = key.scale
+            layer.opacity = 0
+            container.addSublayer(layer)
+            layers[sprite.id] = layer
+            frames[sprite.id] = sprite.frame
+            layer.add(wave(sprite.id, start: start), forKey: "wave")
+        }
+        place()
+        CATransaction.commit()
+        fade(to: level)
+    }
+
+    private func place() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        container.frame = bounds
+        for (id, layer) in layers {
+            guard let frame = frames[id] else { continue }
+#if os(macOS)
+            layer.frame = CGRect(x: frame.minX, y: bounds.height - frame.maxY, width: frame.width, height: frame.height)
+#else
+            layer.frame = frame
+#endif
+        }
+        CATransaction.commit()
+    }
+
+    private func wave(_ index: Int, start: Date) -> CAKeyframeAnimation {
+        let ease = CAMediaTimingFunction(name: .easeInEaseOut)
+        let animation = CAKeyframeAnimation(keyPath: "opacity")
+        animation.values = [0, 1, 0, 0]
+        animation.keyTimes = [0, 0.11, 0.3, 1]
+        animation.timingFunctions = [ease, ease, CAMediaTimingFunction(name: .linear)]
+        animation.duration = NeronMotion.period
+        animation.repeatCount = .infinity
+        animation.isRemovedOnCompletion = false
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        if let frozen = NeronMotion.frozen {
+            container.speed = 0
+            container.timeOffset = frozen
+            animation.beginTime = Double(index) * NeronMotion.step
+            return animation
+        }
+        let now = container.convertTime(CACurrentMediaTime(), from: nil)
+        animation.beginTime = now - Date.now.timeIntervalSince(start) + Double(index) * NeronMotion.step
+        return animation
+    }
+
+    private func fade(to value: Double) {
+        guard value != level else { return }
+        let from = container.presentation()?.opacity ?? container.opacity
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        container.opacity = Float(value)
+        CATransaction.commit()
+        let animation = CABasicAnimation(keyPath: "opacity")
+        animation.fromValue = from
+        animation.toValue = Float(value)
+        animation.duration = 0.9
+        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        if NeronMotion.frozen == nil {
+            container.add(animation, forKey: "fade")
+        }
+        level = value
+    }
+}
+
+#if os(macOS)
+private struct WaveLayers: NSViewRepresentable {
+    var start: Date
+    var key: WaveKey
+    var sprites: [WaveSprite]
+    var level: Double
+
+    func makeNSView(context: Context) -> WaveLayerView {
+        WaveLayerView(frame: .zero)
+    }
+
+    func updateNSView(_ view: WaveLayerView, context: Context) {
+        view.update(start: start, key: key, sprites: sprites, level: level)
+    }
+}
+#else
+private struct WaveLayers: UIViewRepresentable {
+    var start: Date
+    var key: WaveKey
+    var sprites: [WaveSprite]
+    var level: Double
+
+    func makeUIView(context: Context) -> WaveLayerView {
+        WaveLayerView(frame: .zero)
+    }
+
+    func updateUIView(_ view: WaveLayerView, context: Context) {
+        view.update(start: start, key: key, sprites: sprites, level: level)
+    }
+}
+#endif
+
 private struct ThinkingEyes: View {
     var start: Date
+    var glowing: Bool
     var layer: FaceCanvas.Layer
     var strength: Double
+    var blur: CGFloat
     var dark: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !glowing)) { timeline in
             FaceCanvas(layer: layer, paint: .gold, dark: dark)
-                .opacity(strength * NeronMotion.pulse(at: timeline.date.timeIntervalSince(start)))
+                .equatable()
+                .blur(radius: blur)
+                .opacity(glowing ? strength * NeronMotion.pulse(at: (NeronMotion.frozen ?? timeline.date.timeIntervalSince(start))) : 0)
         }
     }
 }
@@ -283,6 +519,7 @@ struct NeronFrame: View {
     var start: Date?
     var thinking: Bool
     var still: Bool
+    var glowing: Bool
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -293,9 +530,9 @@ struct NeronFrame: View {
                 FrameGlow(color: color)
                     .opacity(0.5)
             } else if let start {
-                TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !glowing)) { timeline in
                     FrameGlow(color: color)
-                        .opacity(NeronMotion.pulse(at: timeline.date.timeIntervalSince(start)))
+                        .opacity(glowing ? NeronMotion.pulse(at: (NeronMotion.frozen ?? timeline.date.timeIntervalSince(start))) : 0)
                 }
             }
         }
@@ -325,16 +562,25 @@ struct NeronBackdropHost: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start: Date?
     @State private var settle: Task<Void, Never>?
+    @State private var glowing = false
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     func body(content: Content) -> some View {
+        let still = false
         content
             .background {
-                NeronBackdrop(start: reduceMotion ? nil : start, thinking: thinking, free: free)
+                NeronBackdrop(start: still ? nil : start, thinking: thinking, free: free, glowing: glowing)
                     .ignoresSafeArea()
             }
             .overlay {
-                NeronFrame(start: start, thinking: thinking, still: reduceMotion)
+                NeronFrame(start: start, thinking: thinking, still: still, glowing: glowing)
                     .ignoresSafeArea()
+            }
+            .task(id: still ? nil : start) {
+                await glow(from: still ? nil : start)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
+                lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
             }
             .onChange(of: thinking, initial: true) { _, on in
                 settle?.cancel()
@@ -350,6 +596,22 @@ struct NeronBackdropHost: ViewModifier {
                     }
                 }
             }
+    }
+
+    private func glow(from start: Date?) async {
+        guard let start else {
+            glowing = false
+            return
+        }
+        if NeronMotion.frozen != nil {
+            glowing = true
+            return
+        }
+        while !Task.isCancelled {
+            let next = NeronMotion.glow(at: Date.now.timeIntervalSince(start))
+            glowing = next.on
+            try? await Task.sleep(for: .seconds(max(next.until, 0.01)))
+        }
     }
 }
 

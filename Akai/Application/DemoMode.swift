@@ -84,9 +84,12 @@ enum DemoMode {
         } else if screen == "project-chat" {
             chats.selectedConversation = chats.conversations.first { $0.id == "p1c1" }
             chats.messages = projectMessages
-        } else if screen == "new" || screen == "folder-draft" {
+        } else if screen == "new" || screen == "folder-draft" || screen == "new-thinking" {
             chats.selectedConversation = nil
             chats.messages = []
+            if screen == "new-thinking" {
+                chats.demoThinking()
+            }
             if screen == "folder-draft" {
                 chats.draftFolders = [ChatAttachment.macFolder(id: "demo-shop", name: "Shop", path: "/Users/andrei/Projects/Shop", macName: "MacBook Air Андрея")]
             }
@@ -121,6 +124,7 @@ enum DemoMode {
             MacAccess.shared.applyDemo()
         }
 #endif
+        ProbeHooks.start()
         applyWindow()
     }
 
@@ -432,5 +436,39 @@ enum DemoMode {
         }
     }
 #endif
+}
+enum ProbeHooks {
+    @MainActor
+    static func start() {
+        let defaults = UserDefaults.standard
+#if os(iOS)
+        if let delay = defaults.string(forKey: "AkaiRotateAfter").flatMap(Double.init) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                for scene in UIApplication.shared.connectedScenes {
+                    (scene as? UIWindowScene)?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { error in
+                        print("rotate failed", error)
+                    }
+                }
+            }
+        }
+#endif
+#if os(macOS)
+        if let delay = defaults.string(forKey: "AkaiFlipAfter").flatMap(Double.init) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+            }
+        }
+        if let delay = defaults.string(forKey: "AkaiHideAfter").flatMap(Double.init) {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                NSApplication.shared.hide(nil)
+                try? await Task.sleep(for: .seconds(3))
+                NSApplication.shared.unhide(nil)
+            }
+        }
+#endif
+    }
 }
 #endif
