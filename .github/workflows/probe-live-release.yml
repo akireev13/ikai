@@ -1,0 +1,85 @@
+name: Probe live release
+
+on:
+  push:
+    branches: [check/live-20-release]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ hashFiles('Akai.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          dir="$RUNNER_TEMP/asc"
+          mkdir -p "$dir"
+          key="$dir/AuthKey_$ASC_KEY_ID.p8"
+          if printf '%s' "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$ASC_KEY_P8" > "$key"
+          else
+            printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key"
+          fi
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>KMW2MBWU83</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+            <key>uploadSymbols</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Release script for iOS, export only
+        env:
+          BUILD_NUMBER: "999.1"
+        run: .github/scripts/testflight.sh iOS
+
+      - name: Inspect
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$RUNNER_TEMP/export-iOS" && ls | sed 's/^/PROBE file: /'
+          unzip -q -o *.ipa -d pay
+          codesign -d --entitlements - --xml pay/Payload/Neron.app 2>&1 | sed 's/^/PROBE ent: /'
+          plutil -extract CFBundleShortVersionString raw pay/Payload/Neron.app/Info.plist | sed 's/^/PROBE version: /'
+          plutil -extract NSSupportsLiveActivities raw pay/Payload/Neron.app/Info.plist | sed 's/^/PROBE live: /' || echo "PROBE live: missing"
+          ls pay/Payload/Neron.app | sed 's/^/PROBE app: /'
+          ls -R pay/Payload/Neron.app/PlugIns | head -40 | sed 's/^/PROBE plugins: /'
+          ext=pay/Payload/Neron.app/PlugIns/NeronActivity.appex
+          plutil -convert json -o - "$ext/Info.plist" | sed 's/^/PROBE ext info: /'
+          codesign -dvv "$ext" 2>&1 | sed 's/^/PROBE ext sign: /'
+          codesign -d --entitlements - --xml "$ext" 2>&1 | sed 's/^/PROBE ext ent: /'
+          security cms -D -i "$ext/embedded.mobileprovision" 2>/dev/null | grep -A1 -E "<key>(Name|application-identifier|aps-environment)</key>" | sed 's/^/PROBE ext prof: /' || true
+          security cms -D -i pay/Payload/Neron.app/embedded.mobileprovision 2>/dev/null | grep -A1 -E "<key>(Name|application-identifier|aps-environment)</key>" | sed 's/^/PROBE app prof: /' || true
+          find pay/Payload/Neron.app -name "*.strings" -path "*Activity*" | sed 's/^/PROBE str: /'
+
+      - name: Remove key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

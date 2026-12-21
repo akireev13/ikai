@@ -86,7 +86,23 @@ struct ApplicationEntry: View {
             appStore.checkNow()
             BrowserSession.shared.revive()
         }
+#if DEBUG && os(iOS)
+        .overlay {
+            if ActivityDemo.isOn {
+                ActivityDemoView()
+            }
+        }
+        .task {
+            ActivityDemo.start()
+        }
+#endif
         .onOpenURL { url in
+#if os(iOS)
+            if let session = Self.chatLink(url) {
+                PushCenter.shared.open(session)
+                return
+            }
+#endif
             guard !accountStore.isSignedIn, let target = SignInView.pairingTarget(from: url.absoluteString) else { return }
             linkPairing = target
         }
@@ -113,6 +129,17 @@ struct ApplicationEntry: View {
 #endif
         .preferredColorScheme(colorScheme.toiOSFormat)
     }
+
+#if os(iOS)
+    static func chatLink(_ url: URL) -> String? {
+        guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              parts.scheme?.lowercased() == "ikai", parts.host?.lowercased() == "chat",
+              let id = parts.queryItems?.first(where: { $0.name == "id" })?.value,
+              !id.isEmpty, id.count <= 128,
+              id.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") }) else { return nil }
+        return id
+    }
+#endif
 
     private func pairByLink(_ target: (server: URL, invite: String?, code: String?)) {
         guard !accountStore.isSignedIn else { return }

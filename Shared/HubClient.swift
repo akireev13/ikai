@@ -364,6 +364,14 @@ final class HubClient: @unchecked Sendable {
         try await perform("POST", "/api/devices/push/test")
     }
 
+    func setLiveActivity(_ sessionID: String, token: String) async throws {
+        try await perform("PUT", "/api/sessions/\(sessionID)/live-activity", json: ["token": token])
+    }
+
+    func clearLiveActivity(_ sessionID: String) async throws {
+        try await perform("DELETE", "/api/sessions/\(sessionID)/live-activity")
+    }
+
     func pair(code: String?, invite: String?, device: String) async throws -> HubKey {
         var body: [String: Any] = ["device": device]
         if let code {
