@@ -92,6 +92,8 @@ final class ConversationStore {
     @ObservationIgnored private var replaying = false
     @ObservationIgnored private var choosing: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var meSoon: Task<Void, Never>?
+    @ObservationIgnored private var paused = false
+    @ObservationIgnored private var pauseTimer: Task<Void, Never>?
 
     private static let reasoningEvents: Set<String> = ["reasoning.delta", "response.reasoning.delta", "response.reasoning_text.delta"]
 
@@ -314,6 +316,9 @@ final class ConversationStore {
 
     func reset() {
         stopListening()
+        pauseTimer?.cancel()
+        pauseTimer = nil
+        paused = false
         refreshSoon?.cancel()
         refreshSoon = nil
         for task in followers.values {
@@ -1235,7 +1240,7 @@ final class ConversationStore {
 
     private func follow(_ token: String) async {
         var failures = 0
-        while let run = liveRuns[token], let runID = run.runID, !Task.isCancelled {
+        while let run = liveRuns[token], let runID = run.runID, !Task.isCancelled, !paused {
             guard let client else { return }
             do {
                 for try await event in client.runEvents(runID, after: sequences[token]) {
@@ -1810,7 +1815,37 @@ final class ConversationStore {
         }
     }
 
+    func pauseFollowing() {
+        pauseTimer?.cancel()
+        pauseTimer = nil
+        paused = true
+        for (token, run) in liveRuns where run.runID != nil {
+            followers[token]?.cancel()
+        }
+    }
+
+    func pauseSoon(after seconds: Int = 120) {
+        pauseTimer?.cancel()
+        pauseTimer = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.pauseFollowing()
+        }
+    }
+
+    func resumeIfPaused() {
+        pauseTimer?.cancel()
+        pauseTimer = nil
+        guard paused else { return }
+        resumeIfNeeded()
+    }
+
+    func isShowing(_ sessionID: String) -> Bool {
+        visible && !paused && selectedConversation?.id == sessionID
+    }
+
     func resumeIfNeeded() {
+        paused = false
         for (token, run) in liveRuns where run.runID != nil {
             followers[token]?.cancel()
             followers[token] = Task { @MainActor [weak self] in

@@ -895,3 +895,8 @@ struct HubCapabilities: Decodable {
 struct HubEmpty: Decodable {
     init(from decoder: Decoder) throws {}
 }
+
+struct HubPushState: Decodable {
+    let badge: Int?
+    let ready: Bool?
+}

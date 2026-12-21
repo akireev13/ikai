@@ -35,6 +35,9 @@ struct SettingsView: View {
     @AppStorage(DictationLanguage.storageKey) private var dictationLanguage: DictationLanguage = .automatic
     @AppStorage(DictationRecognition.storageKey) private var dictationRecognition: DictationRecognition = .automatic
     @AppStorage(AppLanguage.storageKey) private var language: AppLanguage = .system
+#if os(iOS)
+    @State private var push = PushCenter.shared
+#endif
 
     private var account: AccountStore {
         AccountStore.shared
@@ -49,6 +52,9 @@ struct SettingsView: View {
                     accountSection
                     claudeSection
                     answersSection
+#if os(iOS)
+                    notificationsSection
+#endif
                     dictationSection
                     VoiceChoiceSection(voiceIdentifier: $voiceIdentifier, voices: voices)
                     appSection
@@ -385,6 +391,68 @@ struct SettingsView: View {
             }
         }
     }
+
+#if os(iOS)
+    private var notificationsSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { push.enabled }, set: { push.setEnabled($0) })) {
+                Label("Notifications", systemImage: "bell.badge")
+                    .foregroundStyle(Color(.label))
+            }
+            .accessibilityIdentifier("settings-notifications")
+
+            if push.enabled, push.permission == .denied {
+                Button {
+                    push.openSystemSettings()
+                } label: {
+                    Label("Allow in iPhone Settings", systemImage: "gear")
+                        .foregroundStyle(Color(.label))
+                }
+            } else if push.enabled, push.serverReady != false {
+                Button {
+                    Task {
+                        await push.sendTest()
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Label("Send a test notification", systemImage: "paperplane")
+                            .foregroundStyle(Color(.label))
+                        Spacer(minLength: 8)
+                        if push.testing {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
+                }
+                .disabled(push.testing)
+                .accessibilityIdentifier("settings-push-test")
+            }
+        } header: {
+            Text("Notifications").appFont(.headline)
+        } footer: {
+            Group {
+                if let note = push.testNote {
+                    Text(note)
+                } else if push.enabled, let problem = push.problem {
+                    Text(problem)
+                } else if !push.enabled {
+                    Text("Neron will not send notifications to this iPhone. The number on the icon is off too.")
+                } else if push.permission == .denied {
+                    Text("Notifications for Neron are turned off in iPhone Settings.")
+                } else if push.serverReady == false {
+                    Text("Your Neron server cannot send notifications yet.")
+                } else {
+                    Text("Neron tells you when an answer is ready, when it has a question or needs permission. The number on the icon shows unread chats.")
+                }
+            }
+            .appFont(.footnote)
+        }
+        .task {
+            await SpeechCapabilities.shared.refresh(AccountStore.shared.client)
+            await push.start()
+        }
+    }
+#endif
 
     private var dictationSection: some View {
         Section {
