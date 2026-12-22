@@ -312,7 +312,14 @@ struct ProjectChatRow: View {
                 .padding(.leading, ConnectionsLook.trailingGap)
             }
             .animation(.easeOut(duration: 0.2), value: status)
-            .background(ProjectLook.card)
+            .background {
+                ProjectLook.card
+                if state.busy {
+                    Palette.busyFill
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: state.busy)
         }
         .buttonStyle(.plain)
         .modifier(ProjectChatPreviewShape())

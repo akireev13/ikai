@@ -20,6 +20,10 @@ final class ConversationStore {
         case queued
         case working
         case waiting
+
+        var busy: Bool {
+            self == .working || self == .background || self == .waiting
+        }
     }
 
     struct LiveRun: Equatable {
