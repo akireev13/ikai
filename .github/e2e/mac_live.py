@@ -50,7 +50,35 @@ class Live:
             probe.wheel(x, y, probe.up * 5)
         time.sleep(1.5)
         probe.shot(f"{name}-scrolled")
-        self.check(f"{name} scroll", self.log_text()[len(opened):])
+        scrolled = self.log_text()
+        self.check(f"{name} scroll", scrolled[len(opened):])
+        for _ in range(24):
+            probe.wheel(x, y, -probe.up * 5)
+        for _ in range(4):
+            probe.phased(view, -0.8)
+            time.sleep(0.3)
+        time.sleep(1.5)
+        probe.shot(f"{name}-returned")
+        probe.phased(view, 0.5)
+        time.sleep(1)
+        probe.shot(f"{name}-again")
+        probe.to_bottom_fallback(view)
+        self.check(f"{name} return", self.log_text()[len(scrolled):])
+
+    def send(self, text):
+        probe = self.probe
+        probe.http("POST", "/fake/release", {"session_id": CHAT})
+        time.sleep(4)
+        view = probe.require()
+        if view.field:
+            cg.click(*view.field.center())
+            time.sleep(0.4)
+            cg.type_text(text)
+            time.sleep(0.6)
+            cg.key(cg.KEY_RETURN)
+        else:
+            probe.http("POST", "/fake/send", {"text": text, "session_id": CHAT})
+        time.sleep(14)
 
     def run(self):
         probe = self.probe
@@ -67,6 +95,8 @@ class Live:
                             cg.click(*view.rows[row].center())
                             time.sleep(1.5)
                     self.watch("sidebar")
+                    self.send("silent")
+                    self.watch("sent")
                 probe.quit()
         finally:
             probe.quit()
