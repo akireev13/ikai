@@ -2,75 +2,7 @@
 import AppKit
 import SwiftUI
 
-struct NativeRowState: Equatable {
-    let message: ChatMessage
-    let queued: Bool
-    let joining: Bool
-    let canRegenerate: Bool
-    let editing: Bool
-    let width: CGFloat
-}
-
-struct NativeListRow {
-    let id: String
-    let state: NativeRowState
-    let view: AnyView
-}
-
-@Observable
-final class NativeListModel {
-    var following = true
-    var near = true
-    @ObservationIgnored weak var coordinator: NativeListCoordinator?
-    @ObservationIgnored var mark: ChatScrollMark?
-}
-
-struct NativeMessageList: View {
-    static let enabled = UserDefaults.standard.object(forKey: "AkaiNativeList") == nil || UserDefaults.standard.bool(forKey: "AkaiNativeList")
-
-    let chatKey: String
-    let savedMark: ChatScrollMark?
-    let onLeave: (ChatScrollMark?, String) -> Void
-    let rows: [NativeListRow]
-    @State private var model = NativeListModel()
-    @State private var insets = EdgeInsets()
-
-    private var showsJump: Bool {
-        !model.following && !model.near
-    }
-
-    var body: some View {
-        ZStack {
-            NativeMessageTable(rows: rows, savedMark: savedMark, insets: insets, model: model)
-                .ignoresSafeArea(edges: .vertical)
-                .onGeometryChange(for: EdgeInsets.self) { proxy in
-                    proxy.safeAreaInsets
-                } action: { value in
-                    insets = value
-                }
-        }
-        .overlay(alignment: .bottom) {
-            ZStack {
-                if showsJump {
-                    ScrollToLatestButton {
-                        model.coordinator?.jump()
-                    }
-                    .transition(.opacity.combined(with: .offset(y: 10)))
-                }
-            }
-            .offset(y: 20)
-            .animation(.interpolatingSpring(mass: 1, stiffness: 380, damping: 39), value: showsJump)
-        }
-        .onDisappear {
-#if DEBUG
-            ScrollLog.note("native leave \(chatKey) following \(model.following) mark \(model.mark.map { "\($0)" } ?? "none")")
-#endif
-            onLeave(model.following ? nil : model.mark, chatKey)
-        }
-    }
-}
-
-private struct NativeMessageTable: NSViewRepresentable {
+struct NativeMessageTable: NSViewRepresentable {
     let rows: [NativeListRow]
     let savedMark: ChatScrollMark?
     let insets: EdgeInsets
@@ -543,17 +475,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
 
     private func height(_ index: Int) -> CGFloat {
         let row = rows[index]
-        return heights[row.id] ?? estimate(row)
-    }
-
-    private func estimate(_ row: NativeListRow) -> CGFloat {
-        let message = row.state.message
-        let text = message.isUser ? message.content : message.visibleContent
-        let perLine = max(30, min(max(width, 320), 740) / 8.2)
-        let breaks = CGFloat(text.reduce(0) { $1 == "\n" ? $0 + 1 : $0 })
-        let lines = ceil(CGFloat(text.count) / perLine) + breaks * 0.5
-        let media = CGFloat((message.isUser ? message.attachments : message.allAttachments).count) * 240
-        return (message.isUser ? 72 : 80) + lines * 24 + media
+        return heights[row.id] ?? row.estimate(width: width)
     }
 
     private func content(_ row: NativeListRow) -> AnyView {
