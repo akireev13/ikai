@@ -1,0 +1,80 @@
+name: Probe mac release
+
+on:
+  push:
+    branches: [check/mac-23-release]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ hashFiles('Akai.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          dir="$RUNNER_TEMP/asc"
+          mkdir -p "$dir"
+          key="$dir/AuthKey_$ASC_KEY_ID.p8"
+          if printf '%s' "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$ASC_KEY_P8" > "$key"
+          else
+            printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key"
+          fi
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>KMW2MBWU83</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+            <key>uploadSymbols</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+
+      - name: Release script for macOS, export only
+        env:
+          BUILD_NUMBER: "999.2"
+        run: .github/scripts/testflight.sh macOS
+
+      - name: Inspect
+        if: ${{ !cancelled() }}
+        run: |
+          cd "$RUNNER_TEMP/export-macOS" && ls | sed 's/^/PROBE file: /'
+          pkg=$(ls *.pkg | head -1)
+          pkgutil --expand-full "$pkg" expanded
+          app=$(find expanded -maxdepth 4 -name "*.app" -type d | head -1)
+          echo "PROBE app: $app"
+          codesign -d --entitlements - --xml "$app" 2>/dev/null | perl -pe 's/></>\n</g' | sed 's/^/PROBE ent: /'
+          codesign -dvv "$app" 2>&1 | sed 's/^/PROBE sign: /'
+          security cms -D -i "$app/Contents/embedded.provisionprofile" 2>/dev/null | grep -A1 -E "<key>(Name|com.apple.application-identifier|com.apple.developer.aps-environment|aps-environment)</key>" | sed 's/^/PROBE prof: /' || true
+          plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist" | sed 's/^/PROBE version: /'
+
+      - name: Remove key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"
