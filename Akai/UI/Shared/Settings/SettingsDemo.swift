@@ -11,7 +11,7 @@ enum SettingsDemo {
         if DemoMode.screen == "settings-top" || DemoMode.screen == "connections" || DemoMode.screen == "mac-access" || DemoMode.screen == "mac-access-bottom" || DemoMode.screen == "mac-access-commands" || opensLimits {
             return true
         }
-        guard DemoMode.screen == "settings" else { return false }
+        guard DemoMode.screen == "settings" || DemoMode.screen == "settings-live" else { return false }
         SettingsDemoRunner.start()
         return true
 #else
@@ -55,6 +55,15 @@ enum SettingsDemo {
     static var anchor: some View {
 #if DEBUG
         if DemoMode.screen == "settings" {
+            SettingsDemoAnchor()
+        }
+#endif
+    }
+
+    @ViewBuilder
+    static var liveAnchor: some View {
+#if DEBUG
+        if DemoMode.screen == "settings-live" {
             SettingsDemoAnchor()
         }
 #endif
