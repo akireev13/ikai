@@ -68,12 +68,9 @@ struct NeronWidgetFace: View {
     var body: some View {
         let dark = scheme == .dark
         ZStack {
-            if let accent = accent(dark: dark) {
-                Canvas { context, canvas in
-                    Self.fit(&context, canvas)
-                    NeronFace.glow(&context, accent.spots, color: accent.color)
-                }
-                .widgetAccentable()
+            if mood == .thinking {
+                NeronCastLight(color: NeronFace.gold(dark: dark), unit: size / 380)
+                    .widgetAccentable()
             }
             Canvas { context, canvas in
                 Self.fit(&context, canvas)
@@ -82,21 +79,30 @@ struct NeronWidgetFace: View {
                     context.fill(line, with: ink)
                 }
             }
+            if let color = bubble(dark: dark) {
+                Canvas { context, canvas in
+                    Self.fit(&context, canvas)
+                    NeronFace.bubble(&context, color: color)
+                }
+                .widgetAccentable()
+                Canvas { context, canvas in
+                    Self.fit(&context, canvas)
+                    NeronFace.bubbleMark(&context, check: mood == .done)
+                }
+            }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
-    private func accent(dark: Bool) -> (spots: [NeronFace.Glow], color: Color)? {
+    private func bubble(dark: Bool) -> Color? {
         switch mood {
-        case .calm:
+        case .calm, .thinking:
             return nil
-        case .thinking:
-            return (NeronFace.eyeGlow, NeronFace.gold(dark: dark))
         case .waiting:
-            return (NeronFace.mouthGlow, NeronFace.gold(dark: dark))
+            return NeronFace.gold(dark: dark)
         case .done:
-            return (NeronFace.eyeGlow, NeronFace.color(dark ? 0x7ED39A : 0x3E8E5A))
+            return NeronFace.green(dark: dark)
         }
     }
 
