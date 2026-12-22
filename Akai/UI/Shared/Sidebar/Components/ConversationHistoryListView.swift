@@ -265,7 +265,7 @@ struct ConversationHistoryList: View {
         let selected = projects.openID == project.id
         let all = chats(of: project)
         let expandable = !isSearching && !all.isEmpty
-        let busy = all.contains { activity($0).busy }
+        let beam = ChatGlow.summary(all.map(chatGlow))
         let open = isOpen(project)
         return Button(action: { projects.onOpen(project) }) {
             HStack(spacing: 8) {
@@ -293,10 +293,8 @@ struct ConversationHistoryList: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if busy {
-                    Capsule()
-                        .fill(Palette.busy)
-                        .frame(height: 2)
+                if beam != .idle {
+                    ProjectBeam(glow: beam)
                         .padding(.horizontal, 8)
                         .transition(.opacity)
                         .accessibilityHidden(true)
@@ -304,11 +302,11 @@ struct ConversationHistoryList: View {
             }
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.15), value: selected)
-            .animation(.easeOut(duration: 0.2), value: busy)
+            .animation(.easeOut(duration: 0.2), value: beam)
         }
         .buttonStyle(SidebarRowStyle())
         .accessibilityLabel(Text(verbatim: project.displayName))
-        .accessibilityValue(busy ? activityLabel(.working) : Text(verbatim: ""))
+        .accessibilityValue(beam.label)
         .accessibilityIdentifier("sidebar.project")
         .overlay(alignment: .trailing) {
             if expandable {
@@ -352,18 +350,17 @@ struct ConversationHistoryList: View {
         .id("project|\(project.id)|\(project.name)")
     }
 
+    private func chatGlow(_ conversation: Conversation) -> ChatGlow {
+        ChatGlow.of(activity(conversation), unread: conversation.unread && selectedConversation?.id != conversation.id)
+    }
+
     private func row(_ conversation: Conversation, group: String, guide last: Bool? = nil) -> some View {
         let selected = selectedConversation?.id == conversation.id
         let unread = conversation.unread && !selected
         let state = activity(conversation)
-        let busy = state.busy
-        let status: ChatStatus = state == .working ? .working : (state == .background ? .background : (unread ? .ready : .idle))
+        let glow = chatGlow(conversation)
         return Button(action: { onTap(conversation) }) {
             HStack(spacing: 8) {
-                if status != .idle {
-                    ChatStatusMark(status: status)
-                        .transition(.opacity)
-                }
                 Text(conversation.name)
                     .lineLimit(1)
                     .appFont(size: Metrics.sidebar(17), weight: unread ? .semibold : .regular)
@@ -399,13 +396,8 @@ struct ConversationHistoryList: View {
             .padding(.vertical, TextScale.isMac ? 6 : 8)
             .scaledFrame(minHeight: TextScale.isMac ? 0 : Metrics.control)
             .background {
-                if busy {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Palette.busyFill)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(Palette.busyRim, lineWidth: 1)
-                        }
+                if glow != .idle {
+                    ChatGlowBackground(glow: glow, radius: 12, rim: true)
                         .transition(.opacity)
                 }
                 if selected {
@@ -415,7 +407,7 @@ struct ConversationHistoryList: View {
             }
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.15), value: selectedConversation?.id)
-            .animation(.easeOut(duration: 0.2), value: busy)
+            .animation(.easeOut(duration: 0.2), value: glow)
         }
         .buttonStyle(SidebarRowStyle())
         .accessibilityIdentifier("chat-row-\(conversation.id)")
@@ -578,43 +570,114 @@ private struct SidebarRowStyle: ButtonStyle {
     }
 }
 
-enum ChatStatus {
+enum ChatGlow: Equatable {
     case idle
     case working
-    case background
+    case waiting
     case ready
-}
 
-struct ChatStatusMark: View {
-    var status: ChatStatus
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        switch status {
+    static func of(_ state: ConversationStore.Activity, unread: Bool) -> ChatGlow {
+        switch state {
         case .working, .background:
-            Color.clear
-                .scaledFrame(width: Metrics.sidebar(14), height: Metrics.sidebar(14))
-                .overlay {
-                    PulsingMark(pulsing: !reduceMotion)
-                        .allowsHitTesting(false)
-                }
-                .contentShape(Rectangle())
-                .help(status == .background ? Text("Running in the background") : Text("Claude is working"))
-                .accessibilityHidden(true)
-        case .ready:
-            Circle()
-                .fill(Palette.success)
-                .scaledFrame(width: Metrics.sidebar(8), height: Metrics.sidebar(8))
-                .accessibilityHidden(true)
+            return .working
+        case .waiting:
+            return .waiting
+        case .queued:
+            return .idle
         case .idle:
-            EmptyView()
+            return unread ? .ready : .idle
+        }
+    }
+
+    static func summary(_ glows: [ChatGlow]) -> ChatGlow {
+        [ChatGlow.working, .waiting, .ready].first { glows.contains($0) } ?? .idle
+    }
+
+    var label: Text {
+        switch self {
+        case .idle:
+            return Text(verbatim: "")
+        case .working:
+            return activityLabel(.working)
+        case .waiting:
+            return activityLabel(.waiting)
+        case .ready:
+            return Text("Unread")
         }
     }
 }
 
-private enum MarkPulse {
-    static let key = "akai.pulse"
-    static let duration: CFTimeInterval = 0.6
+struct ChatGlowBackground: View {
+    var glow: ChatGlow
+    var radius: CGFloat = 0
+    var rim = false
+    @Environment(\.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let pulsing = glow == .working && !reduceMotion
+        let fill = glow == .ready ? Palette.readyFill : pulsing ? Palette.busyPeakFill : Palette.busyFill
+        let edge = glow == .ready ? Palette.readyRim : pulsing ? Palette.busyPeakRim : Palette.busyRim
+        GlowLayer(
+            fill: fill.resolve(in: environment).cgColor,
+            rim: rim ? edge.resolve(in: environment).cgColor : nil,
+            radius: radius,
+            pulsing: pulsing
+        )
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+struct ProjectBeam: View {
+    var glow: ChatGlow
+
+    var body: some View {
+        let color = glow == .ready ? Palette.ready : Palette.busy
+        let light = LinearGradient(stops: [
+            .init(color: color.opacity(0.1), location: 0),
+            .init(color: color, location: 0.5),
+            .init(color: color.opacity(0.1), location: 1)
+        ], startPoint: .leading, endPoint: .trailing)
+        BeamShape()
+            .fill(light)
+            .frame(height: 3.5)
+            .background {
+                BeamShape()
+                    .fill(light)
+                    .frame(height: 8)
+                    .blur(radius: 4)
+                    .opacity(0.6)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct BeamShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.midY), control: CGPoint(x: rect.midX, y: rect.midY - rect.height))
+        path.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.midY), control: CGPoint(x: rect.midX, y: rect.midY + rect.height))
+        path.closeSubpath()
+        return path
+    }
+}
+
+private enum GlowPulse {
+    static let key = "neron.glow"
+    static let duration: CFTimeInterval = 0.8
+    static let dimmest = 0.6
+
+    static func paint(_ layer: CALayer?, fill: CGColor, rim: CGColor?, radius: CGFloat) {
+        guard let layer else { return }
+        layer.backgroundColor = fill
+        layer.borderColor = rim
+        layer.borderWidth = rim == nil ? 0 : 1
+        layer.cornerRadius = radius
+        layer.cornerCurve = .continuous
+    }
 
     static func update(_ layer: CALayer?, pulsing: Bool, attached: Bool) {
         guard let layer else { return }
@@ -625,7 +688,7 @@ private enum MarkPulse {
         guard attached, layer.animation(forKey: key) == nil else { return }
         let animation = CABasicAnimation(keyPath: "opacity")
         animation.fromValue = 1.0
-        animation.toValue = 0.35
+        animation.toValue = dimmest
         animation.duration = duration
         animation.autoreverses = true
         animation.repeatCount = .infinity
@@ -638,15 +701,11 @@ private enum MarkPulse {
 }
 
 #if canImport(UIKit)
-private final class PulsingImageView: UIImageView {
+private final class GlowView: UIView {
     var pulsing = false {
         didSet {
-            MarkPulse.update(layer, pulsing: pulsing, attached: window != nil)
+            GlowPulse.update(layer, pulsing: pulsing, attached: window != nil)
         }
-    }
-
-    override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: UIView.noIntrinsicMetric)
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -655,35 +714,34 @@ private final class PulsingImageView: UIImageView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        MarkPulse.update(layer, pulsing: pulsing, attached: window != nil)
+        GlowPulse.update(layer, pulsing: pulsing, attached: window != nil)
     }
 }
 
-private struct PulsingMark: UIViewRepresentable {
+private struct GlowLayer: UIViewRepresentable {
+    var fill: CGColor
+    var rim: CGColor?
+    var radius: CGFloat
     var pulsing: Bool
 
-    func makeUIView(context: Context) -> PulsingImageView {
-        let view = PulsingImageView(image: UIImage(named: "akai-mark"))
-        view.contentMode = .scaleAspectFit
+    func makeUIView(context: Context) -> GlowView {
+        let view = GlowView()
         view.isUserInteractionEnabled = false
         view.isAccessibilityElement = false
         return view
     }
 
-    func updateUIView(_ view: PulsingImageView, context: Context) {
+    func updateUIView(_ view: GlowView, context: Context) {
+        GlowPulse.paint(view.layer, fill: fill, rim: rim, radius: radius)
         view.pulsing = pulsing
     }
 }
 #elseif canImport(AppKit)
-private final class PulsingImageView: NSImageView {
+private final class GlowView: NSView {
     var pulsing = false {
         didSet {
-            MarkPulse.update(layer, pulsing: pulsing, attached: window != nil)
+            GlowPulse.update(layer, pulsing: pulsing, attached: window != nil)
         }
-    }
-
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -692,24 +750,25 @@ private final class PulsingImageView: NSImageView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        MarkPulse.update(layer, pulsing: pulsing, attached: window != nil)
+        GlowPulse.update(layer, pulsing: pulsing, attached: window != nil)
     }
 }
 
-private struct PulsingMark: NSViewRepresentable {
+private struct GlowLayer: NSViewRepresentable {
+    var fill: CGColor
+    var rim: CGColor?
+    var radius: CGFloat
     var pulsing: Bool
 
-    func makeNSView(context: Context) -> PulsingImageView {
-        let view = PulsingImageView(frame: .zero)
-        view.image = NSImage(named: "akai-mark")
-        view.imageScaling = .scaleProportionallyUpOrDown
-        view.isEditable = false
+    func makeNSView(context: Context) -> GlowView {
+        let view = GlowView(frame: .zero)
         view.wantsLayer = true
         view.setAccessibilityElement(false)
         return view
     }
 
-    func updateNSView(_ view: PulsingImageView, context: Context) {
+    func updateNSView(_ view: GlowView, context: Context) {
+        GlowPulse.paint(view.layer, fill: fill, rim: rim, radius: radius)
         view.pulsing = pulsing
     }
 }
