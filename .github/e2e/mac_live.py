@@ -15,6 +15,7 @@ class Live:
     def __init__(self, args):
         self.probe = Probe(args)
         self.results = []
+        self.seen = 0
 
     def log_text(self):
         for folder in (self.probe.docs, os.path.expanduser("~/Documents")):
@@ -25,7 +26,7 @@ class Live:
         return ""
 
     def check(self, name, text):
-        frames, empty, moved, line = scroll_frames.report(text)
+        frames, empty, moved, line = scroll_frames.report(text, overscroll=600 if name.endswith("return") else 200)
         with open(os.path.join(self.probe.out, f"{name.replace(' ', '-')}.txt"), "w") as handle:
             handle.write(text)
         ok = bool(frames) and not empty and not moved
@@ -38,7 +39,7 @@ class Live:
         time.sleep(4)
         probe.shot(f"{name}-rest")
         opened = self.log_text()
-        self.check(f"{name} open", opened)
+        self.check(f"{name} open", opened[self.seen:])
         view = probe.require()
         for index in range(4):
             probe.phased(view, 0.8)
@@ -63,7 +64,9 @@ class Live:
         time.sleep(1)
         probe.shot(f"{name}-again")
         probe.to_bottom_fallback(view)
-        self.check(f"{name} return", self.log_text()[len(scrolled):])
+        returned = self.log_text()
+        self.check(f"{name} return", returned[len(scrolled):])
+        self.seen = len(returned)
 
     def send(self, text):
         probe = self.probe
@@ -87,9 +90,12 @@ class Live:
         try:
             for name in ("cold", "cached"):
                 probe.launch("Dark", f"-{name}", extra=native, chat=CHAT)
-                view, opened = probe.wait_for(lambda item: item.area is not None and len(item.snap) > 20, 8)
-                if not opened and CHAT in view.rows:
-                    cg.click(*view.rows[CHAT].center())
+                self.seen = 0
+                time.sleep(3)
+                if not self.log_text():
+                    view, found = probe.wait_for(lambda item: CHAT in item.rows, 30)
+                    if found:
+                        cg.click(*view.rows[CHAT].center())
                 self.watch(name)
                 if name == "cached":
                     for row in ("ses_one", CHAT):

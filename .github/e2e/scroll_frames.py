@@ -26,11 +26,11 @@ def parse(text):
     return frames
 
 
-def blank(frame):
+def blank(frame, overscroll=OVERSCROLL):
     _, values, rows = frame
     top, bottom = values["t"], values["b"]
     end = values["c"] - values["o"]
-    if values["c"] <= bottom - top or bottom - end <= OVERSCROLL:
+    if values["c"] <= bottom - top or bottom - end <= overscroll:
         bottom = min(bottom, end)
     edge, gap = top, 0
     for _, first, low, high in rows:
@@ -42,12 +42,23 @@ def blank(frame):
     return max(gap, bottom - edge)
 
 
+def places(frame):
+    _, values, rows = frame
+    middle = (values["t"] + values["b"]) / 2
+    nearest = {}
+    for name, _, low, high in rows:
+        away = max(low - middle, middle - high, 0)
+        if name not in nearest or away < nearest[name][0]:
+            nearest[name] = (away, low, high)
+    return {name: (low, high) for name, (_, low, high) in nearest.items()}
+
+
 def jumps(frames):
     found = []
     for old, new in zip(frames, frames[1:]):
-        before = {name: (low, high) for name, _, low, high in old[2]}
+        before = places(old)
         worst = None
-        for name, _, low, high in new[2]:
+        for name, (low, high) in places(new).items():
             if name not in before:
                 continue
             shown = (before[name][1] > old[1]["t"] and before[name][0] < old[1]["b"]) or (high > new[1]["t"] and low < new[1]["b"])
@@ -60,9 +71,9 @@ def jumps(frames):
     return found
 
 
-def report(text):
+def report(text, overscroll=OVERSCROLL):
     frames = parse(text)
-    empty = [(index, blank(frame)) for index, frame in enumerate(frames)]
+    empty = [(index, blank(frame, overscroll)) for index, frame in enumerate(frames)]
     empty = [(index, gap) for index, gap in empty if gap > BLANK]
     lasting = sum(frames[index + 1][0] - frames[index][0] for index, _ in empty if index + 1 < len(frames))
     moved = jumps(frames)
