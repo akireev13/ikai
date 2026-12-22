@@ -59,6 +59,7 @@ class ProbeCase: XCTestCase {
             "-AkaiClaude", claude ? "on" : "off",
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", language == "ru" ? "ru_RU" : "en_US",
+            "-pushNotifications", "<false/>",
         ] + arguments
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "Akai did not come to the foreground")
@@ -76,6 +77,7 @@ class ProbeCase: XCTestCase {
             "-AkaiHubKey", "probe",
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", language == "ru" ? "ru_RU" : "en_US",
+            "-pushNotifications", "<false/>",
         ] + arguments
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "Akai did not come to the foreground")

@@ -303,9 +303,15 @@ extension MessageListView {
             }
             .onAppear {
                 tracker.appeared(message.id)
+#if DEBUG
+                ScrollLog.note("row appear \(message.id) done \(message.done)")
+#endif
             }
             .onDisappear {
                 tracker.disappeared(message.id)
+#if DEBUG
+                ScrollLog.note("row disappear \(message.id) done \(message.done)")
+#endif
             }
             .id(message.id)
             .padding(.bottom, message.isUser ? 24 : 16)
