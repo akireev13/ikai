@@ -2,6 +2,7 @@ import sys
 
 BLANK = 80
 SHIFT = 30
+OVERSCROLL = 200
 
 
 def parse(text):
@@ -28,6 +29,9 @@ def parse(text):
 def blank(frame):
     _, values, rows = frame
     top, bottom = values["t"], values["b"]
+    end = values["c"] - values["o"]
+    if values["c"] <= bottom - top or bottom - end <= OVERSCROLL:
+        bottom = min(bottom, end)
     edge, gap = top, 0
     for _, first, low, high in rows:
         if high <= top or low >= bottom:

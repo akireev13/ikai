@@ -90,6 +90,14 @@ serve() {
   stop_recording() {
     if [ -n "$recorder" ] && kill -0 "$recorder" 2>/dev/null; then
       kill -INT "$recorder" || true
+      for _ in $(seq 1 80); do
+        kill -0 "$recorder" 2>/dev/null || break
+        sleep 0.1
+      done
+      if kill -0 "$recorder" 2>/dev/null; then
+        echo "host: the recorder did not stop, killing it"
+        kill -KILL "$recorder" || true
+      fi
       wait "$recorder" || true
     fi
     recorder=""

@@ -74,6 +74,7 @@ class ProbeCase: XCTestCase {
         app.launchArguments = [
             "-AkaiHubURL", hubURL ?? "http://127.0.0.1:8765",
             "-AkaiHubKey", "probe",
+            "-pushNotifications", "<false/>",
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", language == "ru" ? "ru_RU" : "en_US",
         ] + (ProcessInfo.processInfo.environment["PROBE_LAZY"] == "1" ? ["-AkaiNativeList", "NO"] : []) + arguments

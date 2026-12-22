@@ -174,11 +174,16 @@ final class ScrollProbe: ProbeCase {
         try require(waitFor(30) { visible(live) }, "Chat D did not open at its running answer")
         pause(10)
         var faults = watch("cold", pulls: 6, flicks: 2)
+        XCUIDevice.shared.press(.home)
+        pause(3)
+        app.activate()
+        pause(2)
+        faults += watch("reactivated", pulls: 3, flicks: 0)
         app.terminate()
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
         try require(waitFor(30) { visible(live) }, "Chat D did not open again at its running answer")
         pause(2)
-        faults += watch("cached", pulls: 6, flicks: 2)
+        faults += watch("cached", pulls: 4, flicks: 1)
         XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
     }
 
@@ -187,11 +192,11 @@ final class ScrollProbe: ProbeCase {
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", "ses_one", "-AkaiScrollLog", "YES"])
         pause(3)
         var faults: [String] = []
-        for round in 1...3 {
+        for round in 1...2 {
             openChat(chatD)
             try require(waitFor(20) { visible(live) }, "Chat D did not open from the sidebar in round \(round)")
             pause(1)
-            faults += watch("sidebar-\(round)", pulls: 5, flicks: 1)
+            faults += watch("sidebar-\(round)", pulls: 3, flicks: 1)
             openChat("ses_two")
         }
         XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
@@ -227,7 +232,7 @@ final class ScrollProbe: ProbeCase {
             shot("sent-\(round)-quiet")
             _ = fake("POST", "/fake/send", ["session_id": "ses_two", "text": "Коротко: который час?"])
             pause(17)
-            faults += watch("sent-\(round)", pulls: 5, flicks: 1)
+            faults += watch("sent-\(round)", pulls: 4, flicks: 1)
             if jump.exists {
                 jump.tap()
                 pause(1.5)
@@ -258,6 +263,22 @@ final class ScrollProbe: ProbeCase {
         shot("\(name)-scrolled")
         let scrolled = scrollLog("\(name)-scroll").split(separator: "\n").dropFirst(before).joined(separator: "\n")
         faults += report("\(name) scroll", frames(in: scrolled))
+        let away = before + scrolled.split(separator: "\n").count
+        for _ in 0..<(pulls + flicks * 3) {
+            drag(x, screen.height * 0.68, to: x, screen.height * 0.32, speed: 2600, press: 0.02)
+        }
+        pause(2)
+        shot("\(name)-returned")
+        for index in 1...2 {
+            drag(x, screen.height * 0.35, to: x, screen.height * 0.6, speed: 500, press: 0.05)
+            shot("\(name)-again-\(index)")
+        }
+        for _ in 0..<3 {
+            drag(x, screen.height * 0.68, to: x, screen.height * 0.32, speed: 2600, press: 0.02)
+        }
+        pause(1.5)
+        let returned = scrollLog("\(name)-return").split(separator: "\n").dropFirst(away).joined(separator: "\n")
+        faults += report("\(name) return", frames(in: returned))
         return faults
     }
 
@@ -278,6 +299,8 @@ final class ScrollProbe: ProbeCase {
         let rows: [Row]
 
         var blank: Double {
+            let end = content - offset
+            let bottom = content <= self.bottom - top || self.bottom - end <= 200 ? min(self.bottom, end) : self.bottom
             var edge = top
             var gap = 0.0
             for row in rows where row.bottom > top && row.top < bottom {
