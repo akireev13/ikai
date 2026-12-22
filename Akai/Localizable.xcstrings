@@ -6452,6 +6452,186 @@
           }
         }
       }
+    },
+    "Show while Neron is thinking": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать, пока Нерон думает"
+          }
+        }
+      }
+    },
+    "Also when I write from the Mac": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "И когда пишу с Мака"
+          }
+        }
+      }
+    },
+    "Live Activity": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живая активность"
+          }
+        }
+      }
+    },
+    "Neron will not show its progress on the Lock Screen and in the Dynamic Island.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нерон не будет показывать ход ответа на экране блокировки и в «острове»."
+          }
+        }
+      }
+    },
+    "Live Activities for Neron are turned off in iPhone Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живые активности для Нерона выключены в настройках iPhone."
+          }
+        }
+      }
+    },
+    "While Neron answers, the Lock Screen and the Dynamic Island show “Neron is thinking…” with a timer. When you write from the Mac, the iPhone screen lights up for a moment.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока Нерон отвечает, на экране блокировки и в «острове» видно «Нерон думает…» с секундомером. Когда пишете с Мака, экран айфона ненадолго загорается."
+          }
+        }
+      }
+    },
+    "While Neron answers, the Lock Screen and the Dynamic Island show “Neron is thinking…” with a timer.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока Нерон отвечает, на экране блокировки и в «острове» видно «Нерон думает…» с секундомером."
+          }
+        }
+      }
+    },
+    "Stop Neron": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить Нерона"
+          }
+        }
+      }
+    },
+    "Chat": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чат"
+          }
+        }
+      }
+    },
+    "iPhone did not show the Live Activity: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone не показал живую активность: %@"
+          }
+        }
+      }
+    },
+    "The server did not accept the Live Activity, so it will not update while Neron is closed: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не принял живую активность, поэтому она не обновится, пока Нерон закрыт: %@"
+          }
+        }
+      }
+    },
+    "This Mac did not give Neron an address for notifications: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не выдал Нерону адрес для уведомлений: %@"
+          }
+        }
+      }
+    },
+    "The server did not register this Mac for notifications: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сервер не записал этот Mac для уведомлений: %@"
+          }
+        }
+      }
+    },
+    "This Mac is not registered for notifications yet. Quit Neron and open it again, then try once more.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот Mac ещё не записан для уведомлений. Закройте Нерон, откройте снова и попробуйте ещё раз."
+          }
+        }
+      }
+    },
+    "Allow in System Settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить в Системных настройках"
+          }
+        }
+      }
+    },
+    "Neron will not send notifications to this Mac. The number on the Dock icon is off too.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нерон не будет присылать уведомления на этот Mac. Цифры на значке в Доке тоже не будет."
+          }
+        }
+      }
+    },
+    "Notifications for Neron are turned off in System Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления для Нерона выключены в Системных настройках."
+          }
+        }
+      }
+    },
+    "Neron tells you when an answer is ready, when it has a question or needs permission. The Dock icon shows unread chats, and its face lights up: yellow eyes while Neron is thinking, a yellow mouth when it waits for you, green eyes when the answer is ready.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нерон сообщит, когда ответ готов, когда у него вопрос или нужно разрешение. На значке в Доке — число непрочитанных чатов, а лицо подсвечивается: жёлтые глаза — Нерон думает, жёлтый рот — ждёт вас, зелёные глаза — ответ готов."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
