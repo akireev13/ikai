@@ -16,18 +16,20 @@ import AppKit
 enum ScrollLog {
     static let enabled = UserDefaults.standard.bool(forKey: "AkaiScrollLog")
     private static let start = Date()
+    private static var handle: FileHandle?
 
     static func note(_ text: @autoclosure () -> String) {
         guard enabled else { return }
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe-scroll.txt")
         let line = String(format: "%8.3f ", Date().timeIntervalSince(start)) + text() + "\n"
-        if let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(Data(line.utf8))
-            try? handle.close()
-        } else {
-            try? Data(line.utf8).write(to: url)
+        if handle == nil {
+            if !FileManager.default.fileExists(atPath: url.path) {
+                try? Data().write(to: url)
+            }
+            handle = try? FileHandle(forWritingTo: url)
+            _ = try? handle?.seekToEnd()
         }
+        try? handle?.write(contentsOf: Data(line.utf8))
     }
 }
 #endif
@@ -380,6 +382,13 @@ extension MessageListView {
         .contentShape(Rectangle())
         .contextMenu(contextMenu)
         .runningBorder(animated: message.id == editMessage?.id)
+#if DEBUG
+        .background {
+            if ScrollLog.enabled {
+                SampledRow(id: message.id, first: message.id == messages.first?.id, last: message.id == messages.last?.id)
+            }
+        }
+#endif
     }
 
     private func position(_ proxy: ScrollViewProxy) {

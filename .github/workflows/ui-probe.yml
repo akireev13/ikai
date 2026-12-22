@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   probe:
-    runs-on: macos-26
+    runs-on: ${{ contains(github.ref_name, '-ios27') && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -22,6 +22,12 @@ jobs:
         with:
           path: .spm
           key: spm-${{ hashFiles('Akai.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Newest Xcode 27 with an iPhone simulator
+        if: contains(github.ref_name, '-ios27')
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | head -60
 
       - name: Probe
         env:

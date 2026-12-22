@@ -6,6 +6,8 @@ final class ScrollProbe: ProbeCase {
     private let lastA = "Абзац А16.3"
     private let lastB = "Абзац Б12.6"
     private let chatC = "ses_scroll_c"
+    private let chatD = "ses_scroll_d"
+    private let live = "Живой ответ"
 
     private struct Paragraph {
         let label: String
@@ -164,6 +166,160 @@ final class ScrollProbe: ProbeCase {
         }
         note(rounds.joined(separator: "; "))
         XCTAssertEqual(moves, 0, "Chat C moved away from its end after reaching it: \(rounds)")
+    }
+
+    func testLiveChatOpened() throws {
+        try resetFake("live")
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+        try require(waitFor(30) { visible(live) }, "Chat D did not open at its running answer")
+        pause(2)
+        var faults = watch("cold", pulls: 6, flicks: 2)
+        app.terminate()
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+        try require(waitFor(30) { visible(live) }, "Chat D did not open again at its running answer")
+        pause(2)
+        faults += watch("cached", pulls: 6, flicks: 2)
+        XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
+    }
+
+    func testLiveChatFromSidebar() throws {
+        try resetFake("live")
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", "ses_one", "-AkaiScrollLog", "YES"])
+        pause(3)
+        var faults: [String] = []
+        for round in 1...3 {
+            openChat(chatD)
+            try require(waitFor(20) { visible(live) }, "Chat D did not open from the sidebar in round \(round)")
+            pause(1)
+            faults += watch("sidebar-\(round)", pulls: 5, flicks: 1)
+            openChat("ses_two")
+        }
+        XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
+    }
+
+    func testLiveChatAfterSending() throws {
+        try resetFake("live")
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+        try require(waitFor(30) { visible(live) }, "Chat D did not open at its running answer")
+        var faults: [String] = []
+        for round in 1...2 {
+            _ = fake("POST", "/fake/release", ["session_id": chatD])
+            pause(7)
+            try enter("рисуй")
+            try tapSend()
+            pause(9)
+            faults += watch("sent-\(round)", pulls: 5, flicks: 1)
+            if jump.exists {
+                jump.tap()
+                pause(1.5)
+            }
+        }
+        XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
+    }
+
+    private func watch(_ name: String, pulls: Int, flicks: Int) -> [String] {
+        var faults: [String] = []
+        shot("\(name)-rest")
+        let opened = scrollLog("\(name)-open")
+        faults += report("\(name) open", frames(in: opened))
+        let before = opened.split(separator: "\n").count
+        let x = screen.midX
+        for index in 1...pulls {
+            drag(x, screen.height * 0.35, to: x, screen.height * 0.68, speed: 700, press: 0.05)
+            if index <= 3 {
+                shot("\(name)-pull-\(index)")
+            }
+        }
+        for _ in 0..<flicks {
+            drag(x, screen.height * 0.3, to: x, screen.height * 0.7, speed: 2200, press: 0.02)
+            pause(1.2)
+        }
+        shot("\(name)-scrolled")
+        let scrolled = scrollLog("\(name)-scroll").split(separator: "\n").dropFirst(before).joined(separator: "\n")
+        faults += report("\(name) scroll", frames(in: scrolled))
+        return faults
+    }
+
+    private struct Row {
+        let id: String
+        let first: Bool
+        let last: Bool
+        let top: Double
+        let bottom: Double
+    }
+
+    private struct Frame {
+        let time: Double
+        let offset: Double
+        let content: Double
+        let top: Double
+        let bottom: Double
+        let rows: [Row]
+
+        var blank: Double {
+            var edge = top
+            var gap = 0.0
+            for row in rows where row.bottom > top && row.top < bottom {
+                if !(row.first && row.top > edge) {
+                    gap = max(gap, row.top - edge)
+                }
+                edge = max(edge, row.bottom)
+            }
+            return max(gap, bottom - edge)
+        }
+    }
+
+    private func frames(in log: String) -> [Frame] {
+        var found: [Frame] = []
+        for line in log.split(separator: "\n") {
+            guard let split = line.range(of: " | ") else { continue }
+            let head = line[..<split.lowerBound].split(separator: " ")
+            guard head.count > 2, head[1] == "frame", let time = Double(head[0]) else { continue }
+            var values: [String: Double] = [:]
+            for item in head.dropFirst(2) {
+                let pair = item.split(separator: "=")
+                if pair.count == 2 {
+                    values[String(pair[0])] = Double(pair[1])
+                }
+            }
+            guard values["a"] != 0, let offset = values["o"], let content = values["c"], let top = values["t"], let bottom = values["b"] else { continue }
+            let rows = line[split.upperBound...].split(separator: " ").compactMap { item -> Row? in
+                let parts = item.split(separator: ":")
+                guard parts.count == 3, let min = Double(parts[1]), let max = Double(parts[2]) else { return nil }
+                return Row(id: parts[0].filter { $0 != "^" && $0 != "$" }, first: parts[0].contains("^"), last: parts[0].contains("$"), top: min, bottom: max)
+            }
+            found.append(Frame(time: time, offset: offset, content: content, top: top, bottom: bottom, rows: rows))
+        }
+        return found
+    }
+
+    private func report(_ name: String, _ frames: [Frame]) -> [String] {
+        var blank = (count: 0, time: 0.0, worst: 0.0, first: 0.0)
+        var jumps: [String] = []
+        for (index, frame) in frames.enumerated() {
+            let gap = frame.blank
+            if gap > 80 {
+                let lasts = index + 1 < frames.count ? frames[index + 1].time - frame.time : 0
+                if blank.count == 0 {
+                    blank.first = frame.time
+                }
+                blank = (blank.count + 1, blank.time + lasts, max(blank.worst, gap), blank.first)
+            }
+            guard index > 0 else { continue }
+            let old = frames[index - 1]
+            let shifts = old.rows.compactMap { row -> (id: String, screen: Double, content: Double)? in
+                guard let new = frame.rows.first(where: { $0.id == row.id }) else { return nil }
+                let shown = (row.bottom > old.top && row.top < old.bottom) || (new.bottom > frame.top && new.top < frame.bottom)
+                guard shown else { return nil }
+                return (row.id, new.top - row.top, new.top + frame.offset - row.top - old.offset)
+            }
+            if let worst = shifts.filter({ abs($0.screen) > 30 && abs($0.content) > 30 }).max(by: { abs($0.screen) < abs($1.screen) }) {
+                jumps.append(String(format: "%.3f %@ %.0f pt (content %.0f -> %.0f)", frame.time, String(worst.id.suffix(6)), worst.screen, old.content, frame.content))
+            }
+        }
+        note("\(name): \(frames.count) frames, blank \(blank.count) for \(String(format: "%.2f", blank.time)) s up to \(Int(blank.worst)) pt from \(blank.first), jumps \(jumps.count): \(jumps.prefix(12).joined(separator: "; "))")
+        guard frames.isEmpty || blank.count > 0 || !jumps.isEmpty else { return [] }
+        return ["\(name): \(frames.isEmpty ? "no frames" : "\(blank.count) blank frames, \(jumps.count) jumps")"]
     }
 
     private func scrollLog(_ name: String) -> String {
@@ -332,9 +488,9 @@ final class ScrollProbe: ProbeCase {
         pause(0.5)
     }
 
-    private func resetFake() throws {
-        let state = fake("POST", "/fake/reset", ["scenario": "scroll"])
-        try require(state["scenario"] as? String == "scroll", "Fake hub did not reset: \(state)")
+    private func resetFake(_ scenario: String = "scroll") throws {
+        let state = fake("POST", "/fake/reset", ["scenario": scenario])
+        try require(state["scenario"] as? String == scenario, "Fake hub did not reset: \(state)")
     }
 
     private func darkShot(_ label: String) {

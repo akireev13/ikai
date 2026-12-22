@@ -125,6 +125,8 @@ def plain(text):
 
 def behaviour_of(text):
     low = (text or "").lower()
+    if "рисуй" in low:
+        return "draw"
     if "в фоне" in low or "background" in low:
         return "background"
     if "долго" in low or "hold" in low:
@@ -772,6 +774,19 @@ def play_long(script):
     script.say(scroll_answer("Д", 1, 14), seconds=float(os.environ.get("FAKE_LONG_SECONDS") or 30))
 
 
+def play_draw(script):
+    script.say("Живой ответ: взял второй вариант. Дальше делаю две вещи сразу: ставлю в пробную версию все три состояния "
+               "и рисую видео заставки с этим же светом, чтобы сравнить их рядом.", seconds=1.2)
+    for index in range(1, 11):
+        script.tool("Write" if index % 3 == 0 else "Bash", f"Готовлю кадры, шаг {index}", seconds=0.4)
+    script.say("\n\nКод готов. Запускаю пробную сборку и рисую видео.", seconds=0.8)
+    index = 0
+    while not script.released():
+        index += 1
+        script.tool("Bash", f"Рисую видео, часть {index}", seconds=4.0)
+    script.say("\n\nВидео готово, все три состояния на месте.", seconds=1.0)
+
+
 LIMIT_TEXT = {"five_hour": "Лимит Claude на 5 часов исчерпан.", "seven_day": "Недельный лимит Claude исчерпан.", "fable": "Лимит Fable исчерпан."}
 
 
@@ -800,7 +815,7 @@ def play_limit(script):
         run.limit = {"window": refusal.get("window"), "resets_at": resets_at, "text": text}
 
 
-PLAYS = {"long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
+PLAYS = {"draw": play_draw, "long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
          "limit": play_limit}
 
 
@@ -2056,7 +2071,57 @@ def scenario_scroll(state):
     seed_scroll_chat(state, "ses_scroll_a", "Переезд в Лиссабон по шагам", 1, "А", 16)
 
 
-SCENARIOS = {"scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
+LIVE_CHAT = "ses_scroll_d"
+LIVE_REPLIES = ["2", "Да, дальше", "Третий вариант лучше, но свет сделай мягче и сдвинь его ниже", "ок", "А на тёмном фоне как это выглядит?"]
+LIVE_TABLE = ("| Вариант | Свет | Время | Что видно |\n|---|---|---|---|\n"
+              + "\n".join(f"| {index} | {light} | {index * 0.4:.1f} с | Полоса проходит через лицо и гаснет у края экрана |"
+                          for index, light in enumerate(["сверху", "из середины", "снизу", "по кругу", "полосой", "ровный"], 1)))
+LIVE_CODE = "```swift\n" + "\n".join(f"let step{index} = frames[{index}].opacity * wave.phase(at: {index * 3})" for index in range(1, 15)) + "\n```"
+
+
+def live_answer(number):
+    kind = number % 6
+    if kind == 0:
+        return "\n\n".join([scroll_answer("Г", number, 6), "### Сравнение", LIVE_TABLE, scroll_answer("Д", number, 5),
+                            "\n".join(f"{index}. {sentence}" for index, sentence in enumerate(SCROLL_SENTENCES, 1))])
+    if kind == 1:
+        return f"Абзац Г{number}.1: готово."
+    if kind == 3:
+        return "\n\n".join([scroll_answer("Г", number, 3), LIVE_CODE, "Проверьте на своём экране."])
+    return scroll_answer("Г", number, {2: 2, 4: 8, 5: 1}[kind])
+
+
+def seed_live_chat(state, turns):
+    now = time.time()
+    at = now - turns * 180 - 600
+    pictures = [png(240, 150, lambda x, y, tone=tone: (250, 250, 252) if (x // 30 + y // 30) % 2 else (tone, 190, 210)) for tone in (150, 180, 220)]
+    row = state.add_session(LIVE_CHAT, "Заставка и три состояния", at)
+    row["level"] = "opus"
+    for number in range(1, turns + 1):
+        at += 180
+        run_id = new_id("run")
+        state.add_message(new_id("msg"), LIVE_CHAT, "user", {"text": LIVE_REPLIES[number % len(LIVE_REPLIES)], "attachments": []}, run_id=run_id, created=at)
+        shots = 1 if number == turns else {2: 1, 5: 2}.get(number % 6, 0)
+        files = [state.put_chat_file(f"out/варианты {number}-{index}.png", pictures[number % len(pictures)], at=at + 20) for index in range(shots)]
+        if number % 6 == 4:
+            files += photo_report(state, at, f"вариант {number}")
+        parts = [{"type": "tool", "id": "toolu_" + uuid.uuid4().hex[:24], "name": "Bash", "input": {}, "status": "completed", "label": LABELS["ru"].get("Bash", "Bash"),
+                  "preview": f"шаг {index}"} for index in range(1, 1 + number * 5 % 13)]
+        parts.append({"type": "text", "text": live_answer(6 if number == turns else number)})
+        state.add_message(new_id("msg"), LIVE_CHAT, "assistant", {"parts": parts, "files": files, "model": "Opus", "status": "completed", "usage": None},
+                          run_id=run_id, created=at + 25)
+    row["updated"] = at + 25
+    return row
+
+
+def scenario_live(state):
+    scenario_probe(state)
+    row = seed_live_chat(state, int(os.environ.get("FAKE_LIVE_TURNS") or 45))
+    state.add_background(LIVE_CHAT, "Собираю пробную версию и снимаю экран", time.time() - 120)
+    state.start(row, "2", behaviour="draw", ago=20)
+
+
+SCENARIOS = {"live": scenario_live, "scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
 
 
 class Hub:

@@ -57,18 +57,18 @@ xcodebuild build "${flags[@]}" -destination "generic/platform=iOS Simulator" COD
 device=$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
 devices = json.load(sys.stdin)["devices"]
-fallback = ""
-for runtime in sorted(devices, reverse=True):
-    if "iOS" not in runtime:
-        continue
-    for item in devices[runtime]:
-        if item["name"] == "iPhone 17 Pro":
-            print(item["udid"])
-            sys.exit()
-        if not fallback and item["name"].startswith("iPhone"):
-            fallback = item["udid"]
-print(fallback)
+def version(runtime):
+    return [int(part) for part in runtime.rsplit("iOS-", 1)[-1].split("-") if part.isdigit()]
+runtimes = sorted((runtime for runtime in devices if "iOS-" in runtime and devices[runtime]), key=version, reverse=True)
+for name in ("iPhone 18 Pro", "iPhone 17 Pro", "iPhone 17", ""):
+    for runtime in runtimes:
+        for item in devices[runtime]:
+            if item["name"] == name or not name and item["name"].startswith("iPhone"):
+                print(item["udid"])
+                sys.exit()
 ')
+xcodebuild -version
+xcrun simctl list devices available | grep -B40 "$device" | grep -E "^--|$device" | tail -2
 echo "Simulator: $device"
 xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
