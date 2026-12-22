@@ -125,8 +125,8 @@ def plain(text):
 
 def behaviour_of(text):
     low = (text or "").lower()
-    if "рисуй" in low:
-        return "draw"
+    if "тихо" in low or "silent" in low:
+        return "silent"
     if "в фоне" in low or "background" in low:
         return "background"
     if "долго" in low or "hold" in low:
@@ -774,16 +774,30 @@ def play_long(script):
     script.say(scroll_answer("Д", 1, 14), seconds=float(os.environ.get("FAKE_LONG_SECONDS") or 30))
 
 
-def play_draw(script):
+def play_silent(script):
+    run = script.run
     script.say("Живой ответ: взял второй вариант. Дальше делаю две вещи сразу: ставлю в пробную версию все три состояния "
                "и рисую видео заставки с этим же светом, чтобы сравнить их рядом.", seconds=1.2)
-    for index in range(1, 11):
-        script.tool("Write" if index % 3 == 0 else "Bash", f"Готовлю кадры, шаг {index}", seconds=0.4)
-    script.say("\n\nКод готов. Запускаю пробную сборку и рисую видео.", seconds=0.8)
-    index = 0
+    for index in range(1, 9):
+        script.tool("Read" if index % 3 == 0 else "Bash", f"Готовлю кадры, шаг {index}", seconds=0.4)
+    script.say("\n\nКод готов. Запускаю пробную сборку для снимков и рисую видео.", seconds=0.8)
+    script.tool("Write", "video.py", seconds=0.6)
+    tool_id = "toolu_" + uuid.uuid4().hex[:24]
+    label = LABELS.get(run.language, LABELS["ru"]).get("Bash", "Bash")
+    preview = "Рисую видео новой заставки"
+    with COND:
+        script.check()
+        run.parts.append({"type": "tool", "id": tool_id, "name": "Bash", "input": {}, "status": "running", "label": label, "preview": preview})
+        run.publish("tool.started", {"id": tool_id, "name": "Bash", "input": {}, "label": label, "preview": preview})
     while not script.released():
-        index += 1
-        script.tool("Bash", f"Рисую видео, часть {index}", seconds=4.0)
+        script.sleep(1.0)
+    with COND:
+        script.check()
+        for part in run.parts:
+            if part["type"] == "tool" and part["id"] == tool_id:
+                part["status"] = "completed"
+        run.publish("tool.completed", {"id": tool_id, "name": "Bash", "ok": True, "output": "", "label": label, "preview": preview})
+        run.steps += 1
     script.say("\n\nВидео готово, все три состояния на месте.", seconds=1.0)
 
 
@@ -815,7 +829,7 @@ def play_limit(script):
         run.limit = {"window": refusal.get("window"), "resets_at": resets_at, "text": text}
 
 
-PLAYS = {"draw": play_draw, "long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
+PLAYS = {"silent": play_silent, "long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
          "limit": play_limit}
 
 
@@ -2118,7 +2132,8 @@ def scenario_live(state):
     scenario_probe(state)
     row = seed_live_chat(state, int(os.environ.get("FAKE_LIVE_TURNS") or 45))
     state.add_background(LIVE_CHAT, "Собираю пробную версию и снимаю экран", time.time() - 120)
-    state.start(row, "2", behaviour="draw", ago=20)
+    state.start(row, "2", behaviour="silent", ago=20)
+    state.start(state.session("ses_three"), "Посчитай долго", behaviour="hold", ago=5)
 
 
 SCENARIOS = {"live": scenario_live, "scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
@@ -3313,7 +3328,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(400, "invalid_params", "run_id or session_id is required")
             released = []
             for run in targets:
-                if (run.behaviour == "hold" or run.hold) and not run.done and not run.released:
+                if (run.behaviour in ("hold", "silent") or run.hold) and not run.done and not run.released:
                     run.released = True
                     released.append(run.id)
             COND.notify_all()

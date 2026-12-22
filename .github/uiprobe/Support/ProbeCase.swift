@@ -76,7 +76,7 @@ class ProbeCase: XCTestCase {
             "-AkaiHubKey", "probe",
             "-AppleLanguages", "(\(language))",
             "-AppleLocale", language == "ru" ? "ru_RU" : "en_US",
-        ] + arguments
+        ] + (ProcessInfo.processInfo.environment["PROBE_LAZY"] == "1" ? ["-AkaiNativeList", "NO"] : []) + arguments
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "Akai did not come to the foreground")
         pause(1.5)

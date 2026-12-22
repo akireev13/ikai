@@ -172,7 +172,7 @@ final class ScrollProbe: ProbeCase {
         try resetFake("live")
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
         try require(waitFor(30) { visible(live) }, "Chat D did not open at its running answer")
-        pause(2)
+        pause(10)
         var faults = watch("cold", pulls: 6, flicks: 2)
         app.terminate()
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
@@ -201,20 +201,41 @@ final class ScrollProbe: ProbeCase {
         try resetFake("live")
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
         try require(waitFor(30) { visible(live) }, "Chat D did not open at its running answer")
+        _ = fake("POST", "/fake/release", ["session_id": chatD])
+        pause(5)
+        let faults = try send(in: chatD, rounds: 2)
+        XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
+    }
+
+    func testPhotoChatAfterSending() throws {
+        try resetFake()
+        _ = fake("POST", "/fake/background", ["session_id": chatC, "description": "Собираю пробную версию и снимаю экран", "ago": 120])
+        _ = fake("POST", "/fake/send", ["session_id": chatA, "text": "Посчитай долго"])
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatC, "-AkaiScrollLog", "YES"])
+        try require(waitFor(30) { visible("Вопрос В12") }, "Chat C did not open at its last answer")
+        let faults = try send(in: chatC, rounds: 1)
+        XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
+    }
+
+    private func send(in chat: String, rounds: Int) throws -> [String] {
         var faults: [String] = []
-        for round in 1...2 {
-            _ = fake("POST", "/fake/release", ["session_id": chatD])
-            pause(7)
-            try enter("рисуй")
+        for round in 1...rounds {
+            try enter("Сделай тихо видео заставки")
             try tapSend()
-            pause(9)
+            try require(waitFor(30) { visible(live) }, "The silent command did not start in round \(round)")
+            pause(8)
+            shot("sent-\(round)-quiet")
+            _ = fake("POST", "/fake/send", ["session_id": "ses_two", "text": "Коротко: который час?"])
+            pause(17)
             faults += watch("sent-\(round)", pulls: 5, flicks: 1)
             if jump.exists {
                 jump.tap()
                 pause(1.5)
             }
+            _ = fake("POST", "/fake/release", ["session_id": chat])
+            pause(5)
         }
-        XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
+        return faults
     }
 
     private func watch(_ name: String, pulls: Int, flicks: Int) -> [String] {

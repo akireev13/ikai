@@ -7,6 +7,10 @@ if [[ "$selection" == *--x[0-9]* ]]; then
   iterations=${selection##*--x}
   iterations=${iterations%%[!0-9]*}
 fi
+lazy=0
+if [[ "$selection" == *--*lazy* ]]; then
+  lazy=1
+fi
 selection=${selection%%--*}
 root="$PWD"
 probe="$root/.github/uiprobe"
@@ -172,7 +176,7 @@ fi
 
 runner_ip=$(curl -s --max-time 10 https://api.ipify.org || true)
 set +e
-TEST_RUNNER_PROBE_CHANNEL="$channel" TEST_RUNNER_PROBE_OUT="$out" TEST_RUNNER_PROBE_HUB="$fake_url" \
+TEST_RUNNER_PROBE_LAZY="$lazy" TEST_RUNNER_PROBE_CHANNEL="$channel" TEST_RUNNER_PROBE_OUT="$out" TEST_RUNNER_PROBE_HUB="$fake_url" \
 TEST_RUNNER_PROBE_REAL_KEY="${AKAI_E2E_KEY:-}" TEST_RUNNER_PROBE_REAL_SERVER="${AKAI_E2E_SERVER:-}" TEST_RUNNER_PROBE_RUNNER_IP="$runner_ip" \
 xcodebuild test-without-building \
   -project "$probe/UIProbe.xcodeproj" -scheme UIProbe \
