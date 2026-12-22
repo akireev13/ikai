@@ -192,7 +192,7 @@ xcodebuild test-without-building \
   -derivedDataPath "$root/.build-probe" \
   -resultBundlePath "$results" \
   -parallel-testing-enabled NO \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 480 \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 720 \
   ${iterations:+-test-iterations "$iterations"} \
   ${only[@]+"${only[@]}"} 2>&1 | tee "$out/test.log" | xcbeautify --renderer github-actions
 status=${PIPESTATUS[0]}

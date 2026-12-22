@@ -87,6 +87,9 @@ class Live:
         try:
             for name in ("cold", "cached"):
                 probe.launch("Dark", f"-{name}", extra=native, chat=CHAT)
+                view, opened = probe.wait_for(lambda item: item.area is not None and len(item.snap) > 20, 8)
+                if not opened and CHAT in view.rows:
+                    cg.click(*view.rows[CHAT].center())
                 self.watch(name)
                 if name == "cached":
                     for row in ("ses_one", CHAT):

@@ -34,6 +34,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
     private var rows: [NativeListRow] = []
     private var heights: [String: CGFloat] = [:]
     private var measured: [String: NativeRowState] = [:]
+    private var widths: [String: CGFloat] = [:]
     private var pending: [String: CGFloat] = [:]
     private var flushing = false
     private var environment = EnvironmentValues()
@@ -447,7 +448,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
     private func measure(_ index: Int) -> Bool {
         let row = rows[index]
         guard measured[row.id] != row.state else { return false }
-        if row.state.message.done, heights[row.id] != nil, index < table.numberOfRows, table.view(atColumn: 0, row: index, makeIfNecessary: false) != nil {
+        if row.state.message.done, heights[row.id] != nil, widths[row.id] == width || scroll.inLiveResize, index < table.numberOfRows, table.view(atColumn: 0, row: index, makeIfNecessary: false) != nil {
             measured[row.id] = row.state
             return false
         }
@@ -456,6 +457,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
         let fitted = sizer.sizeThatFits(in: CGSize(width: width, height: 100_000)).height
         let value = max(1, ceil(fitted))
         measured[row.id] = row.state
+        widths[row.id] = width
         heights[row.id] = value
 #if DEBUG
         if index == rows.count - 1 {

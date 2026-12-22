@@ -81,7 +81,7 @@ final class ScrollSampler: NSObject {
         rows.add(view)
         guard link == nil else { return }
 #if os(macOS)
-        let link = view.displayLink(target: self, selector: #selector(tick(_:)))
+        guard let link = (view.window?.screen ?? NSScreen.main)?.displayLink(target: self, selector: #selector(tick(_:))) else { return }
 #else
         let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
 #endif

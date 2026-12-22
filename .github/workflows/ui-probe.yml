@@ -30,6 +30,7 @@ jobs:
           xcrun simctl list devices available | head -60
 
       - name: Probe
+        timeout-minutes: 36
         env:
           AKAI_E2E_KEY: ${{ secrets.AKAI_E2E_KEY }}
         run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}"
