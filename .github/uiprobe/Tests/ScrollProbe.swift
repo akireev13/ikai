@@ -116,6 +116,30 @@ final class ScrollProbe: ProbeCase {
         XCTAssertFalse(jump.exists, "The button shows after following the answer to its end")
     }
 
+    func testFinishedAnswerStays() throws {
+        try resetFake()
+        launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
+        try require(waitFor(30) { visible(lastA) }, "Chat A did not open at its last paragraph")
+        pause(1.5)
+        try enter("Расскажи подробно, по шагам")
+        try tapSend()
+        try require(waitFor(15) { newestStreamed() != nil }, "The answer did not start streaming")
+        let done = waitFor(120) { visible("Абзац Д1.14") }
+        let before = paragraphs()
+        pause(3)
+        let after = paragraphs()
+        let shifts = before.compactMap { old in after.first { $0.label == old.label }.map { $0.frame.minY - old.frame.minY } }
+        let log = scrollLog("finish")
+        let rows = log.split(separator: "\n").filter { $0.contains(" row ") }
+        let streamed = Set(rows.filter { $0.contains("row appear") && $0.contains("done false") }.compactMap { $0.components(separatedBy: "row appear ").last?.components(separatedBy: " ").first })
+        let moves = rows.filter { line in line.contains("row disappear") && line.contains("done true") && streamed.contains { line.contains("row disappear \($0) ") } }
+        note("streamed ids \(streamed.sorted())")
+        note("finished=\(done) shifts \(shifts.map { String(format: "%.1f", $0) }) rows \(rows.count) done-disappear \(moves.count): \(moves.suffix(6).joined(separator: " | "))")
+        shot("finished")
+        XCTAssertTrue(done, "The answer did not reach its last paragraph")
+        XCTAssertTrue(moves.isEmpty, "A finished answer was rebuilt: \(moves.suffix(6))")
+    }
+
     func testSendResponds() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
