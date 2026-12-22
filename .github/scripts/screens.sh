@@ -127,7 +127,7 @@ print(fallback)
     fake_start "${scenario:-shots}"
     xcrun simctl ui "$device" appearance "$appearance"
     xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@"
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AppleLanguages "(ru)" -AppleLocale ru_RU -pushNotifications '<false/>' "$@"
     sleep 10
     xcrun simctl io "$device" screenshot "$out/$name.png"
     for _ in 1 2 3 4; do

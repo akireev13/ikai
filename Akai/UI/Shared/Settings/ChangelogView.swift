@@ -22,9 +22,7 @@ struct ChangelogView: View {
 
                 ForEach(days) { day in
                     Section {
-                        ForEach(Array(day.entries.enumerated()), id: \.offset) { _, entry in
-                            ChangelogRow(entry: entry)
-                        }
+                        ChangelogDayRow(entries: day.entries)
                     } header: {
                         Text(verbatim: day.title).appFont(.headline)
                     } footer: {
@@ -137,6 +135,24 @@ struct ChangelogView: View {
 #endif
 }
 
+private struct ChangelogDayRow: View {
+    let entries: [HubChangelogEntry]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                if index > 0 {
+                    Divider()
+                        .overlay(Palette.border)
+                }
+
+                ChangelogRow(entry: entry)
+            }
+        }
+        .padding(.vertical, 6)
+    }
+}
+
 private struct ChangelogRow: View {
     let entry: HubChangelogEntry
 
@@ -165,7 +181,6 @@ private struct ChangelogRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         }
-        .padding(.vertical, 6)
     }
 }
 
