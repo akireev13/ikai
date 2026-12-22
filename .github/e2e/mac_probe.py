@@ -316,7 +316,7 @@ class Probe:
         runs = [run for run in self.runs() if run.get("behaviour") == "long" and run.get("created", 0) >= since]
         return runs[-1] if runs else None
 
-    def launch(self, style, tag="", extra=()):
+    def launch(self, style, tag="", extra=(), chat=CHAT_A):
         for folder in (self.docs, os.path.expanduser("~/Documents")):
             for name in ("macprobe.window", "macprobe.info", "probe-scroll.txt"):
                 try:
@@ -325,7 +325,7 @@ class Probe:
                     pass
         self.style = style.lower() + tag
         log = open(os.path.join(self.out, f"app-{self.style}.log"), "w")
-        arguments = [self.binary, "-AkaiHubURL", self.hub, "-AkaiHubKey", "macprobe", "-AkaiOpenChat", CHAT_A, "-AkaiSnapshot", "macprobe",
+        arguments = [self.binary, "-AkaiHubURL", self.hub, "-AkaiHubKey", "macprobe", "-AkaiOpenChat", chat, "-AkaiSnapshot", "macprobe",
                      "-AkaiWindow", "fit", "-AkaiScrollLog", "YES", "-AppleInterfaceStyle", style, "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"] + list(extra)
         self.wheels = []
         self.launched_wall = time.time()

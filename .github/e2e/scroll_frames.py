@@ -1,0 +1,73 @@
+import sys
+
+BLANK = 80
+SHIFT = 30
+
+
+def parse(text):
+    frames = []
+    for line in text.splitlines():
+        head, split, tail = line.partition(" | ")
+        words = head.split()
+        if not split or len(words) < 3 or words[1] != "frame":
+            continue
+        values = {}
+        for word in words[2:]:
+            key, _, value = word.partition("=")
+            values[key] = float(value)
+        if values.get("a") == 0:
+            continue
+        rows = []
+        for item in tail.split():
+            name, top, bottom = item.rsplit(":", 2)
+            rows.append((name.rstrip("^$"), "^" in name, float(top), float(bottom)))
+        frames.append((float(words[0]), values, rows))
+    return frames
+
+
+def blank(frame):
+    _, values, rows = frame
+    top, bottom = values["t"], values["b"]
+    edge, gap = top, 0
+    for _, first, low, high in rows:
+        if high <= top or low >= bottom:
+            continue
+        if not (first and low > edge):
+            gap = max(gap, low - edge)
+        edge = max(edge, high)
+    return max(gap, bottom - edge)
+
+
+def jumps(frames):
+    found = []
+    for old, new in zip(frames, frames[1:]):
+        before = {name: (low, high) for name, _, low, high in old[2]}
+        worst = None
+        for name, _, low, high in new[2]:
+            if name not in before:
+                continue
+            shown = (before[name][1] > old[1]["t"] and before[name][0] < old[1]["b"]) or (high > new[1]["t"] and low < new[1]["b"])
+            screen = low - before[name][0]
+            content = screen + new[1]["o"] - old[1]["o"]
+            if shown and abs(screen) > SHIFT and abs(content) > SHIFT and (worst is None or abs(screen) > abs(worst[2])):
+                worst = (new[0], name[-6:], round(screen), round(old[1]["c"]), round(new[1]["c"]))
+        if worst:
+            found.append(worst)
+    return found
+
+
+def report(text):
+    frames = parse(text)
+    empty = [(index, blank(frame)) for index, frame in enumerate(frames)]
+    empty = [(index, gap) for index, gap in empty if gap > BLANK]
+    lasting = sum(frames[index + 1][0] - frames[index][0] for index, _ in empty if index + 1 < len(frames))
+    moved = jumps(frames)
+    line = (f"{len(frames)} frames, blank {len(empty)} for {lasting:.2f} s up to {max((gap for _, gap in empty), default=0):.0f} pt, "
+            f"jumps {len(moved)}: " + "; ".join(f"{time:.2f} {name} {screen} pt (content {before} -> {after})" for time, name, screen, before, after in moved[:12]))
+    return frames, empty, moved, line
+
+
+if __name__ == "__main__":
+    for path in sys.argv[1:]:
+        with open(path) as handle:
+            print(path, report(handle.read())[3])
