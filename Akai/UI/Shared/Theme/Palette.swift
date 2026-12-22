@@ -28,6 +28,9 @@ enum Palette {
     static let accentText = onPrimary
     static let success = dynamic(0x10A37F, 0x10A37F)
     static let warning = dynamic(0xF59E0B, 0xF59E0B)
+    static let busy = dynamic(0xB8862E, 0xE9BC62)
+    static let busyFill = dynamic(0xE9BC62, 0xE9BC62, lightAlpha: 0.3, darkAlpha: 0.2)
+    static let busyRim = dynamic(0xB8862E, 0xE9BC62, lightAlpha: 0.5, darkAlpha: 0.5)
     static let danger = dynamic(0xE21313, 0xEF4444)
     static let dangerContainer = dynamic(0xE21313, 0xEF4444, lightAlpha: 0.12, darkAlpha: 0.24)
     static let orange = dynamic(0xFF9800, 0xFF9800)

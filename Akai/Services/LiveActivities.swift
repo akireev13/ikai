@@ -65,9 +65,11 @@ final class LiveActivities {
         for activity in Activity<NeronActivityAttributes>.activities {
             observe(activity)
         }
+        tidy()
         Task { [weak self] in
             for await activity in Activity<NeronActivityAttributes>.activityUpdates {
                 self?.observe(activity)
+                self?.tidy()
             }
         }
         if #available(iOS 17.2, *) {
@@ -135,11 +137,35 @@ final class LiveActivities {
     }
 
     func reconcile(busy: Set<String>) {
+        tidy()
         let now = Date().timeIntervalSince1970
         for activity in Activity<NeronActivityAttributes>.activities where activity.activityState == .active {
             let session = activity.attributes.session
             guard !busy.contains(session), now - activity.content.state.startedAt > 60 else { continue }
-            finish(session: session, stopped: false)
+            finish(session: session, stopped: true)
+        }
+    }
+
+    func tidy() {
+        var newest: [String: Activity<NeronActivityAttributes>] = [:]
+        var extra: [Activity<NeronActivityAttributes>] = []
+        for activity in Activity<NeronActivityAttributes>.activities where activity.activityState == .active {
+            let session = activity.attributes.session
+            guard let kept = newest[session] else {
+                newest[session] = activity
+                continue
+            }
+            if activity.content.state.startedAt > kept.content.state.startedAt {
+                newest[session] = activity
+                extra.append(kept)
+            } else {
+                extra.append(activity)
+            }
+        }
+        for activity in extra {
+            Task {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
         }
     }
 
@@ -183,7 +209,11 @@ final class LiveActivities {
     private func upload(_ token: String, session: String, activity: String, force: Bool) {
         guard force || sent[activity] != token, let client = AccountStore.shared.client else { return }
         sent[activity] = token
+        let awake = Self.stayAwake()
         Task {
+            defer {
+                UIApplication.shared.endBackgroundTask(awake)
+            }
             do {
                 try await client.setLiveActivity(session, token: token)
                 self.problem = nil
@@ -202,6 +232,14 @@ final class LiveActivities {
         Task {
             try? await client.clearLiveActivity(session)
         }
+    }
+
+    private static func stayAwake() -> UIBackgroundTaskIdentifier {
+        var task: UIBackgroundTaskIdentifier = .invalid
+        task = UIApplication.shared.beginBackgroundTask(withName: "Live Activity") {
+            UIApplication.shared.endBackgroundTask(task)
+        }
+        return task
     }
 
     private static func short(_ title: String) -> String {
