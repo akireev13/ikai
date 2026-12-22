@@ -106,17 +106,13 @@ final class AccountStore {
             await refresh()
             await ConversationStore.shared.loadConversations()
             WatchLink.shared.signedIn()
-#if os(iOS)
             await PushCenter.shared.start()
-#endif
         }
     }
 
     func signOut(revoke: Bool = true) async {
         if revoke, let client {
-#if os(iOS)
             try? await client.unregisterPush()
-#endif
             if let devices = try? await client.devices(), let mine = devices.first(where: \.current) {
                 try? await client.revokeDevice(mine.id)
             }
@@ -130,9 +126,7 @@ final class AccountStore {
         }
         ConversationStore.shared.reset()
         WatchLink.shared.signedOut()
-#if os(iOS)
         PushCenter.shared.signedOut()
-#endif
 #if os(macOS)
         MacAccess.shared.signedOut()
 #endif
