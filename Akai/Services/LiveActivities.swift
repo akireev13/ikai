@@ -9,6 +9,7 @@ final class LiveActivities {
     static let shared = LiveActivities()
     static let storageKey = "liveActivities"
     static let remoteKey = "liveActivitiesRemote"
+    static let staleAfter = 15 * 60
 
     private(set) var enabled: Bool
     private(set) var remote: Bool
@@ -26,8 +27,13 @@ final class LiveActivities {
     }
 
     var registration: [String: Any] {
-        guard enabled, remote, let pushToStart else { return [:] }
-        return ["push_to_start": pushToStart, "activity_type": NeronActivityAttributes.typeName]
+        guard enabled else { return [:] }
+        var fields: [String: Any] = ["activity_stale": Self.staleAfter]
+        if remote, let pushToStart {
+            fields["push_to_start"] = pushToStart
+            fields["activity_type"] = NeronActivityAttributes.typeName
+        }
+        return fields
     }
 
     func setEnabled(_ on: Bool) {
@@ -65,11 +71,11 @@ final class LiveActivities {
         for activity in Activity<NeronActivityAttributes>.activities {
             observe(activity)
         }
-        tidy()
+        settle()
         Task { [weak self] in
             for await activity in Activity<NeronActivityAttributes>.activityUpdates {
                 self?.observe(activity)
-                self?.tidy()
+                self?.settle()
             }
         }
         if #available(iOS 17.2, *) {
@@ -97,7 +103,7 @@ final class LiveActivities {
 #endif
         refreshAllowed()
         guard enabled, allowed, !session.isEmpty, !session.hasPrefix("draft-") else { return }
-        if let current = active(session).first {
+        if let current = active(session).first(where: { $0.activityState == .active }) {
             observe(current)
             if let token = current.pushToken {
                 upload(Self.hex(token), session: session, activity: current.id, force: true)
@@ -137,19 +143,27 @@ final class LiveActivities {
     }
 
     func reconcile(busy: Set<String>) {
-        tidy()
         let now = Date().timeIntervalSince1970
-        for activity in Activity<NeronActivityAttributes>.activities where activity.activityState == .active {
-            let session = activity.attributes.session
-            guard !busy.contains(session), now - activity.content.state.startedAt > 60 else { continue }
-            finish(session: session, stopped: true)
+        for (session, activity) in tidy() {
+            if !busy.contains(session), now - activity.content.state.startedAt > 60 {
+                finish(session: session, stopped: true)
+            } else {
+                send(activity)
+            }
         }
     }
 
-    func tidy() {
+    private func settle() {
+        for activity in tidy().values {
+            send(activity)
+        }
+    }
+
+    @discardableResult
+    func tidy() -> [String: Activity<NeronActivityAttributes>] {
         var newest: [String: Activity<NeronActivityAttributes>] = [:]
         var extra: [Activity<NeronActivityAttributes>] = []
-        for activity in Activity<NeronActivityAttributes>.activities where activity.activityState == .active {
+        for activity in Activity<NeronActivityAttributes>.activities where Self.live(activity) {
             let session = activity.attributes.session
             guard let kept = newest[session] else {
                 newest[session] = activity
@@ -167,6 +181,7 @@ final class LiveActivities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
         }
+        return newest
     }
 
     func endAll() {
@@ -184,7 +199,25 @@ final class LiveActivities {
     }
 
     private func active(_ session: String) -> [Activity<NeronActivityAttributes>] {
-        Activity<NeronActivityAttributes>.activities.filter { $0.attributes.session == session && $0.activityState == .active }
+        Activity<NeronActivityAttributes>.activities.filter { $0.attributes.session == session && Self.live($0) }
+    }
+
+    private func newest(_ session: String) -> Activity<NeronActivityAttributes>? {
+        active(session).max { $0.content.state.startedAt < $1.content.state.startedAt }
+    }
+
+    private static func live(_ activity: Activity<NeronActivityAttributes>) -> Bool {
+        activity.activityState == .active || activity.activityState == .stale
+    }
+
+    private func send(_ activity: Activity<NeronActivityAttributes>) {
+        guard let token = activity.pushToken else { return }
+        upload(Self.hex(token), session: activity.attributes.session, activity: activity.id, force: false)
+    }
+
+    private func released(_ session: String) {
+        guard active(session).isEmpty else { return }
+        forget(session)
     }
 
     private func observe(_ activity: Activity<NeronActivityAttributes>) {
@@ -194,13 +227,15 @@ final class LiveActivities {
         let session = activity.attributes.session
         Task { [weak self] in
             for await data in activity.pushTokenUpdates {
-                self?.upload(Self.hex(data), session: session, activity: id, force: false)
+                guard let self, self.newest(session)?.id == id else { continue }
+                self.upload(Self.hex(data), session: session, activity: id, force: false)
             }
         }
         Task { [weak self] in
             for await state in activity.activityStateUpdates where state == .ended || state == .dismissed {
                 self?.sent[id] = nil
                 self?.observed.remove(id)
+                self?.released(session)
                 break
             }
         }
@@ -214,15 +249,28 @@ final class LiveActivities {
             defer {
                 UIApplication.shared.endBackgroundTask(awake)
             }
-            do {
-                try await client.setLiveActivity(session, token: token)
-                self.problem = nil
-            } catch {
-                if self.sent[activity] == token {
-                    self.sent[activity] = nil
+            var attempt = 0
+            while true {
+                do {
+                    try await client.setLiveActivity(session, token: token)
+                    self.problem = nil
+                    return
+                } catch {
+                    attempt += 1
+                    if attempt < 3, Self.worthRetry(error), self.sent[activity] == token {
+                        try? await Task.sleep(for: .seconds(attempt * 3))
+                        if self.sent[activity] == token {
+                            continue
+                        }
+                        return
+                    }
+                    if self.sent[activity] == token {
+                        self.sent[activity] = nil
+                    }
+                    self.problem = String(localized: "The server did not accept the Live Activity, so it will not update while Neron is closed: \(error.localizedDescription)")
+                    AccountStore.shared.handle(error)
+                    return
                 }
-                self.problem = String(localized: "The server did not accept the Live Activity, so it will not update while Neron is closed: \(error.localizedDescription)")
-                AccountStore.shared.handle(error)
             }
         }
     }
@@ -231,6 +279,18 @@ final class LiveActivities {
         guard let client = AccountStore.shared.client else { return }
         Task {
             try? await client.clearLiveActivity(session)
+        }
+    }
+
+    private static func worthRetry(_ error: Error) -> Bool {
+        guard let error = error as? HubError else { return true }
+        switch error {
+        case .unauthorized, .notSignedIn:
+            return false
+        case .server(let status, _, _):
+            return status >= 500 || status == 408 || status == 429
+        case .invalidResponse:
+            return true
         }
     }
 

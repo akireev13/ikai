@@ -43,9 +43,12 @@ struct NeronActivityFace: View {
 
 struct NeronActivityHeadline: View {
     let state: NeronActivityAttributes.ContentState
+    var stale = false
 
     var body: some View {
-        if state.thinking {
+        if state.thinking && stale {
+            Text("Open Neron", tableName: "Activity")
+        } else if state.thinking {
             Text("Neron is thinking…", tableName: "Activity")
         } else {
             Text("Done", tableName: "Activity")
@@ -80,10 +83,15 @@ struct NeronActivityMark: View {
     let state: NeronActivityAttributes.ContentState
     let font: Font
     let width: CGFloat
+    var stale = false
 
     var body: some View {
         Group {
-            if state.thinking {
+            if state.thinking && stale {
+                Image(systemName: "arrow.up.forward.app")
+                    .font(font)
+                    .accessibilityLabel(Text("Open Neron", tableName: "Activity"))
+            } else if state.thinking {
                 NeronActivityTimer(state: state)
                     .font(font)
             } else {
@@ -99,12 +107,13 @@ struct NeronActivityMark: View {
 
 struct NeronActivityLockView: View {
     let state: NeronActivityAttributes.ContentState
+    var stale = false
 
     var body: some View {
         HStack(spacing: 12) {
             NeronActivityFace(size: 44)
             VStack(alignment: .leading, spacing: 2) {
-                NeronActivityHeadline(state: state)
+                NeronActivityHeadline(state: state, stale: stale)
                     .font(.headline)
                     .foregroundStyle(NeronActivityStyle.text)
                 NeronActivityChatTitle(state: state)
@@ -113,7 +122,7 @@ struct NeronActivityLockView: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            NeronActivityMark(state: state, font: .title2.weight(.semibold), width: 86)
+            NeronActivityMark(state: state, font: .title2.weight(.semibold), width: 86, stale: stale)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -124,10 +133,11 @@ struct NeronActivityLockView: View {
 
 struct NeronActivityExpandedCenter: View {
     let state: NeronActivityAttributes.ContentState
+    var stale = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            NeronActivityHeadline(state: state)
+            NeronActivityHeadline(state: state, stale: stale)
                 .font(.headline)
                 .foregroundStyle(NeronActivityStyle.text)
             NeronActivityChatTitle(state: state)

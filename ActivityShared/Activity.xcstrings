@@ -240,6 +240,22 @@
           }
         }
       }
+    },
+    "Open Neron": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Neron"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте Нерон"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

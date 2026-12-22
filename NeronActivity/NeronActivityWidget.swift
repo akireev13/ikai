@@ -13,7 +13,7 @@ struct NeronActivityBundle: WidgetBundle {
 struct NeronLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: NeronActivityAttributes.self) { context in
-            NeronActivityLockView(state: context.state)
+            NeronActivityLockView(state: context.state, stale: context.isStale)
                 .activityBackgroundTint(NeronActivityStyle.tint)
                 .activitySystemActionForegroundColor(NeronActivityStyle.text)
                 .widgetURL(NeronActivityAttributes.link(context.attributes.session))
@@ -24,11 +24,11 @@ struct NeronLiveActivity: Widget {
                         .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    NeronActivityMark(state: context.state, font: .title3.weight(.semibold), width: 72)
+                    NeronActivityMark(state: context.state, font: .title3.weight(.semibold), width: 72, stale: context.isStale)
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    NeronActivityExpandedCenter(state: context.state)
+                    NeronActivityExpandedCenter(state: context.state, stale: context.isStale)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     if context.state.thinking {
@@ -39,7 +39,7 @@ struct NeronLiveActivity: Widget {
             } compactLeading: {
                 NeronActivityFace(size: 22)
             } compactTrailing: {
-                NeronActivityMark(state: context.state, font: .subheadline.weight(.semibold), width: 42)
+                NeronActivityMark(state: context.state, font: .subheadline.weight(.semibold), width: 42, stale: context.isStale)
             } minimal: {
                 if context.state.thinking {
                     NeronActivityFace(size: 20)
