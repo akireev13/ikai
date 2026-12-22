@@ -125,6 +125,8 @@ def behaviour_of(text):
     low = (text or "").lower()
     if "в фоне" in low or "background" in low:
         return "background"
+    if "тихо" in low or "silent" in low:
+        return "silent"
     if "долго" in low or "hold" in low:
         return "hold"
     if "подробно" in low:
@@ -680,6 +682,30 @@ def play_hold(script):
     script.say(hold_answer(run.topic, run.text), seconds=2.4)
 
 
+def play_silent(script):
+    run = script.run
+    script.think("Сначала напишу скрипт, потом запущу долгую команду.")
+    script.tool("Write", "anim_video.py", seconds=1.0)
+    script.say("Взял 2, свет из середины. Ставлю в пробную версию все три состояния виджета и Дока и рисую видео заставки.", seconds=1.2)
+    tool_id = "toolu_" + uuid.uuid4().hex[:24]
+    label = LABELS.get(run.language, LABELS["ru"]).get("Bash", "Bash")
+    preview = "Рисую видео новой заставки"
+    with COND:
+        script.check()
+        run.parts.append({"type": "tool", "id": tool_id, "name": "Bash", "input": {}, "status": "running", "label": label, "preview": preview})
+        run.publish("tool.started", {"id": tool_id, "name": "Bash", "input": {}, "label": label, "preview": preview})
+    while not script.released():
+        script.sleep(1.0)
+    with COND:
+        script.check()
+        for part in run.parts:
+            if part["type"] == "tool" and part["id"] == tool_id:
+                part["status"] = "completed"
+        run.publish("tool.completed", {"id": tool_id, "name": "Bash", "ok": True, "output": "", "label": label, "preview": preview})
+        run.steps += 1
+    script.say("Видео готово, лежит в чате.", seconds=1.0)
+
+
 def play_question(script):
     run = script.run
     topic = run.topic if run.topic in QUESTIONS else "generic"
@@ -798,7 +824,7 @@ def play_limit(script):
         run.limit = {"window": refusal.get("window"), "resets_at": resets_at, "text": text}
 
 
-PLAYS = {"long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
+PLAYS = {"long": play_long, "hold": play_hold, "silent": play_silent, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
          "limit": play_limit}
 
 
@@ -3242,7 +3268,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(400, "invalid_params", "run_id or session_id is required")
             released = []
             for run in targets:
-                if (run.behaviour == "hold" or run.hold) and not run.done and not run.released:
+                if (run.behaviour in ("hold", "silent") or run.hold) and not run.done and not run.released:
                     run.released = True
                     released.append(run.id)
             COND.notify_all()
