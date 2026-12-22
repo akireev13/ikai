@@ -1846,6 +1846,10 @@ def scenario_projects_shots(state):
         ("Переведи на английский, деловой стиль: «Спасибо за встречу. Пришлём коммерческое предложение до пятницы».",
          "Thank you for the meeting today. We will send you our commercial proposal by Friday."),
     ])
+    state.start(state.sessions["ses_weekly"], "Добавь в отчёт сравнение с прошлой неделей.", behaviour="hold", topic="generic", ago=20)
+    state.sessions["ses_supplier"]["unread"] = True
+    state.sessions["ses_tiles"]["unread"] = True
+    state.sessions["ses_gift"]["unread"] = True
 
 
 PERF_ANSWERS = [
