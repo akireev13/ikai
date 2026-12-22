@@ -365,6 +365,10 @@ final class ConversationStore {
 
     func loadConversations() async {
         guard let client else { return }
+#if DEBUG
+        ScrollLog.note("store load start")
+        defer { ScrollLog.note("store load end") }
+#endif
         Task {
             await SpeechCapabilities.shared.refresh(client)
             await ProjectStore.shared.load()
@@ -478,6 +482,9 @@ final class ConversationStore {
         do {
             let rows = try await client.messages(sessionID)
             guard selectedConversation?.id == sessionID, !hasLiveRuns(sessionID) else { return }
+#if DEBUG
+            ScrollLog.note("store reload \(sessionID) rows \(rows.count)")
+#endif
             let mapped = ConversationStore.carryLinks(from: messages, into: ConversationStore.carryPrompts(from: messages, into: ConversationStore.map(rows)))
             messages = mapped
             ChatCache.saveMessages(mapped, for: sessionID)
@@ -512,6 +519,9 @@ final class ConversationStore {
         }
         guard !liveRuns.values.contains(where: { $0.key == sessionID && $0.runID == nil }) else { return }
         let missing = refs.filter { !isFollowing($0.runID) }
+#if DEBUG
+        ScrollLog.note("store attach \(sessionID) refs \(refs.count) missing \(missing.count)")
+#endif
         guard !missing.isEmpty else { return }
         let owners = Self.askers(of: refs, in: messages)
         for ref in missing {
@@ -631,6 +641,9 @@ final class ConversationStore {
             return
         }
         guard let sessionID = event.sessionID else { return }
+#if DEBUG
+        ScrollLog.note("store person \(event.event) \(sessionID)")
+#endif
         switch event.event {
         case "run.created":
             guard let runID = event.runID, !isFollowing(runID) else { return }
@@ -1283,6 +1296,9 @@ final class ConversationStore {
                 }
             } catch {
                 if Task.isCancelled { return }
+#if DEBUG
+                ScrollLog.note("store follow error \(error)")
+#endif
                 if let hubError = error as? HubError, hubError == .unauthorized {
                     account.handle(error)
                     fail(token, hubError.localizedDescription)
@@ -1530,6 +1546,11 @@ final class ConversationStore {
     private func apply(_ event: HubRunEvent, to token: String) -> Bool {
         guard liveRuns[token] != nil else { return true }
         let name = event.event
+#if DEBUG
+        if !name.contains("delta") {
+            ScrollLog.note("store event \(name) seq \(event.seq.map(String.init) ?? "-")")
+        }
+#endif
         if !Self.reasoningEvents.contains(name) {
             closeReasoning(token)
         }

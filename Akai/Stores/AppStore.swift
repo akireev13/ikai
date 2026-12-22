@@ -40,6 +40,9 @@ final class AppStore {
         Task {
             let status = await client.health()
             if status != isReachable {
+#if DEBUG
+                ScrollLog.note("reachable \(status)")
+#endif
                 withAnimation {
                     isReachable = status
                 }

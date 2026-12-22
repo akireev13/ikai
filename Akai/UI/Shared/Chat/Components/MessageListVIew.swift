@@ -147,6 +147,9 @@ struct MessageListView: View, Equatable {
 
     @ViewBuilder
     private var stack: some View {
+#if DEBUG
+        let _ = ScrollLog.note("stack count \(messages.count) settled \(settled) live \(live ?? "-") held \(held ?? "-")")
+#endif
         VStack(spacing: 0) {
             LazyVStack(spacing: 0) {
                 ForEach(messages[..<settled]) { message in
@@ -303,9 +306,15 @@ extension MessageListView {
             }
             .onAppear {
                 tracker.appeared(message.id)
+#if DEBUG
+                ScrollLog.note("row appear \(message.id) done \(message.done) frame \(tracker.rows[message.id].map { "\($0.minY)-\($0.maxY)" } ?? "none")")
+#endif
             }
             .onDisappear {
                 tracker.disappeared(message.id)
+#if DEBUG
+                ScrollLog.note("row disappear \(message.id) done \(message.done)")
+#endif
             }
             .id(message.id)
             .padding(.bottom, message.isUser ? 24 : 16)
