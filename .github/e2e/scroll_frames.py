@@ -30,7 +30,9 @@ def blank(frame, overscroll=OVERSCROLL):
     _, values, rows = frame
     top, bottom = values["t"], values["b"]
     end = values["c"] - values["o"]
-    if values["c"] <= bottom - top or bottom - end <= overscroll:
+    if values["c"] <= bottom - top and rows:
+        bottom = min(bottom, end, max(high for _, _, _, high in rows))
+    elif bottom - end <= overscroll:
         bottom = min(bottom, end)
     edge, gap = top, 0
     for _, first, low, high in rows:
