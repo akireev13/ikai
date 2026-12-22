@@ -37,6 +37,7 @@ struct SettingsView: View {
     @AppStorage(AppLanguage.storageKey) private var language: AppLanguage = .system
 #if os(iOS)
     @State private var push = PushCenter.shared
+    @State private var live = LiveActivities.shared
 #endif
 
     private var account: AccountStore {
@@ -54,6 +55,7 @@ struct SettingsView: View {
                     answersSection
 #if os(iOS)
                     notificationsSection
+                    liveActivitySection
 #endif
                     dictationSection
                     VoiceChoiceSection(voiceIdentifier: $voiceIdentifier, voices: voices)
@@ -450,6 +452,52 @@ struct SettingsView: View {
         .task {
             await SpeechCapabilities.shared.refresh(AccountStore.shared.client)
             await push.start()
+        }
+    }
+
+    private var liveActivitySection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { live.enabled }, set: { live.setEnabled($0) })) {
+                Label("Show while Neron is thinking", systemImage: "timer")
+                    .foregroundStyle(Color(.label))
+            }
+            .background(SettingsDemo.liveAnchor)
+            .accessibilityIdentifier("settings-live-activity")
+
+            if live.enabled, !live.allowed {
+                Button {
+                    live.openSettings()
+                } label: {
+                    Label("Allow in iPhone Settings", systemImage: "gear")
+                        .foregroundStyle(Color(.label))
+                }
+            } else if live.enabled {
+                Toggle(isOn: Binding(get: { live.remote }, set: { live.setRemote($0) })) {
+                    Label("Also when I write from the Mac", systemImage: "laptopcomputer")
+                        .foregroundStyle(Color(.label))
+                }
+                .accessibilityIdentifier("settings-live-activity-remote")
+            }
+        } header: {
+            Text("Live Activity").appFont(.headline)
+        } footer: {
+            Group {
+                if !live.enabled {
+                    Text("Neron will not show its progress on the Lock Screen and in the Dynamic Island.")
+                } else if let problem = live.problem {
+                    Text(problem)
+                } else if !live.allowed {
+                    Text("Live Activities for Neron are turned off in iPhone Settings.")
+                } else if live.remote {
+                    Text("While Neron answers, the Lock Screen and the Dynamic Island show “Neron is thinking…” with a timer. When you write from the Mac, the iPhone screen lights up for a moment.")
+                } else {
+                    Text("While Neron answers, the Lock Screen and the Dynamic Island show “Neron is thinking…” with a timer.")
+                }
+            }
+            .appFont(.footnote)
+        }
+        .onAppear {
+            live.refreshAllowed()
         }
     }
 #endif
