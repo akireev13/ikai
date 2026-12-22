@@ -352,6 +352,11 @@ final class ConversationStore {
         draftKey = Self.newDraftKey()
         ChatCache.clear()
         ProjectStore.shared.reset()
+#if os(iOS)
+        HomeWidget.reload()
+#else
+        DockFace.reset()
+#endif
     }
 
     func loadConversations() async {
@@ -370,6 +375,12 @@ final class ConversationStore {
             withAnimation {
                 conversations = sorted
             }
+#if os(iOS)
+            LiveActivities.shared.reconcile(busy: Set(sorted.filter { !$0.runs.isEmpty }.map(\.id)).union(liveRuns.values.map(\.key)))
+            HomeWidget.update(sorted)
+#else
+            DockFace.update(sorted)
+#endif
             pruneDrafts(sessions: Set(sorted.map(\.id)))
             if let selected = selectedConversation, let fresh = sorted.first(where: { $0.id == selected.id }) {
                 selectedConversation = fresh
@@ -415,6 +426,9 @@ final class ConversationStore {
         selectedConversation = conversation
         draftProjectID = nil
         failure = nil
+#if os(iOS)
+        LiveActivities.shared.seen(conversation.id)
+#endif
         if let index = conversations.firstIndex(where: { $0.id == conversation.id }) {
             if conversations[index].unread {
                 patch(conversation.id, ["unread": false])
@@ -1173,6 +1187,13 @@ final class ConversationStore {
                     self.joined(token, target: target)
                     return
                 }
+#if os(iOS)
+                if let key = self.liveRuns[token]?.key {
+                    let title = self.conversation(key)?.title ?? ""
+                    LiveActivities.shared.begin(session: key, title: title.isEmpty ? text : title)
+                    HomeWidget.reload()
+                }
+#endif
                 if let status = self.liveRuns[token]?.status, status == .joining || status == .joined, let key = self.liveRuns[token]?.key {
                     let ahead = self.runs(for: key).contains { $0.token != token && $0.runID != nil && $0.status != .joining && $0.status != .joined }
                     self.setStatus(token, ahead ? .queued : .starting)
@@ -1700,6 +1721,7 @@ final class ConversationStore {
         }
         let current = run.key == currentKey
         finish(token)
+        endActivity(run.key, stopped: stopped)
         if current {
             Haptics.shared.mediumTap()
         }
@@ -1729,11 +1751,19 @@ final class ConversationStore {
         }
         let current = run.key == currentKey
         finish(token)
+        endActivity(run.key, stopped: false)
         if current {
             withAnimation {
                 failure = message
             }
         }
+    }
+
+    private func endActivity(_ key: String, stopped: Bool) {
+#if os(iOS)
+        guard !key.hasPrefix("draft-"), !hasLiveRuns(key) else { return }
+        LiveActivities.shared.finish(session: key, stopped: stopped || isShowing(key))
+#endif
     }
 
     private func finish(_ token: String) {
@@ -1812,6 +1842,17 @@ final class ConversationStore {
     func stopAll() {
         while let run = runs(for: currentKey).last {
             stopRun(run)
+        }
+    }
+
+    func stopRuns(in session: String) async {
+        let local = Set(runs(for: session).compactMap(\.runID))
+        while let run = runs(for: session).last {
+            stopRun(run)
+        }
+        guard let client, let remote = try? await client.session(session) else { return }
+        for ref in remote.runs where !local.contains(ref.runID) {
+            try? await client.stopRun(ref.runID)
         }
     }
 

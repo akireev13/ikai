@@ -35,8 +35,9 @@ struct SettingsView: View {
     @AppStorage(DictationLanguage.storageKey) private var dictationLanguage: DictationLanguage = .automatic
     @AppStorage(DictationRecognition.storageKey) private var dictationRecognition: DictationRecognition = .automatic
     @AppStorage(AppLanguage.storageKey) private var language: AppLanguage = .system
-#if os(iOS)
     @State private var push = PushCenter.shared
+#if os(iOS)
+    @State private var live = LiveActivities.shared
 #endif
 
     private var account: AccountStore {
@@ -52,8 +53,9 @@ struct SettingsView: View {
                     accountSection
                     claudeSection
                     answersSection
-#if os(iOS)
                     notificationsSection
+#if os(iOS)
+                    liveActivitySection
 #endif
                     dictationSection
                     VoiceChoiceSection(voiceIdentifier: $voiceIdentifier, voices: voices)
@@ -392,7 +394,6 @@ struct SettingsView: View {
         }
     }
 
-#if os(iOS)
     private var notificationsSection: some View {
         Section {
             Toggle(isOn: Binding(get: { push.enabled }, set: { push.setEnabled($0) })) {
@@ -405,8 +406,13 @@ struct SettingsView: View {
                 Button {
                     push.openSystemSettings()
                 } label: {
+#if os(iOS)
                     Label("Allow in iPhone Settings", systemImage: "gear")
                         .foregroundStyle(Color(.label))
+#else
+                    Label("Allow in System Settings", systemImage: "gear")
+                        .foregroundStyle(Color(.label))
+#endif
                 }
             } else if push.enabled, push.serverReady != false {
                 Button {
@@ -436,13 +442,25 @@ struct SettingsView: View {
                 } else if push.enabled, let problem = push.problem {
                     Text(problem)
                 } else if !push.enabled {
+#if os(iOS)
                     Text("Neron will not send notifications to this iPhone. The number on the icon is off too.")
+#else
+                    Text("Neron will not send notifications to this Mac. The number on the Dock icon is off too.")
+#endif
                 } else if push.permission == .denied {
+#if os(iOS)
                     Text("Notifications for Neron are turned off in iPhone Settings.")
+#else
+                    Text("Notifications for Neron are turned off in System Settings.")
+#endif
                 } else if push.serverReady == false {
                     Text("Your Neron server cannot send notifications yet.")
                 } else {
+#if os(iOS)
                     Text("Neron tells you when an answer is ready, when it has a question or needs permission. The number on the icon shows unread chats.")
+#else
+                    Text("Neron tells you when an answer is ready, when it has a question or needs permission. The Dock icon shows unread chats, and its face lights up: yellow eyes while Neron is thinking, a yellow mouth when it waits for you, green eyes when the answer is ready.")
+#endif
                 }
             }
             .appFont(.footnote)
@@ -450,6 +468,53 @@ struct SettingsView: View {
         .task {
             await SpeechCapabilities.shared.refresh(AccountStore.shared.client)
             await push.start()
+        }
+    }
+
+#if os(iOS)
+    private var liveActivitySection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { live.enabled }, set: { live.setEnabled($0) })) {
+                Label("Show while Neron is thinking", systemImage: "timer")
+                    .foregroundStyle(Color(.label))
+            }
+            .background(SettingsDemo.liveAnchor)
+            .accessibilityIdentifier("settings-live-activity")
+
+            if live.enabled, !live.allowed {
+                Button {
+                    live.openSettings()
+                } label: {
+                    Label("Allow in iPhone Settings", systemImage: "gear")
+                        .foregroundStyle(Color(.label))
+                }
+            } else if live.enabled {
+                Toggle(isOn: Binding(get: { live.remote }, set: { live.setRemote($0) })) {
+                    Label("Also when I write from the Mac", systemImage: "laptopcomputer")
+                        .foregroundStyle(Color(.label))
+                }
+                .accessibilityIdentifier("settings-live-activity-remote")
+            }
+        } header: {
+            Text("Live Activity").appFont(.headline)
+        } footer: {
+            Group {
+                if !live.enabled {
+                    Text("Neron will not show its progress on the Lock Screen and in the Dynamic Island.")
+                } else if let problem = live.problem {
+                    Text(problem)
+                } else if !live.allowed {
+                    Text("Live Activities for Neron are turned off in iPhone Settings.")
+                } else if live.remote {
+                    Text("While Neron answers, the Lock Screen and the Dynamic Island show “Neron is thinking…” with a timer. When you write from the Mac, the iPhone screen lights up for a moment.")
+                } else {
+                    Text("While Neron answers, the Lock Screen and the Dynamic Island show “Neron is thinking…” with a timer.")
+                }
+            }
+            .appFont(.footnote)
+        }
+        .onAppear {
+            live.refreshAllowed()
         }
     }
 #endif

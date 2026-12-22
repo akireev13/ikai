@@ -17,6 +17,8 @@ struct AkaiApp: App {
 #endif
 #if os(iOS)
     @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
+#else
+    @NSApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
 #endif
 
     init() {
