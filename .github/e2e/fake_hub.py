@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import pathlib
 import re
 import struct
 import sys
@@ -27,6 +28,7 @@ STATUS = {"queued": "queued", "running": "running", "waiting": "waiting_for_appr
           "failed": "completed", "cancelled": "cancelled", "interrupted": "interrupted"}
 TERMINAL = {"completed", "failed", "cancelled"}
 OPAQUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._~:+/=\-]{0,511}")
+CHANGELOG = pathlib.Path(__file__).parent / "changelog.json"
 LEVELS = {"sonnet": "Sonnet", "opus": "Opus", "fable": "Fable"}
 EFFORTS = ["low", "medium", "high", "xhigh", "max"]
 DEFAULT_EFFORTS = {"sonnet": "high", "opus": "xhigh", "fable": "xhigh"}
@@ -2204,6 +2206,7 @@ class Handler(BaseHTTPRequestHandler):
                 "hub_projects": True,
                 "hub_groups": HUB.state.groups_enabled,
                 "hub_limits": HUB.state.limits_enabled,
+                "hub_changelog": True,
                 "hub_levels": list(LEVELS),
                 "hub_efforts": {key: {"efforts": list(EFFORTS), "default": DEFAULT_EFFORTS[key]} for key in LEVELS},
             },
@@ -2304,6 +2307,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def claude(self):
         self.send_json(200, self.claude_record())
+
+    def changelog(self):
+        self.send_json(200, json.loads(CHANGELOG.read_text(encoding="utf-8")))
 
     def limits(self):
         with COND:
@@ -3375,6 +3381,7 @@ ROUTES = [
     route("PUT", r"/x/effort", Handler.set_effort),
     route("GET", r"/x/claude", Handler.claude),
     route("GET", r"/x/limits", Handler.limits),
+    route("GET", r"/x/changelog", Handler.changelog),
     route("GET", r"/x/login", Handler.claude),
     route("POST", r"/x/claude/reconnect", Handler.reconnect),
     route("POST", r"/x/login", Handler.reconnect),

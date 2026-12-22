@@ -17,6 +17,13 @@ Neron is a separate app from AK.AI: its own bundle ids, URL scheme, keychain, se
 
 1. Push to `main` of `akireev13/ikai`.
 2. Run the TestFlight workflow: Actions → TestFlight → Run workflow (or `gh workflow run TestFlight -R akireev13/ikai -f platforms=both`).
+3. Once the build has reached TestFlight, tell people what changed: add it to `changelog/ikai-hub.md` in claude-hub, with the version in brackets after the title, and publish with `deploy/changelog.sh` there. The server needs no restart and the app no new build.
+
+## What's New
+
+Settings → What's New lists the changes of the app and the server by date. The app asks the server for them (`GET /x/changelog`), so the text lives in claude-hub only; the row shows when the server's `hub_changelog` capability is on. Claude reads the same list when someone asks why Neron behaves differently.
+
+The app sends its version and build with every request (`X-App-Version: 1.11 (13.1)`). The server adds it to a complaint, and Claude compares it with the versions in the list.
 
 ## Builds
 

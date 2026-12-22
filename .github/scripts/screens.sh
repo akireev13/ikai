@@ -142,6 +142,8 @@ print(fallback)
   runshot iphone-runs-sidebar light ses_work -AkaiShowSidebar 1
   runshot iphone-runs-sidebar-dark dark ses_work -AkaiShowSidebar 1
   runshot iphone-runs-ask light ses_ask
+  runshot iphone-changelog light ses_work -AkaiChangelog open
+  runshot iphone-changelog-dark dark ses_work -AkaiChangelog open
   scenario=background runshot iphone-background light ses_build
   scenario=background runshot iphone-background-dark dark ses_build
   scenario=background runshot iphone-background-sidebar light ses_build -AkaiShowSidebar 1
@@ -204,9 +206,10 @@ macshot() {
 
 macshot_hub() {
   local name=$1 chat=$2 style=${3:-Light}
+  shift $(($# < 3 ? $# : 3))
   fake_start "${scenario:-shots}"
   rm -f "$containers/$name.window" "$HOME/Documents/$name.window" "$containers/$name.info" "$HOME/Documents/$name.info"
-  "$app/Contents/MacOS/Neron" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU &
+  "$app/Contents/MacOS/Neron" -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AkaiSnapshot "$name" -AkaiWindow fit -AppleInterfaceStyle "$style" -AppleLanguages "(ru)" -AppleLocale ru_RU "$@" &
   capture "$name" $!
 }
 
@@ -320,6 +323,8 @@ done
 
 macshot_hub mac-runs ses_work Light
 macshot_hub mac-runs-dark ses_work Dark
+macshot_hub mac-changelog ses_work Light -AkaiChangelog open
+macshot_hub mac-changelog-dark ses_work Dark -AkaiChangelog open
 scenario=background macshot_hub mac-background ses_build Light
 scenario=background macshot_hub mac-background-dark ses_build Dark
 scenario=background macshot_hub mac-background-wake ses_export Light

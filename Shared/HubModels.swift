@@ -762,6 +762,49 @@ struct HubLimitWindow: Decodable, Identifiable, Hashable {
     }
 }
 
+struct HubChangelogEntry: Decodable, Hashable {
+    let title: String
+    let text: String
+    let version: String?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: DynamicKey.self)
+        guard let title = c.string("title"), let text = c.string("text") else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "no change"))
+        }
+        self.title = title
+        self.text = text
+        version = c.string("version")
+    }
+}
+
+struct HubChangelogDay: Decodable, Hashable, Identifiable {
+    let date: String
+    let entries: [HubChangelogEntry]
+
+    var id: String {
+        date
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: DynamicKey.self)
+        guard let date = c.string("date") else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "no date"))
+        }
+        self.date = date
+        entries = c.decode("entries", as: [Lenient<HubChangelogEntry>].self)?.compactMap(\.value) ?? []
+    }
+}
+
+struct HubChangelog: Decodable, Hashable {
+    let days: [HubChangelogDay]
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: DynamicKey.self)
+        days = (c.decode("days", as: [Lenient<HubChangelogDay>].self)?.compactMap(\.value) ?? []).filter { !$0.entries.isEmpty }
+    }
+}
+
 struct HubLimits: Decodable, Hashable {
     let windows: [HubLimitWindow]
     let checkedAt: Date?

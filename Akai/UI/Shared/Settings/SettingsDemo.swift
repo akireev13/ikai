@@ -8,10 +8,10 @@ import UIKit
 enum SettingsDemo {
     static var opensSettings: Bool {
 #if DEBUG
-        if DemoMode.screen == "settings-top" || DemoMode.screen == "connections" || DemoMode.screen == "mac-access" || DemoMode.screen == "mac-access-bottom" || DemoMode.screen == "mac-access-commands" || opensLimits {
+        if DemoMode.screen == "settings-top" || DemoMode.screen == "connections" || DemoMode.screen == "mac-access" || DemoMode.screen == "mac-access-bottom" || DemoMode.screen == "mac-access-commands" || opensLimits || opensChangelog {
             return true
         }
-        guard DemoMode.screen == "settings" || DemoMode.screen == "settings-live" else { return false }
+        guard DemoMode.screen == "settings" || DemoMode.screen == "settings-live" || showsChangelogRow else { return false }
         SettingsDemoRunner.start()
         return true
 #else
@@ -35,6 +35,20 @@ enum SettingsDemo {
 #endif
     }
 
+    static var opensChangelog: Bool {
+#if DEBUG
+        UserDefaults.standard.string(forKey: "AkaiChangelog") == "open"
+#else
+        false
+#endif
+    }
+
+#if DEBUG
+    private static var showsChangelogRow: Bool {
+        UserDefaults.standard.string(forKey: "AkaiChangelog") == "row"
+    }
+#endif
+
     static var opensLimitsPopover: Bool {
 #if DEBUG
         DemoMode.screen?.hasPrefix("limits-popover") == true
@@ -55,6 +69,15 @@ enum SettingsDemo {
     static var anchor: some View {
 #if DEBUG
         if DemoMode.screen == "settings" {
+            SettingsDemoAnchor()
+        }
+#endif
+    }
+
+    @ViewBuilder
+    static var changelogAnchor: some View {
+#if DEBUG
+        if showsChangelogRow {
             SettingsDemoAnchor()
         }
 #endif

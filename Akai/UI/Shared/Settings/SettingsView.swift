@@ -27,6 +27,7 @@ struct SettingsView: View {
     @State private var showConnections = SettingsDemo.opensConnections
     @State private var showMacAccess = SettingsDemo.opensMacAccess
     @State private var showLimits = SettingsDemo.opensLimits
+    @State private var showChangelog = SettingsDemo.opensChangelog
     @State private var nameDraft = ""
     @State private var savingName = false
     @State private var nameError: String?
@@ -91,6 +92,9 @@ struct SettingsView: View {
         }
         .navigationDestination(isPresented: $showLimits) {
             LimitsView()
+        }
+        .navigationDestination(isPresented: $showChangelog) {
+            ChangelogView()
         }
 #if os(macOS)
         .navigationDestination(isPresented: $showMacAccess) {
@@ -641,6 +645,17 @@ struct SettingsView: View {
             } label: {
                 Label("Devices", systemImage: "laptopcomputer.and.iphone")
                     .foregroundStyle(Color(.label))
+            }
+
+            if SpeechCapabilities.shared.flag("hub_changelog") == true {
+                NavigationLink {
+                    ChangelogView()
+                } label: {
+                    Label("What's New", systemImage: "clock.arrow.circlepath")
+                        .foregroundStyle(Color(.label))
+                }
+                .background(SettingsDemo.changelogAnchor)
+                .accessibilityIdentifier("settings.changelog")
             }
 
             NavigationLink {
