@@ -263,7 +263,9 @@ struct ConversationHistoryList: View {
 
     private func projectRow(_ project: HubProject) -> some View {
         let selected = projects.openID == project.id
-        let expandable = !isSearching && !chats(of: project).isEmpty
+        let all = chats(of: project)
+        let expandable = !isSearching && !all.isEmpty
+        let busy = all.contains { activity($0).busy }
         let open = isOpen(project)
         return Button(action: { projects.onOpen(project) }) {
             HStack(spacing: 8) {
@@ -290,11 +292,23 @@ struct ConversationHistoryList: View {
                         .fill(Palette.selection)
                 }
             }
+            .overlay(alignment: .bottom) {
+                if busy {
+                    Capsule()
+                        .fill(Palette.busy)
+                        .frame(height: 2)
+                        .padding(.horizontal, 8)
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
+                }
+            }
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.15), value: selected)
+            .animation(.easeOut(duration: 0.2), value: busy)
         }
         .buttonStyle(SidebarRowStyle())
         .accessibilityLabel(Text(verbatim: project.displayName))
+        .accessibilityValue(busy ? activityLabel(.working) : Text(verbatim: ""))
         .accessibilityIdentifier("sidebar.project")
         .overlay(alignment: .trailing) {
             if expandable {
@@ -342,6 +356,7 @@ struct ConversationHistoryList: View {
         let selected = selectedConversation?.id == conversation.id
         let unread = conversation.unread && !selected
         let state = activity(conversation)
+        let busy = state.busy
         let status: ChatStatus = state == .working ? .working : (state == .background ? .background : (unread ? .ready : .idle))
         return Button(action: { onTap(conversation) }) {
             HStack(spacing: 8) {
@@ -384,6 +399,15 @@ struct ConversationHistoryList: View {
             .padding(.vertical, TextScale.isMac ? 6 : 8)
             .scaledFrame(minHeight: TextScale.isMac ? 0 : Metrics.control)
             .background {
+                if busy {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Palette.busyFill)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(Palette.busyRim, lineWidth: 1)
+                        }
+                        .transition(.opacity)
+                }
                 if selected {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(Palette.selection)
@@ -391,6 +415,7 @@ struct ConversationHistoryList: View {
             }
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.15), value: selectedConversation?.id)
+            .animation(.easeOut(duration: 0.2), value: busy)
         }
         .buttonStyle(SidebarRowStyle())
         .accessibilityIdentifier("chat-row-\(conversation.id)")

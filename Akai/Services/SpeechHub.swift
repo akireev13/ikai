@@ -107,7 +107,7 @@ extension HubClient {
     }
 
     func speechEventsRequest(runID: String, format: String, voice: SpeechVoice) -> URLRequest {
-        var events = request("GET", "/x/speech/runs/\(runID)/events", query: [URLQueryItem(name: "format", value: format), URLQueryItem(name: "voice", value: voice.rawValue)], timeout: 300)
+        var events = request("GET", "/x/speech/runs/\(HubClient.part(runID))/events", query: [URLQueryItem(name: "format", value: format), URLQueryItem(name: "voice", value: voice.rawValue)], timeout: 300)
         events.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         return events
     }
