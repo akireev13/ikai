@@ -6632,6 +6632,116 @@
           }
         }
       }
+    },
+    "«%@» is too large: files up to 100 MB can be sent.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» слишком большой: можно отправлять файлы до 100 МБ."
+          }
+        }
+      }
+    },
+    "Could not read «%@». Try adding it again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать «%@». Попробуйте добавить его ещё раз."
+          }
+        }
+      }
+    },
+    "file": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "файл"
+          }
+        }
+      }
+    },
+    "«%@» did not upload: %@ Tap the file to try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@» не загрузился: %2$@ Нажмите на файл, чтобы повторить."
+          }
+        }
+      }
+    },
+    "Some files did not upload. Tap a file with the red mark to try again, or remove it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не все файлы загрузились. Нажмите на файл с красным значком, чтобы повторить, или уберите его."
+          }
+        }
+      }
+    },
+    "Did not upload. Double-tap to try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не загрузился. Дважды коснитесь, чтобы повторить."
+          }
+        }
+      }
+    },
+    "The new name was not saved. %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новое название не сохранилось. %@"
+          }
+        }
+      }
+    },
+    "The chat was not pinned. %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чат не закрепился. %@"
+          }
+        }
+      }
+    },
+    "The chat was not unpinned. %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чат не открепился. %@"
+          }
+        }
+      }
+    },
+    "The chat was not deleted. %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чат не удалился. %@"
+          }
+        }
+      }
+    },
+    "Couldn't change the chat": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось изменить чат"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

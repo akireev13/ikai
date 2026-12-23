@@ -572,14 +572,24 @@ struct ProjectView: View {
     private func uploadPhotos(_ items: [PhotosPickerItem]) {
         perform("files") {
             var uploads: [HubUploadItem] = []
+            var failed: [LoadedAttachment] = []
             for item in items {
-                guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
                 let type = item.supportedContentTypes.first(where: { $0.conforms(to: .image) })
                 let mime = type?.preferredMIMEType ?? "image/jpeg"
-                let prepared = AttachmentLoader.prepared(data: data, name: FileTypes.photoName(mime: mime), mime: mime)
+                let name = FileTypes.photoName(mime: mime)
+                guard let data = try? await item.loadTransferable(type: Data.self) else {
+                    failed.append(LoadedAttachment(data: Data(), name: name, mime: mime, problem: .unreadable))
+                    continue
+                }
+                let prepared = await Task.detached(priority: .userInitiated) { AttachmentLoader.prepared(data: data, name: name, mime: mime) }.value
+                guard prepared.data.count <= AttachmentLoader.uploadLimit else {
+                    failed.append(LoadedAttachment(data: Data(), name: name, mime: mime, problem: .tooLarge))
+                    continue
+                }
                 uploads.append(HubUploadItem(data: prepared.data, filename: prepared.name, mime: prepared.mime))
             }
             try await projectStore.addFiles(project, items: uploads)
+            try ProjectStore.check(failed)
         }
     }
 #endif

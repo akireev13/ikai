@@ -144,7 +144,7 @@ struct HubProjectFile: Codable, Hashable, Identifiable {
         self.name = name
         self.path = path
         dir = c.bool("dir") ?? false
-        size = c.double("size").map { Int64($0) }
+        size = c.double("size").flatMap(hubInt).map { Int64($0) }
         mime = c.string("mime")
         modified = c.double("modified")
         etag = c.string("etag")
@@ -434,12 +434,12 @@ extension HubClient {
 
     func moveSession(_ id: String, to projectID: String?) async throws {
         let value: Any = projectID.map { $0 as Any } ?? NSNull()
-        try await perform("PATCH", "/api/sessions/\(id)", json: ["project_id": value])
+        try await perform("PATCH", "/api/sessions/\(HubClient.part(id))", json: ["project_id": value])
     }
 
     func setSessionGroup(_ id: String, to groupID: String?) async throws {
         let value: Any = groupID.map { $0 as Any } ?? NSNull()
-        try await perform("PATCH", "/api/sessions/\(id)", json: ["group_id": value])
+        try await perform("PATCH", "/api/sessions/\(HubClient.part(id))", json: ["group_id": value])
     }
 
     func createGroup(_ projectID: String, name: String, sessionID: String) async throws -> HubGroupChange {
