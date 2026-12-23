@@ -80,7 +80,7 @@ class ProbeCase: XCTestCase {
         ] + (ProcessInfo.processInfo.environment["PROBE_LAZY"] == "1" ? ["-AkaiNativeList", "NO"] : []) + arguments
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "Akai did not come to the foreground")
-        pause(1.5)
+        pause(7)
     }
 
     func setAppearance(_ appearance: Appearance) {
