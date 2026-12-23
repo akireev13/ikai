@@ -12,6 +12,31 @@ struct LoadedAttachment {
     var data: Data
     var name: String
     var mime: String
+    var file: URL? = nil
+    var scoped = false
+    var problem: AttachmentProblem? = nil
+}
+
+struct AttachmentError: LocalizedError {
+    let text: String
+
+    var errorDescription: String? {
+        text
+    }
+}
+
+enum AttachmentProblem: Equatable {
+    case tooLarge
+    case unreadable
+
+    func text(_ name: String) -> String {
+        switch self {
+        case .tooLarge:
+            return String(localized: "«\(name)» is too large: files up to 100 MB can be sent.")
+        case .unreadable:
+            return String(localized: "Could not read «\(name)». Try adding it again.")
+        }
+    }
 }
 
 enum AttachmentLoader {
@@ -19,6 +44,40 @@ enum AttachmentLoader {
     static let maxImageBytes = 4_500_000
     static let maxImageDimension: CGFloat = 2048
     static let previewDimension: CGFloat = 320
+    static let uploadLimit = 100 * 1_000_000
+
+    static func size(of url: URL) -> Int? {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
+    }
+
+    static func read(_ url: URL) -> LoadedAttachment {
+        let name = url.lastPathComponent
+        let mime = FileTypes.mime(for: url)
+        if let size = size(of: url), size > uploadLimit {
+            return LoadedAttachment(data: Data(), name: name, mime: mime, problem: .tooLarge)
+        }
+        guard let data = try? Data(contentsOf: url) else {
+            return LoadedAttachment(data: Data(), name: name, mime: mime, problem: .unreadable)
+        }
+        guard data.count <= uploadLimit else {
+            return LoadedAttachment(data: Data(), name: name, mime: mime, problem: .tooLarge)
+        }
+        return LoadedAttachment(data: data, name: name, mime: mime)
+    }
+
+    static func readScoped(_ url: URL) -> LoadedAttachment {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer {
+            if scoped {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        return read(url)
+    }
+
+    static func pointer(to url: URL, scoped: Bool = false) -> LoadedAttachment {
+        LoadedAttachment(data: Data(), name: url.lastPathComponent, mime: FileTypes.mime(for: url), file: url, scoped: scoped)
+    }
 
     static func prepared(data: Data, name: String, mime: String) -> LoadedAttachment {
         guard mime.hasPrefix("image/") else {
@@ -54,6 +113,8 @@ enum AttachmentLoader {
         for provider in providers {
             if let item = await load(provider: provider) {
                 result.append(item)
+            } else {
+                result.append(LoadedAttachment(data: Data(), name: provider.suggestedName ?? String(localized: "file"), mime: "application/octet-stream", problem: .unreadable))
             }
         }
         return result
@@ -67,10 +128,8 @@ enum AttachmentLoader {
     }
 
     static func load(provider: NSItemProvider) async -> LoadedAttachment? {
-        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-            if let url = await fileURL(from: provider), let data = try? Data(contentsOf: url) {
-                return prepared(data: data, name: url.lastPathComponent, mime: FileTypes.mime(for: url))
-            }
+        if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier), let url = await fileURL(from: provider) {
+            return pointer(to: url)
         }
         let preferred = provider.registeredTypeIdentifiers.compactMap { UTType($0) }
         let type = preferred.first(where: { $0.conforms(to: .image) }) ?? preferred.first(where: { $0.conforms(to: .data) }) ?? preferred.first
@@ -80,7 +139,7 @@ enum AttachmentLoader {
         let ext = type.preferredFilenameExtension ?? "bin"
         let base = provider.suggestedName ?? (type.conforms(to: .image) ? "image" : "file")
         let name = (base as NSString).pathExtension.isEmpty ? "\(base).\(ext)" : base
-        return prepared(data: data, name: name, mime: mime)
+        return LoadedAttachment(data: data, name: name, mime: mime)
     }
 
     static func fileURL(from provider: NSItemProvider) async -> URL? {
@@ -105,13 +164,11 @@ enum AttachmentLoader {
         var items: [LoadedAttachment] = []
         if let urls = board.urls {
             for url in urls where url.isFileURL {
-                if let data = try? Data(contentsOf: url) {
-                    items.append(prepared(data: data, name: url.lastPathComponent, mime: FileTypes.mime(for: url)))
-                }
+                items.append(pointer(to: url))
             }
         }
         if items.isEmpty, let image = board.image, let data = image.pngData() {
-            items.append(prepared(data: data, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
+            items.append(LoadedAttachment(data: data, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
         }
         return items
 #elseif os(macOS)
@@ -119,16 +176,14 @@ enum AttachmentLoader {
         var items: [LoadedAttachment] = []
         if let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] {
             for url in urls {
-                if let data = try? Data(contentsOf: url) {
-                    items.append(prepared(data: data, name: url.lastPathComponent, mime: FileTypes.mime(for: url)))
-                }
+                items.append(pointer(to: url))
             }
         }
         if items.isEmpty {
             if let data = board.data(forType: .png) {
-                items.append(prepared(data: data, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
+                items.append(LoadedAttachment(data: data, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
             } else if let tiff = board.data(forType: .tiff), let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
-                items.append(prepared(data: png, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
+                items.append(LoadedAttachment(data: png, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
             }
         }
         return items

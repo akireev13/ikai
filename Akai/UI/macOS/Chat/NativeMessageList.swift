@@ -170,7 +170,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
                     }
                     table.insertRows(at: IndexSet(integersIn: oldIDs.count..<newIDs.count), withAnimation: [])
                 }
-                if old.last?.state.message.prompts.count != rows.last?.state.message.prompts.count, newIDs.count == oldIDs.count {
+                if (rows.last?.state.message.prompts.count ?? 0) > (old.last?.state.message.prompts.count ?? 0), newIDs.count == oldIDs.count, following || distanceToEnd < 120 {
                     following = true
                 }
                 refreshCells()
