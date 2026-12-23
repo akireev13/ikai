@@ -95,11 +95,11 @@ class Speed:
 
     def answering(self, name, index):
         self.launch(name, False)
-        time.sleep(12)
-        self.keep({"list": name, "kind": "silent command", "index": index, "cpu": self.busy(12)})
+        time.sleep(20)
+        self.keep({"list": name, "kind": "silent command", "index": index, "cpu": self.busy(15)})
         self.http("/fake/release", {"session_id": CHAT})
         time.sleep(5)
-        self.http("/fake/send", {"session_id": CHAT, "text": "Посчитай долго"})
+        self.http("/fake/send", {"session_id": CHAT, "text": "Расскажи подробно"})
         time.sleep(5)
         self.keep({"list": name, "kind": "text streaming", "index": index, "cpu": self.busy(20)})
         self.simctl("io", self.device, "screenshot", os.path.join(self.out, f"{name}-streaming-{index}.png"))
@@ -140,4 +140,4 @@ class Speed:
 
 
 if __name__ == "__main__":
-    Speed(*sys.argv[1:5]).run(int(os.environ.get("SPEED_ROUNDS") or 3), int(os.environ.get("SPEED_LIMIT") or 660))
+    Speed(*sys.argv[1:5]).run(int(os.environ.get("SPEED_ROUNDS") or 3), int(os.environ.get("SPEED_LIMIT") or 800))
