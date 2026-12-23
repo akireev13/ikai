@@ -12,15 +12,97 @@ import SwiftUI
 import AppKit
 #endif
 
+#if os(iOS)
+import UIKit
+#endif
+
+#if DEBUG && os(iOS)
+@MainActor
+final class ScrollSampler: NSObject {
+    static let shared = ScrollSampler()
+    weak var tracker: ChatScrollTracker?
+    var native: (() -> [String: CGRect])?
+    private weak var nativeScroll: UIScrollView?
+    private var last: CFTimeInterval = 0
+    private var link: CADisplayLink?
+    private weak var scroll: UIScrollView?
+    private var previous = ""
+
+    func start(_ tracker: ChatScrollTracker) {
+        guard ScrollLog.enabled else { return }
+        self.tracker = tracker
+        scroll = nil
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func start(native scroll: UIScrollView, frames: @escaping () -> [String: CGRect]) {
+        guard ScrollLog.enabled else { return }
+        nativeScroll = scroll
+        native = frames
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    private func find(in view: UIView) -> UIScrollView? {
+        var best: UIScrollView?
+        var queue = [view]
+        while let next = queue.popLast() {
+            if let candidate = next as? UIScrollView, candidate.bounds.height > 400, candidate.contentSize.height > (best?.contentSize.height ?? 0) {
+                best = candidate
+            }
+            queue.append(contentsOf: next.subviews)
+        }
+        return best
+    }
+
+    @objc private func tick() {
+        let now = CACurrentMediaTime()
+        if last > 0, now - last > 0.1 {
+            ScrollLog.note(String(format: "stall %.0f ms", (now - last) * 1000))
+        }
+        last = now
+        if let nativeScroll {
+            scroll = nativeScroll
+        } else if scroll?.window == nil {
+            scroll = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first.flatMap(find)
+        }
+        guard let scroll, tracker != nil || native != nil else { return }
+        let rows = native?() ?? (tracker.map { tracker in tracker.rows.filter { tracker.shows($0.key) } } ?? [:])
+        let top = scroll.contentOffset.y + scroll.adjustedContentInset.top
+        let bottom = scroll.contentOffset.y + scroll.bounds.height - scroll.adjustedContentInset.bottom
+        let beyond = bottom - max(scroll.contentSize.height, scroll.bounds.height - scroll.adjustedContentInset.top - scroll.adjustedContentInset.bottom)
+        let shown = rows.filter { $0.value.maxY > top && $0.value.minY < bottom }.values.sorted { $0.minY < $1.minY }
+        var hole: CGFloat = 0
+        var edge = top
+        for frame in shown {
+            hole = max(hole, frame.minY - edge)
+            edge = max(edge, frame.maxY)
+        }
+        hole = max(hole, bottom - edge)
+        let places = rows.filter { $0.value.maxY > top && $0.value.minY < bottom }.sorted { $0.value.minY < $1.value.minY }
+            .map { "\($0.key.suffix(6)):\(Int(($0.value.minY - top).rounded()))" }.joined(separator: ",")
+        let text = String(format: "o=%.0f c=%.0f beyond=%.0f hole=%.0f rows=%d drag=%d dec=%d at=%@", scroll.contentOffset.y, scroll.contentSize.height, beyond, hole, shown.count,
+                          scroll.isDragging ? 1 : 0, scroll.isDecelerating ? 1 : 0, places)
+        guard text != previous else { return }
+        previous = text
+        ScrollLog.note("real " + text)
+    }
+}
+#endif
+
 #if DEBUG
 enum ScrollLog {
     static let enabled = UserDefaults.standard.bool(forKey: "AkaiScrollLog")
-    private static let start = Date()
 
     static func note(_ text: @autoclosure () -> String) {
         guard enabled else { return }
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe-scroll.txt")
-        let line = String(format: "%8.3f ", Date().timeIntervalSince(start)) + text() + "\n"
+        let line = String(format: "%10.3f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100000)) + text() + "\n"
         if let handle = try? FileHandle(forWritingTo: url) {
             handle.seekToEndOfFile()
             handle.write(Data(line.utf8))
@@ -104,6 +186,7 @@ struct MessageListView: View, Equatable {
     @State private var restoring = false
     @State private var tracker = ChatScrollTracker()
     @State private var held: String?
+    @State private var tailStart: String?
     @Environment(\.windowWidth) private var windowWidth
     @StateObject private var speechSynthesizer = SpeechSynthesizer.shared
 
@@ -141,8 +224,19 @@ struct MessageListView: View, Equatable {
     }
 
     private var settled: Int {
+        if let tailStart, let index = messages.lastIndex(where: { $0.id == tailStart }) {
+            return index
+        }
         let start = max(0, messages.count - 4)
         return messages[start...].firstIndex { !$0.done || $0.id == held } ?? messages.count
+    }
+
+    private func anchorTail(at id: String?) {
+        guard let id, let index = messages.lastIndex(where: { $0.id == id }) else { return }
+        if let tailStart, let current = messages.lastIndex(where: { $0.id == tailStart }), current <= index, messages.count - current <= 40 {
+            return
+        }
+        tailStart = id
     }
 
     @ViewBuilder
@@ -159,12 +253,17 @@ struct MessageListView: View, Equatable {
         }
     }
 
-#if os(macOS)
+#if os(macOS) || os(iOS)
     private var nativeRows: [NativeListRow] {
         let width = windowWidth > 0 ? min(windowWidth * 0.78, 640) : 640
         let lastAssistant = lastAssistantID
         return messages.map { message in
-            NativeListRow(
+#if os(macOS)
+            let view = AnyView(nativeRow(message))
+#else
+            let view = { AnyView(nativeRow(message)) }
+#endif
+            return NativeListRow(
                 id: message.id,
                 state: NativeRowState(
                     message: message,
@@ -174,7 +273,7 @@ struct MessageListView: View, Equatable {
                     editing: editMessage?.id == message.id,
                     width: width
                 ),
-                view: AnyView(nativeRow(message))
+                view: view
             )
         }
     }
@@ -182,7 +281,7 @@ struct MessageListView: View, Equatable {
 
     var body: some View {
         ZStack(alignment: .top) {
-#if os(macOS)
+#if os(macOS) || os(iOS)
             if NativeMessageList.enabled {
                 NativeMessageList(chatKey: chatKey, savedMark: savedMark, onLeave: onLeave, rows: nativeRows)
             } else {
@@ -200,6 +299,11 @@ struct MessageListView: View, Equatable {
                     removal: AnyTransition.opacity.combined(with: .scale(scale: 0.7, anchor: .top)))
                 )
         }
+#if os(iOS) || os(visionOS)
+        .sheet(item: $messageSelected) { message in
+            SelectTextSheet(text: text(of: message), isUser: message.isUser)
+        }
+#endif
     }
 
     private var lazyList: some View {
@@ -215,6 +319,9 @@ struct MessageListView: View, Equatable {
                 jumpToLatest(scrollViewProxy)
             })
             .onAppear {
+#if DEBUG && os(iOS)
+                ScrollSampler.shared.start(tracker)
+#endif
                 position(scrollViewProxy)
             }
             .onDisappear {
@@ -248,6 +355,7 @@ struct MessageListView: View, Equatable {
                 }
             }
             .onChange(of: live, initial: true) { _, new in
+                anchorTail(at: new)
                 guard held != nil else {
                     held = new
                     return
@@ -271,7 +379,8 @@ struct MessageListView: View, Equatable {
                     scrollViewProxy.scrollTo(messages.last?.id, anchor: .bottom)
                 }
             }
-            .onChange(of: messages.last?.prompts.count) {
+            .onChange(of: messages.last?.prompts.count) { old, new in
+                guard (new ?? 0) > (old ?? 0), following || tracker.near else { return }
                 following = true
                 settleAtEnd(scrollViewProxy)
             }
@@ -279,11 +388,6 @@ struct MessageListView: View, Equatable {
                 guard following else { return }
                 settleAtEnd(scrollViewProxy)
             }
-#if os(iOS) || os(visionOS)
-            .sheet(item: $messageSelected) { message in
-                SelectTextSheet(text: text(of: message), isUser: message.isUser)
-            }
-#endif
         }
     }
 }
@@ -311,7 +415,7 @@ extension MessageListView {
             .padding(.bottom, message.isUser ? 24 : 16)
     }
 
-#if os(macOS)
+#if os(macOS) || os(iOS)
     private func nativeRow(_ message: ChatMessage) -> some View {
         bubble(message)
             .id(message.id)
