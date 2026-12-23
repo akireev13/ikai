@@ -573,13 +573,16 @@ private struct SidebarRowStyle: ButtonStyle {
 enum ChatGlow: Equatable {
     case idle
     case working
+    case background
     case waiting
     case ready
 
     static func of(_ state: ConversationStore.Activity, unread: Bool) -> ChatGlow {
         switch state {
-        case .working, .background:
+        case .working:
             return .working
+        case .background:
+            return .background
         case .waiting:
             return .waiting
         case .queued:
@@ -590,7 +593,7 @@ enum ChatGlow: Equatable {
     }
 
     static func summary(_ glows: [ChatGlow]) -> ChatGlow {
-        [ChatGlow.working, .waiting, .ready].first { glows.contains($0) } ?? .idle
+        [ChatGlow.working, .waiting, .background, .ready].first { glows.contains($0) } ?? .idle
     }
 
     var label: Text {
@@ -599,6 +602,8 @@ enum ChatGlow: Equatable {
             return Text(verbatim: "")
         case .working:
             return activityLabel(.working)
+        case .background:
+            return activityLabel(.background)
         case .waiting:
             return activityLabel(.waiting)
         case .ready:
@@ -616,11 +621,14 @@ struct ChatGlowBackground: View {
 
     var body: some View {
         let ready = glow == .ready
+        let framed = glow == .background
+        let edge = framed ? Palette.busy : ready ? Palette.readyRim : Palette.busyRim
         GlowLayer(
-            fill: (ready ? Palette.readyFill : Palette.busyFill).resolve(in: environment).cgColor,
-            rim: rim ? (ready ? Palette.readyRim : Palette.busyRim).resolve(in: environment).cgColor : nil,
+            fill: framed ? CGColor(gray: 0, alpha: 0) : (ready ? Palette.readyFill : Palette.busyFill).resolve(in: environment).cgColor,
+            rim: rim || framed ? edge.resolve(in: environment).cgColor : nil,
+            line: framed ? 1.5 : 1,
             radius: radius,
-            pulsing: glow == .working && !reduceMotion
+            pulsing: (glow == .working || framed) && !reduceMotion
         )
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -667,11 +675,11 @@ private enum GlowPulse {
     static let key = "neron.glow"
     static let duration: CFTimeInterval = 0.8
 
-    static func paint(_ layer: CALayer?, fill: CGColor, rim: CGColor?, radius: CGFloat) {
+    static func paint(_ layer: CALayer?, fill: CGColor, rim: CGColor?, line: CGFloat, radius: CGFloat) {
         guard let layer else { return }
         layer.backgroundColor = fill
         layer.borderColor = rim
-        layer.borderWidth = rim == nil ? 0 : 1
+        layer.borderWidth = rim == nil ? 0 : line
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
     }
@@ -718,6 +726,7 @@ private final class GlowView: UIView {
 private struct GlowLayer: UIViewRepresentable {
     var fill: CGColor
     var rim: CGColor?
+    var line: CGFloat
     var radius: CGFloat
     var pulsing: Bool
 
@@ -729,7 +738,7 @@ private struct GlowLayer: UIViewRepresentable {
     }
 
     func updateUIView(_ view: GlowView, context: Context) {
-        GlowPulse.paint(view.layer, fill: fill, rim: rim, radius: radius)
+        GlowPulse.paint(view.layer, fill: fill, rim: rim, line: line, radius: radius)
         view.pulsing = pulsing
     }
 }
@@ -754,6 +763,7 @@ private final class GlowView: NSView {
 private struct GlowLayer: NSViewRepresentable {
     var fill: CGColor
     var rim: CGColor?
+    var line: CGFloat
     var radius: CGFloat
     var pulsing: Bool
 
@@ -765,7 +775,7 @@ private struct GlowLayer: NSViewRepresentable {
     }
 
     func updateNSView(_ view: GlowView, context: Context) {
-        GlowPulse.paint(view.layer, fill: fill, rim: rim, radius: radius)
+        GlowPulse.paint(view.layer, fill: fill, rim: rim, line: line, radius: radius)
         view.pulsing = pulsing
     }
 }

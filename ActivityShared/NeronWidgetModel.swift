@@ -5,6 +5,7 @@ struct NeronWidgetChat: Codable, Hashable, Identifiable {
     enum State: String, Codable {
         case waiting
         case thinking
+        case background
         case unread
         case idle
     }
@@ -12,6 +13,7 @@ struct NeronWidgetChat: Codable, Hashable, Identifiable {
     var id: String
     var title: String
     var state: State
+    var fresh = false
 }
 
 struct NeronWidgetSnapshot: Codable, Hashable {
@@ -42,16 +44,24 @@ struct NeronWidgetSnapshot: Codable, Hashable {
         chats.filter { $0.state == .waiting }
     }
 
+    var background: [NeronWidgetChat] {
+        chats.filter { $0.state == .background }
+    }
+
     var unread: [NeronWidgetChat] {
-        chats.filter { $0.state == .unread }
+        chats.filter { $0.state == .unread || ($0.state == .background && $0.fresh) }
     }
 
     var lead: NeronWidgetChat? {
-        waiting.first ?? thinking.first ?? unread.first
+        waiting.first ?? thinking.first ?? background.first ?? unread.first
+    }
+
+    var answering: Bool {
+        !thinking.isEmpty || !waiting.isEmpty
     }
 
     var busy: Bool {
-        !thinking.isEmpty || !waiting.isEmpty
+        answering || !background.isEmpty
     }
 
     func rows(_ limit: Int) -> [NeronWidgetChat] {
@@ -77,12 +87,16 @@ struct NeronWidgetSnapshot: Codable, Hashable {
             }
             let title = ((item["title"] as? String) ?? (item["name"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let runs = (item["runs"] as? [[String: Any]] ?? []).compactMap { $0["status"] as? String }
+            let jobs = (item["background"] as? [[String: Any]] ?? []).filter { $0["task_id"] != nil || $0["id"] != nil }
+            let fresh = (item["unread"] as? Bool) == true
             let state: NeronWidgetChat.State
             if runs.contains("waiting_for_approval") {
                 state = .waiting
             } else if runs.contains(where: { $0 == "running" || $0 == "queued" }) {
                 state = .thinking
-            } else if (item["unread"] as? Bool) == true {
+            } else if !jobs.isEmpty {
+                state = .background
+            } else if fresh {
                 state = .unread
             } else {
                 state = .idle
@@ -91,8 +105,9 @@ struct NeronWidgetSnapshot: Codable, Hashable {
             switch state {
             case .waiting: rank = 0
             case .thinking: rank = 1
-            case .unread: rank = 2
-            case .idle: rank = 3
+            case .background: rank = 2
+            case .unread: rank = 3
+            case .idle: rank = 4
             }
             let date = ["last_active", "updated_at", "started_at"].lazy.compactMap { key -> Double? in
                 if let number = item[key] as? NSNumber {
@@ -103,13 +118,13 @@ struct NeronWidgetSnapshot: Codable, Hashable {
                 }
                 return nil
             }.first ?? 0
-            found.append((NeronWidgetChat(id: id, title: String(title.prefix(80)), state: state), rank, date))
+            found.append((NeronWidgetChat(id: id, title: String(title.prefix(80)), state: state, fresh: fresh), rank, date))
         }
         let ordered = found.sorted { left, right in
             left.rank != right.rank ? left.rank < right.rank : left.date > right.date
         }
-        let busy = ordered.filter { $0.rank < 3 }.prefix(12).map(\.chat)
-        let recent = ordered.filter { $0.rank == 3 }.prefix(max(0, 3 - busy.count)).map(\.chat)
+        let busy = ordered.filter { $0.rank < 4 }.prefix(12).map(\.chat)
+        let recent = ordered.filter { $0.rank == 4 }.prefix(max(0, 3 - busy.count)).map(\.chat)
         return NeronWidgetSnapshot(status: .ready, chats: busy + recent, updatedAt: now)
     }
 }
