@@ -53,6 +53,17 @@ enum ProjectGroupBadge: Equatable {
         return chats.contains(where: \.unread) ? .unread : nil
     }
 
+    var beam: ChatGlow {
+        switch self {
+        case .waiting:
+            return .waiting
+        case .busy:
+            return .working
+        case .unread:
+            return .ready
+        }
+    }
+
     var label: Text {
         switch self {
         case .waiting:
@@ -262,19 +273,13 @@ struct ProjectChatRow: View {
 
     var body: some View {
         let state = conversationStore.activity(for: chat)
-        let status: ChatStatus = state == .working ? .working : (state == .background ? .background : (state == .idle && chat.unread ? .ready : .idle))
+        let glow = ChatGlow.of(state, unread: chat.unread)
         return Button(action: {
             Task {
                 await conversationStore.selectConversation(chat)
             }
         }) {
             ConnectionsRowFrame {
-                if status != .idle {
-                    ChatStatusMark(status: status)
-                        .scaledFrame(width: Metrics.type(16))
-                        .padding(.trailing, 10)
-                        .transition(.opacity)
-                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: chat.name)
                         .appFont(size: ConnectionsLook.titleSize, weight: chat.unread ? .semibold : .regular)
@@ -311,15 +316,15 @@ struct ProjectChatRow: View {
                 .appFont(size: ConnectionsLook.smallSize)
                 .padding(.leading, ConnectionsLook.trailingGap)
             }
-            .animation(.easeOut(duration: 0.2), value: status)
+            .animation(.easeOut(duration: 0.2), value: state)
             .background {
                 ProjectLook.card
-                if state.busy {
-                    Palette.busyFill
+                if glow != .idle {
+                    ChatGlowBackground(glow: glow)
                         .transition(.opacity)
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: state.busy)
+            .animation(.easeOut(duration: 0.2), value: glow)
         }
         .buttonStyle(.plain)
         .modifier(ProjectChatPreviewShape())
@@ -369,8 +374,12 @@ struct ProjectGroupHeader: View {
                         .foregroundStyle(Palette.secondaryText)
                         .fixedSize()
                 }
-                if let badge {
-                    ProjectGroupBadgeMark(badge: badge)
+                if badge == .waiting {
+                    Image(systemName: "hand.raised.fill")
+                        .appFont(size: Metrics.type(14))
+                        .foregroundStyle(Palette.warning)
+                        .help(Text("Waiting for your answer"))
+                        .accessibilityHidden(true)
                         .padding(.leading, 2)
                         .transition(.opacity)
                 }
@@ -379,6 +388,13 @@ struct ProjectGroupHeader: View {
             .padding(.horizontal, ConnectionsLook.headerInset)
             .padding(.vertical, 8)
             .scaledFrame(minHeight: Metrics.type(40))
+            .overlay(alignment: .bottom) {
+                if let beam = badge?.beam {
+                    ProjectBeam(glow: beam)
+                        .padding(.horizontal, ConnectionsLook.headerInset)
+                        .transition(.opacity)
+                }
+            }
             .contentShape(Rectangle())
             .animation(.easeOut(duration: 0.2), value: badge)
         }
@@ -389,25 +405,6 @@ struct ProjectGroupHeader: View {
         .accessibilityAddTraits([.isHeader, .isButton])
         .accessibilityHint(expanded ? Text("Hide chats") : Text("Show chats"))
         .accessibilityIdentifier(identifier)
-    }
-}
-
-struct ProjectGroupBadgeMark: View {
-    var badge: ProjectGroupBadge
-
-    var body: some View {
-        switch badge {
-        case .waiting:
-            Image(systemName: "hand.raised.fill")
-                .appFont(size: Metrics.type(14))
-                .foregroundStyle(Palette.warning)
-                .help(Text("Waiting for your answer"))
-                .accessibilityHidden(true)
-        case .busy(let state):
-            ChatStatusMark(status: state == .background ? .background : .working)
-        case .unread:
-            ChatStatusMark(status: .ready)
-        }
     }
 }
 
