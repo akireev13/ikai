@@ -18,6 +18,7 @@ final class AccountStore {
     var fableBlockedUntil: Date?
     var limits: HubLimits?
     var limitsRefreshing = false
+    @ObservationIgnored private var checking = false
 
     init() {
         credentials = CredentialStore.load()
@@ -135,10 +136,20 @@ final class AccountStore {
     }
 
     func handle(_ error: Error) {
-        if let error = error as? HubError, error == .unauthorized, credentials != nil {
-            Task {
-                await signOut(revoke: false)
+        guard let error = error as? HubError, error == .unauthorized, let current = credentials, let client, !checking else { return }
+        checking = true
+        Task {
+            defer {
+                checking = false
             }
+            do {
+                _ = try await client.me()
+                return
+            } catch {
+                guard (error as? HubError) == HubError.unauthorized else { return }
+            }
+            guard credentials?.apiKey == current.apiKey else { return }
+            await signOut(revoke: false)
         }
     }
 
