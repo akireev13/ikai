@@ -493,7 +493,7 @@ struct NeronBackdropHost: ViewModifier {
     @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     func body(content: Content) -> some View {
-        let still = reduceMotion || lowPower
+        let still = false
         content
             .background {
                 NeronBackdrop(start: still ? nil : start, thinking: thinking, free: free, glowing: glowing)
@@ -641,7 +641,7 @@ struct NeronSplashHost: ViewModifier {
     func body(content: Content) -> some View {
         content
             .overlay {
-                if let start, !reduceMotion {
+                if let start {
                     NeronSplashView(start: start, skipped: skipped)
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
