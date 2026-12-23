@@ -6623,12 +6623,12 @@
         }
       }
     },
-    "Neron tells you when an answer is ready, when it has a question or needs permission. The Dock icon shows unread chats, and its face lights up: yellow eyes while Neron is thinking, a yellow mouth when it waits for you, green eyes when the answer is ready.": {
+    "Neron tells you when an answer is ready, when it has a question or needs permission. The Dock icon shows unread chats, and its face shows what is going on: light from behind the mask while Neron is thinking, a speech bubble when it waits for you, a green bubble with a check mark when the answer is ready.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нерон сообщит, когда ответ готов, когда у него вопрос или нужно разрешение. На значке в Доке — число непрочитанных чатов, а лицо подсвечивается: жёлтые глаза — Нерон думает, жёлтый рот — ждёт вас, зелёные глаза — ответ готов."
+            "value": "Нерон сообщит, когда ответ готов, когда у него вопрос или нужно разрешение. На значке в Доке — число непрочитанных чатов, а лицо показывает, что происходит: свет из-за маски — Нерон думает, облачко «…» — ждёт вас, зелёное облачко с галочкой — ответ готов."
           }
         }
       }
