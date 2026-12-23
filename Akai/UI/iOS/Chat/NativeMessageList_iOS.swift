@@ -218,7 +218,21 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         rest()
     }
 
-    func scrollViewDidScrollToTop(_ scrollView: UIScrollView) {
+    func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+        guard positioned, let first = rows.first else { return false }
+        let start = min(scroll.contentOffset.y + insets.top, size.height * 0.6)
+        scroll.setContentOffset(scroll.contentOffset, animated: false)
+        following = false
+        arrange([Anchor(id: first.id, offset: start - Self.topPadding)])
+        guard scroll.contentOffset.y > -insets.top + 1 else {
+            rest()
+            return false
+        }
+        scroll.setContentOffset(CGPoint(x: 0, y: -insets.top), animated: true)
+        return false
+    }
+
+    func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
         rest()
     }
 

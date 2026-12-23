@@ -14,7 +14,7 @@ if [[ "$selection" == *--*lazy* ]] || [ "$name" = probe-old ]; then
   lazy=1
 fi
 film=1
-if [[ "$selection" == *--*both* ]]; then
+if [[ "$selection" == *--*both* ]] || [[ "$selection" == *--*nofilm* ]]; then
   film=0
 fi
 selection=${selection%%--*}

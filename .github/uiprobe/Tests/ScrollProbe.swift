@@ -119,6 +119,27 @@ final class ScrollProbe: ProbeCase {
         XCTAssertFalse(jump.exists, "The button shows after following the answer to its end")
     }
 
+    func testStatusBarTapGoesToTheStart() throws {
+        try resetFake("live")
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+        try require(waitFor(120) { visible(live) }, "Chat D did not open at its running answer")
+        pause(3)
+        shot("end")
+        tapStatusBar()
+        pause(3)
+        shot("start")
+        let faults = check("to the start", since: seen).faults
+        let start = visible("Абзац Г1.1")
+        note("at the start \(start), button \(jump.exists), \(describe(paragraphs()))")
+        XCTAssertTrue(start, "A tap on the status bar did not bring the chat to its start")
+        XCTAssertTrue(faults.isEmpty, "\(faults)")
+        try require(jump.waitForExistence(timeout: 5), "No scroll-to-bottom button at the start of the chat")
+        tap(jump)
+        let back = waitFor(10) { visible(live) && !jump.exists }
+        shot("end-again")
+        XCTAssertTrue(back, "The button did not bring the chat back to its running answer")
+    }
+
     func testSendResponds() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
@@ -428,6 +449,10 @@ final class ScrollProbe: ProbeCase {
             note("chat \(session) did not open after tap \(attempt)")
         }
         pause(1.5)
+    }
+
+    private func tapStatusBar() {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.width * 0.17, dy: 24)).tap()
     }
 
     private func scrollUp(times: Int) {

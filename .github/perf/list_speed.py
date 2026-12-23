@@ -90,13 +90,20 @@ class Speed:
         result = {"list": name, "kind": kind, "index": index, "first": None if first is None or clock is None else round(clock + first - before, 2),
                   "stall": max(stalls, default=0), "stalled": sum(stalls), "spent": None if used is None or done is None else round(done - used, 1), "frames": line[:300]}
         if first is None:
-            subprocess.run(["sample", self.pid, "3", "-mayDie", "-file", os.path.join(self.out, f"{name}-{kind}-{index}-sample.txt")], capture_output=True, timeout=90)
+            self.sample(f"{name}-{kind}-{index}")
         self.keep(result)
+
+    def sample(self, name):
+        subprocess.run(["sample", self.pid, "3", "-mayDie", "-file", os.path.join(self.out, f"{name}-sample.txt")], capture_output=True, timeout=90)
 
     def answering(self, name, index):
         self.launch(name, False)
         time.sleep(20)
-        self.keep({"list": name, "kind": "silent command", "index": index, "cpu": self.busy(15)})
+        for kind in ("silent command", "silent command later"):
+            cpu = self.busy(15)
+            self.keep({"list": name, "kind": kind, "index": index, "cpu": cpu})
+            if (cpu or 0) > 25:
+                self.sample(f"{name}-silent-{index}")
         self.http("/fake/release", {"session_id": CHAT})
         time.sleep(5)
         self.http("/fake/send", {"session_id": CHAT, "text": "Расскажи подробно"})
@@ -119,7 +126,7 @@ class Speed:
     def write(self):
         rows = [(f"{kind} start: {title}", kind, key) for kind in ("cold", "cached")
                 for title, key in (("launch to first drawn message, s", "first"), ("longest main thread stall, ms", "stall"), ("all stalls over 100 ms, ms", "stalled"), ("CPU time spent, s", "spent"))]
-        rows += [(f"{kind}: app CPU, %", kind, "cpu") for kind in ("silent command", "text streaming")]
+        rows += [(f"{kind}: app CPU, %", kind, "cpu") for kind in ("silent command", "silent command later", "text streaming")]
         lines = ["## Chat list: new against old", "", "median (min–max, runs)", "", "| | New | Old |", "|---|---|---|"]
         lines += [f"| {title} | {self.middle('new', kind, key)} | {self.middle('old', kind, key)} |" for title, kind, key in rows]
         with open(os.path.join(self.out, "summary.md"), "w") as handle:
@@ -140,4 +147,4 @@ class Speed:
 
 
 if __name__ == "__main__":
-    Speed(*sys.argv[1:5]).run(int(os.environ.get("SPEED_ROUNDS") or 3), int(os.environ.get("SPEED_LIMIT") or 800))
+    Speed(*sys.argv[1:5]).run(int(os.environ.get("SPEED_ROUNDS") or 3), int(os.environ.get("SPEED_LIMIT") or 1000))
