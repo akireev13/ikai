@@ -29,6 +29,7 @@ private struct NativeListStyle: Equatable {
     let locale: Locale
     let weight: LegibilityWeight?
     let reduceMotion: Bool
+    let accessible: Bool
     let viewer: ObjectIdentifier?
 
     init(_ environment: EnvironmentValues) {
@@ -41,6 +42,7 @@ private struct NativeListStyle: Equatable {
         locale = environment.locale
         weight = environment.legibilityWeight
         reduceMotion = environment.accessibilityReduceMotion
+        accessible = environment.accessibilityEnabled
         viewer = environment.fileViewer.map { ObjectIdentifier($0) }
     }
 }

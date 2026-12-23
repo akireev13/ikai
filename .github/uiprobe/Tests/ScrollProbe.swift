@@ -140,6 +140,22 @@ final class ScrollProbe: ProbeCase {
         XCTAssertTrue(back, "The button did not bring the chat back to its running answer")
     }
 
+    func testMessagesAreReadAloud() throws {
+        try resetFake()
+        for chat in [chatA, chatC, chatA] {
+            launchHub(arguments: ["-AkaiOpenChat", chat, "-AkaiScrollLog", "YES"])
+            var found: [XCUIElementSnapshot] = []
+            let read = waitFor(20) {
+                found = nodes { $0.label.hasPrefix("Абзац ") || $0.label.hasPrefix("Вопрос ") }
+                return !found.isEmpty
+            }
+            note("\(chat): \(found.count) paragraphs for VoiceOver")
+            shot("read-\(chat)")
+            XCTAssertTrue(read, "The messages of \(chat) have no text for VoiceOver")
+            app.terminate()
+        }
+    }
+
     func testSendResponds() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
