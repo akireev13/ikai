@@ -85,18 +85,27 @@ class Live:
 
     def aloud(self, native):
         probe = self.probe
+        chat = "ses_scroll_a"
         probe.http("POST", "/fake/reset", {"scenario": "scroll"})
+        probe.launch("Light", "-aloud-first", extra=native, chat=chat)
+        view, found = probe.wait_for(lambda item: chat in item.rows, 30)
+        if found and not view.paragraphs:
+            cg.click(*view.rows[chat].center())
+        view, warm = probe.wait_for(lambda item: len(item.paragraphs) > 0, 30)
+        time.sleep(3)
+        probe.quit()
         activate, probe.activate = probe.activate, lambda: None
         try:
-            probe.launch("Light", "-aloud", extra=native, chat="ses_scroll_a")
+            probe.launch("Light", "-aloud", extra=native, chat=chat)
         finally:
             probe.activate = activate
-        time.sleep(10)
+        time.sleep(12)
+        shown = "native position" in self.log_text() and " frame " in self.log_text()
         view, found = probe.wait_for(lambda item: len(item.paragraphs) > 0, 20)
         probe.shot("aloud")
-        line = f"{len(view.paragraphs)} paragraphs in the accessibility tree of a chat that was open before anything asked for it"
-        self.results.append((found, "read aloud", line))
-        print("PASS" if found else "FAIL", "read aloud", line, flush=True)
+        line = f"{len(view.paragraphs)} paragraphs in the accessibility tree of a chat that was open before anything asked for it; the chat was drawn: {shown}, readable in the first launch: {warm}"
+        self.results.append((found and shown, "read aloud", line))
+        print("PASS" if found and shown else "FAIL", "read aloud", line, flush=True)
         probe.quit()
 
     def run(self):
