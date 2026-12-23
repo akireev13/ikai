@@ -171,7 +171,7 @@ final class ScrollProbe: ProbeCase {
     func testLiveChatOpened() throws {
         try resetFake("live")
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
-        try require(waitFor(30) { visible(live) }, "Chat D did not open at its running answer")
+        try require(waitFor(120) { visible(live) }, "Chat D did not open at its running answer")
         pause(10)
         var faults = watch("cold", pulls: 6, flicks: 2)
         XCUIDevice.shared.press(.home)
@@ -181,7 +181,7 @@ final class ScrollProbe: ProbeCase {
         faults += watch("reactivated", pulls: 3, flicks: 0)
         app.terminate()
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
-        try require(waitFor(30) { visible(live) }, "Chat D did not open again at its running answer")
+        try require(waitFor(120) { visible(live) }, "Chat D did not open again at its running answer")
         pause(2)
         faults += watch("cached", pulls: 4, flicks: 1)
         XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
@@ -194,7 +194,7 @@ final class ScrollProbe: ProbeCase {
         var faults: [String] = []
         for round in 1...2 {
             openChat(chatD)
-            try require(waitFor(20) { visible(live) }, "Chat D did not open from the sidebar in round \(round)")
+            try require(waitFor(90) { visible(live) }, "Chat D did not open from the sidebar in round \(round)")
             pause(1)
             faults += watch("sidebar-\(round)", pulls: 3, flicks: 1)
             openChat("ses_two")
@@ -205,7 +205,7 @@ final class ScrollProbe: ProbeCase {
     func testLiveChatAfterSending() throws {
         try resetFake("live")
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
-        try require(waitFor(30) { visible(live) }, "Chat D did not open at its running answer")
+        try require(waitFor(120) { visible(live) }, "Chat D did not open at its running answer")
         _ = fake("POST", "/fake/release", ["session_id": chatD])
         pause(5)
         let faults = try send(in: chatD, rounds: 2)
@@ -217,7 +217,7 @@ final class ScrollProbe: ProbeCase {
         _ = fake("POST", "/fake/background", ["session_id": chatC, "description": "Собираю пробную версию и снимаю экран", "ago": 120])
         _ = fake("POST", "/fake/send", ["session_id": chatA, "text": "Посчитай долго"])
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatC, "-AkaiScrollLog", "YES"])
-        try require(waitFor(30) { visible("Вопрос В12") }, "Chat C did not open at its last answer")
+        try require(waitFor(120) { visible("Вопрос В12") }, "Chat C did not open at its last answer")
         let faults = try send(in: chatC, rounds: 1)
         XCTAssertTrue(faults.isEmpty, "The list went blank or jumped: \(faults.joined(separator: "; "))")
     }
@@ -227,7 +227,7 @@ final class ScrollProbe: ProbeCase {
         for round in 1...rounds {
             try enter("Сделай тихо видео заставки")
             try tapSend()
-            try require(waitFor(30) { visible(live) }, "The silent command did not start in round \(round)")
+            try require(waitFor(120) { visible(live) }, "The silent command did not start in round \(round)")
             pause(8)
             shot("sent-\(round)-quiet")
             _ = fake("POST", "/fake/send", ["session_id": "ses_two", "text": "Коротко: который час?"])

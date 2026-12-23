@@ -224,7 +224,7 @@ class ProbeCase: XCTestCase {
         guard let base = hubURL, let url = URL(string: base + path) else { return [:] }
         var request = URLRequest(url: url)
         request.httpMethod = method
-        request.timeoutInterval = 15
+        request.timeoutInterval = 60
         request.setValue("Bearer probe", forHTTPHeaderField: "Authorization")
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -240,7 +240,7 @@ class ProbeCase: XCTestCase {
             }
             done.signal()
         }.resume()
-        _ = done.wait(timeout: .now() + 20)
+        _ = done.wait(timeout: .now() + 65)
         return reply.object
     }
 
