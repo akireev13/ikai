@@ -75,6 +75,7 @@ final class ScrollSampler: NSObject {
     private let rows = NSHashTable<SampledRowView>.weakObjects()
     private var link: CADisplayLink?
     private var written = ""
+    private var ticked: CFTimeInterval = 0
 
     func track(_ view: SampledRowView) {
         guard view.window != nil else { return }
@@ -90,6 +91,11 @@ final class ScrollSampler: NSObject {
     }
 
     @objc private func tick(_ link: CADisplayLink) {
+        let now = CACurrentMediaTime()
+        if ticked > 0, now - ticked > 0.1 {
+            ScrollLog.note("stall \(Int((now - ticked) * 1000))")
+        }
+        ticked = now
         var places: [(min: CGFloat, max: CGFloat, text: String)] = []
         var head = ""
         for view in rows.allObjects where view.window != nil {

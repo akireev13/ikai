@@ -23,6 +23,7 @@ jobs:
           case "$GITHUB_REF_NAME" in
             check/perf-mac-*) echo 'list=["macos"]' >> "$GITHUB_OUTPUT" ;;
             check/perf-ios-*) echo 'list=["ios"]' >> "$GITHUB_OUTPUT" ;;
+            check/perf-list-*) echo 'list=["list"]' >> "$GITHUB_OUTPUT" ;;
             *) echo 'list=["macos","ios"]' >> "$GITHUB_OUTPUT" ;;
           esac
 
@@ -43,7 +44,7 @@ jobs:
           key: spm-${{ hashFiles('Akai.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
 
       - name: Perf
-        run: .github/scripts/perf.sh ${{ matrix.platform }}
+        run: ${{ matrix.platform == 'list' && '.github/scripts/list-speed.sh' || format('.github/scripts/perf.sh {0}', matrix.platform) }}
 
       - uses: actions/upload-artifact@v4
         if: always()

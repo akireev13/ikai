@@ -2,21 +2,23 @@
 set -euo pipefail
 
 selection=${1:-all}
+phase=${2:-all}
+name=${3:-probe}
 iterations=""
 if [[ "$selection" == *--x[0-9]* ]]; then
   iterations=${selection##*--x}
   iterations=${iterations%%[!0-9]*}
 fi
 lazy=0
-if [[ "$selection" == *--*lazy* ]]; then
+if [[ "$selection" == *--*lazy* ]] || [ "$name" = probe-old ]; then
   lazy=1
 fi
 selection=${selection%%--*}
 root="$PWD"
 probe="$root/.github/uiprobe"
-out="$root/probe"
-channel="$root/.probe-channel"
-results="$root/.probe.xcresult"
+out="$root/$name"
+channel="$root/.$name-channel"
+results="$root/.$name.xcresult"
 rm -rf "$out" "$channel" "$results"
 mkdir -p "$out" "$channel"
 
@@ -52,6 +54,7 @@ if [ "$selection" != all ]; then
 fi
 echo "Selection: ${selection} -> ${only[*]+${only[*]}}"
 
+if [ "$phase" != test ]; then
 command -v xcodegen >/dev/null || brew install xcodegen
 (cd "$probe" && xcodegen generate --quiet)
 
@@ -76,14 +79,21 @@ xcrun simctl list devices available | grep -B40 "$device" | grep -E "^--|$device
 echo "Simulator: $device"
 xcrun simctl boot "$device" || true
 xcrun simctl bootstatus "$device" -b
-xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
 xcrun simctl status_bar "$device" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
 xcrun simctl ui "$device" appearance light
+
+xcodebuild build-for-testing -project "$probe/UIProbe.xcodeproj" -scheme UIProbe -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$root/.build-probe" COMPILER_INDEX_STORE_ENABLE=NO | xcbeautify --renderer github-actions
+printf '%s' "$device" > "$root/.probe-device"
+fi
+if [ "$phase" = prepare ]; then
+  exit 0
+fi
+device=$(cat "$root/.probe-device")
+xcrun simctl uninstall "$device" dev.kireyeu.ikai || true
+xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
 xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
 sleep 15
 xcrun simctl terminate "$device" dev.kireyeu.ikai || true
-
-xcodebuild build-for-testing -project "$probe/UIProbe.xcodeproj" -scheme UIProbe -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$root/.build-probe" COMPILER_INDEX_STORE_ENABLE=NO | xcbeautify --renderer github-actions
 
 serve() {
   local recorder=""
@@ -184,13 +194,14 @@ fi
 
 runner_ip=$(curl -s --max-time 10 https://api.ipify.org || true)
 left=$((${PROBE_LIMIT:-1980} - SECONDS))
+marker=".$name.xcresult"
 (
   sleep "$((left > 300 ? left : 300))"
   echo "::error::The probe ran out of time, stopping the tests"
   touch "$out/out-of-time"
-  pkill -INT -f "xcodebuild test-without-building" || true
+  pkill -INT -f "xcodebuild test-without-building.*$marker" || true
   sleep 25
-  pkill -KILL -f "xcodebuild test-without-building" || true
+  pkill -KILL -f "xcodebuild test-without-building.*$marker" || true
 ) &
 watchdog=$!
 set +e

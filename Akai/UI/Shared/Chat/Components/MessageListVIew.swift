@@ -28,6 +28,7 @@ enum ScrollLog {
             }
             handle = try? FileHandle(forWritingTo: url)
             _ = try? handle?.seekToEnd()
+            try? handle?.write(contentsOf: Data(String(format: "%8.3f clock %.3f\n", Date().timeIntervalSince(start), Date().timeIntervalSince1970).utf8))
         }
         try? handle?.write(contentsOf: Data(line.utf8))
     }

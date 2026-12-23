@@ -14,7 +14,7 @@ permissions:
 jobs:
   probe:
     runs-on: ${{ contains(github.ref_name, '-ios27') && 'xcode-27' || 'macos-26' }}
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -29,16 +29,33 @@ jobs:
           echo "DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer" >> "$GITHUB_ENV"
           xcrun simctl list devices available | head -60
 
+      - name: Prepare
+        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" prepare
+
       - name: Probe
-        timeout-minutes: 36
         env:
           AKAI_E2E_KEY: ${{ secrets.AKAI_E2E_KEY }}
-        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}"
+          PROBE_LIMIT: ${{ contains(github.ref_name, '-both') && '600' || '1320' }}
+        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" test
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: probe
           path: probe
+          if-no-files-found: warn
+          retention-days: 3
+
+      - name: The same with the old list
+        if: ${{ !cancelled() && contains(github.ref_name, '-both') }}
+        env:
+          PROBE_LIMIT: 600
+        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" test probe-old
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && contains(github.ref_name, '-both') }}
+        with:
+          name: probe-old
+          path: probe-old
           if-no-files-found: warn
           retention-days: 3
