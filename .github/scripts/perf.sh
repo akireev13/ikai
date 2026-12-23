@@ -34,7 +34,7 @@ curl -sf "$fake_url/health" >/dev/null
 
 flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePackagesDirPath .spm -derivedDataPath .build COMPILER_INDEX_STORE_ENABLE=NO
   SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule GCC_OPTIMIZATION_LEVEL=s)
-arguments=(-AkaiHubURL "$fake_url" -AkaiHubKey perf -AkaiOpenChat ses_perf -AkaiPerfQuit YES -AppleLanguages "(ru)" -AppleLocale ru_RU)
+arguments=(-AkaiHubURL "$fake_url" -AkaiHubKey perf -AkaiOpenChat ses_perf -AkaiPerfQuit YES -AkaiPerfPlan thinking -AkaiPerfSettle 10 -AppleLanguages "(ru)" -AppleLocale ru_RU)
 
 if [ "$platform" = macos ]; then
   xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS=.github/e2e/Akai-e2e.entitlements | xcbeautify --renderer github-actions
@@ -100,7 +100,8 @@ recorder=""
 
 profile() {
   local name=$1 seconds=$2
-  sudo xctrace record --template "Time Profiler" --attach "$pid" --time-limit "${seconds}s" --output "$out/$name.trace" --no-prompt > "$out/$name-xctrace.log" 2>&1 &
+  if [ "$platform" = macos ]; then target=(); else target=(--device "$device"); fi
+  sudo xctrace record --template "Time Profiler" "${target[@]}" --attach "$pid" --time-limit "${seconds}s" --output "$out/$name.trace" --no-prompt > "$out/$name-xctrace.log" 2>&1 &
   recorder=$!
 }
 
@@ -159,8 +160,7 @@ measure() {
   if [ "$profiled" = yes ]; then
     wait_phase idle 120 && profile "$name" 110
   else
-    wait_phase after-scroll 240 && sleep 4 && shot "$name-mid"
-    wait_phase scroll-after-reload 240 && sleep 12 && shot "$name-after-reload"
+    wait_phase thinking 240 && sleep 12 && shot "$name-mid"
   fi
   for _ in $(seq 1 600); do
     kill -0 "$pid" 2>/dev/null || break
@@ -180,7 +180,6 @@ measure() {
 for run in $(seq 1 "$runs"); do
   measure "run$run"
 done
-measure profile yes
 
 python3 "$root/.github/perf/report.py" "$out" > "$out/summary.md"
 cat "$out/summary.md"
