@@ -131,6 +131,11 @@ struct ApplicationEntry: View {
         } message: {
             Text(pairingError ?? "")
         }
+        .alert(String(localized: "Couldn't change the chat"), isPresented: Binding(get: { conversationStore.chatFailure != nil }, set: { if !$0 { conversationStore.chatFailure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(conversationStore.chatFailure ?? "")
+        }
         .environment(\.openURL, OpenURLAction { url in
             Browser.handle(url)
         })

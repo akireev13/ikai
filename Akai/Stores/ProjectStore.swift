@@ -231,16 +231,23 @@ final class ProjectStore {
     }
 
     func importSkill(_ project: HubProject, from url: URL) async throws {
-        guard let item = Self.uploadItem(url) else { throw HubError.invalidResponse }
+        let item = try await Self.uploadItem(url)
         try await run(project.id) { client in
             try await client.importProjectSkill(project.id, item: item)
         }
     }
 
     func addFiles(_ project: HubProject, urls: [URL]) async throws {
-        let items = urls.compactMap(Self.uploadItem)
-        guard !items.isEmpty else { return }
+        let loaded = await Task.detached(priority: .userInitiated) { urls.map(AttachmentLoader.readScoped) }.value
+        let items = loaded.filter { $0.problem == nil }.map { HubUploadItem(data: $0.data, filename: $0.name, mime: $0.mime) }
         try await addFiles(project, items: items)
+        try Self.check(loaded)
+    }
+
+    nonisolated static func check(_ loaded: [LoadedAttachment]) throws {
+        let failed = loaded.compactMap { item in item.problem.map { $0.text(item.name) } }
+        guard !failed.isEmpty else { return }
+        throw AttachmentError(text: failed.joined(separator: "\n"))
     }
 
     func addFiles(_ project: HubProject, items: [HubUploadItem]) async throws {
@@ -478,15 +485,10 @@ final class ProjectStore {
         }
     }
 
-    private static func uploadItem(_ url: URL) -> HubUploadItem? {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer {
-            if scoped {
-                url.stopAccessingSecurityScopedResource()
-            }
-        }
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return HubUploadItem(data: data, filename: url.lastPathComponent, mime: FileTypes.mime(for: url))
+    private static func uploadItem(_ url: URL) async throws -> HubUploadItem {
+        let loaded = await Task.detached(priority: .userInitiated) { AttachmentLoader.readScoped(url) }.value
+        try check([loaded])
+        return HubUploadItem(data: loaded.data, filename: loaded.name, mime: loaded.mime)
     }
 }
 

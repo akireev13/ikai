@@ -25,6 +25,8 @@ class ProbeCase: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: ProbeCase.bundleIdentifier)
     private var shots = 0
 
+    var records: Bool { true }
+
     var testName: String {
         let parts = name.split(separator: " ")
         guard parts.count > 1 else { return name }
@@ -39,7 +41,9 @@ class ProbeCase: XCTestCase {
         try super.setUpWithError()
         continueAfterFailure = false
         shots = 0
-        host("record", probeName)
+        if records {
+            host("record", probeName)
+        }
     }
 
     override func tearDownWithError() throws {

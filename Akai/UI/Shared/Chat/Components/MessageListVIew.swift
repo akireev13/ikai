@@ -12,15 +12,76 @@ import SwiftUI
 import AppKit
 #endif
 
+#if os(iOS)
+import UIKit
+#endif
+
+#if DEBUG && os(iOS)
+@MainActor
+final class ScrollSampler: NSObject {
+    static let shared = ScrollSampler()
+    weak var tracker: ChatScrollTracker?
+    private var link: CADisplayLink?
+    private weak var scroll: UIScrollView?
+    private var previous = ""
+
+    func start(_ tracker: ChatScrollTracker) {
+        guard ScrollLog.enabled else { return }
+        self.tracker = tracker
+        scroll = nil
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    private func find(in view: UIView) -> UIScrollView? {
+        var best: UIScrollView?
+        var queue = [view]
+        while let next = queue.popLast() {
+            if let candidate = next as? UIScrollView, candidate.bounds.height > 400, candidate.contentSize.height > (best?.contentSize.height ?? 0) {
+                best = candidate
+            }
+            queue.append(contentsOf: next.subviews)
+        }
+        return best
+    }
+
+    @objc private func tick() {
+        if scroll?.window == nil {
+            scroll = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first.flatMap(find)
+        }
+        guard let scroll, let tracker else { return }
+        let top = scroll.contentOffset.y + scroll.adjustedContentInset.top
+        let bottom = scroll.contentOffset.y + scroll.bounds.height - scroll.adjustedContentInset.bottom
+        let beyond = bottom - max(scroll.contentSize.height, scroll.bounds.height - scroll.adjustedContentInset.top - scroll.adjustedContentInset.bottom)
+        let shown = tracker.rows.filter { tracker.shows($0.key) && $0.value.maxY > top && $0.value.minY < bottom }.values.sorted { $0.minY < $1.minY }
+        var hole: CGFloat = 0
+        var edge = top
+        for frame in shown {
+            hole = max(hole, frame.minY - edge)
+            edge = max(edge, frame.maxY)
+        }
+        hole = max(hole, bottom - edge)
+        let places = tracker.rows.filter { tracker.shows($0.key) && $0.value.maxY > top && $0.value.minY < bottom }.sorted { $0.value.minY < $1.value.minY }
+            .map { "\($0.key.suffix(6)):\(Int(($0.value.minY - top).rounded()))" }.joined(separator: ",")
+        let text = String(format: "o=%.0f c=%.0f beyond=%.0f hole=%.0f rows=%d drag=%d dec=%d at=%@", scroll.contentOffset.y, scroll.contentSize.height, beyond, hole, shown.count,
+                          scroll.isDragging ? 1 : 0, scroll.isDecelerating ? 1 : 0, places)
+        guard text != previous else { return }
+        previous = text
+        ScrollLog.note("real " + text)
+    }
+}
+#endif
+
 #if DEBUG
 enum ScrollLog {
     static let enabled = UserDefaults.standard.bool(forKey: "AkaiScrollLog")
-    private static let start = Date()
 
     static func note(_ text: @autoclosure () -> String) {
         guard enabled else { return }
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe-scroll.txt")
-        let line = String(format: "%8.3f ", Date().timeIntervalSince(start)) + text() + "\n"
+        let line = String(format: "%10.3f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100000)) + text() + "\n"
         if let handle = try? FileHandle(forWritingTo: url) {
             handle.seekToEndOfFile()
             handle.write(Data(line.utf8))
@@ -31,6 +92,10 @@ enum ScrollLog {
     }
 }
 #endif
+
+enum ListVariant {
+    static let name = UserDefaults.standard.string(forKey: "AkaiListVariant") ?? "mixed"
+}
 
 struct ChatScrollMark: Equatable {
     var id: String
@@ -104,6 +169,7 @@ struct MessageListView: View, Equatable {
     @State private var restoring = false
     @State private var tracker = ChatScrollTracker()
     @State private var held: String?
+    @State private var tailStart: String?
     @Environment(\.windowWidth) private var windowWidth
     @StateObject private var speechSynthesizer = SpeechSynthesizer.shared
 
@@ -141,12 +207,36 @@ struct MessageListView: View, Equatable {
     }
 
     private var settled: Int {
+        if let tailStart, let index = messages.lastIndex(where: { $0.id == tailStart }) {
+            return index
+        }
         let start = max(0, messages.count - 4)
         return messages[start...].firstIndex { !$0.done || $0.id == held } ?? messages.count
     }
 
+    private func anchorTail(at id: String?) {
+        guard let id, let index = messages.lastIndex(where: { $0.id == id }) else { return }
+        if let tailStart, let current = messages.lastIndex(where: { $0.id == tailStart }), current <= index, messages.count - current <= 40 {
+            return
+        }
+        tailStart = id
+    }
+
     @ViewBuilder
     private var stack: some View {
+        if ListVariant.name == "lazy" {
+            LazyVStack(spacing: 0) {
+                ForEach(messages) { message in
+                    row(message)
+                }
+            }
+        } else if ListVariant.name == "plain" {
+            VStack(spacing: 0) {
+                ForEach(messages) { message in
+                    row(message)
+                }
+            }
+        } else {
         VStack(spacing: 0) {
             LazyVStack(spacing: 0) {
                 ForEach(messages[..<settled]) { message in
@@ -156,6 +246,7 @@ struct MessageListView: View, Equatable {
             ForEach(messages[settled...]) { message in
                 row(message)
             }
+        }
         }
     }
 
@@ -215,6 +306,9 @@ struct MessageListView: View, Equatable {
                 jumpToLatest(scrollViewProxy)
             })
             .onAppear {
+#if DEBUG && os(iOS)
+                ScrollSampler.shared.start(tracker)
+#endif
                 position(scrollViewProxy)
             }
             .onDisappear {
@@ -248,6 +342,7 @@ struct MessageListView: View, Equatable {
                 }
             }
             .onChange(of: live, initial: true) { _, new in
+                anchorTail(at: new)
                 guard held != nil else {
                     held = new
                     return
@@ -271,7 +366,8 @@ struct MessageListView: View, Equatable {
                     scrollViewProxy.scrollTo(messages.last?.id, anchor: .bottom)
                 }
             }
-            .onChange(of: messages.last?.prompts.count) {
+            .onChange(of: messages.last?.prompts.count) { old, new in
+                guard (new ?? 0) > (old ?? 0), following || tracker.near else { return }
                 following = true
                 settleAtEnd(scrollViewProxy)
             }
