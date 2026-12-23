@@ -83,11 +83,28 @@ class Live:
             probe.http("POST", "/fake/send", {"text": text, "session_id": CHAT})
         time.sleep(14)
 
+    def aloud(self, native):
+        probe = self.probe
+        probe.http("POST", "/fake/reset", {"scenario": "scroll"})
+        activate, probe.activate = probe.activate, lambda: None
+        try:
+            probe.launch("Light", "-aloud", extra=native, chat="ses_scroll_a")
+        finally:
+            probe.activate = activate
+        time.sleep(10)
+        view, found = probe.wait_for(lambda item: len(item.paragraphs) > 0, 20)
+        probe.shot("aloud")
+        line = f"{len(view.paragraphs)} paragraphs in the accessibility tree of a chat that was open before anything asked for it"
+        self.results.append((found, "read aloud", line))
+        print("PASS" if found else "FAIL", "read aloud", line, flush=True)
+        probe.quit()
+
     def run(self):
         probe = self.probe
         native = () if "-lazy" not in os.environ.get("GITHUB_REF_NAME", "") else ("-AkaiNativeList", "NO")
-        probe.http("POST", "/fake/reset", {"scenario": "live"})
         try:
+            self.aloud(native)
+            probe.http("POST", "/fake/reset", {"scenario": "live"})
             for name in ("cold", "cached"):
                 probe.launch("Dark", f"-{name}", extra=native, chat=CHAT)
                 self.seen = 0
