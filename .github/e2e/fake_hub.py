@@ -125,6 +125,8 @@ def behaviour_of(text):
     low = (text or "").lower()
     if "в фоне" in low or "background" in low:
         return "background"
+    if "тихо" in low or "silent" in low:
+        return "silent"
     if "долго" in low or "hold" in low:
         return "hold"
     if "подробно" in low:
@@ -680,6 +682,33 @@ def play_hold(script):
     script.say(hold_answer(run.topic, run.text), seconds=2.4)
 
 
+def play_silent(script):
+    run = script.run
+    script.think("Сначала напишу скрипт, потом запущу долгую команду.")
+    script.say("Взял 2, свет из середины. Дальше делаю две вещи сразу. Ставлю в пробную версию все три состояния виджета и Дока и рисую видео заставки.\n\n", seconds=1.0)
+    for step in range(1, 10):
+        script.tool("Bash", f"Смотрю код, шаг {step}", seconds=0.6)
+    script.say("Код виджета и Дока готов. Запускаю пробную сборку для снимков и рисую видео.", seconds=0.8)
+    script.tool("Write", "anim_video.py", seconds=0.6)
+    tool_id = "toolu_" + uuid.uuid4().hex[:24]
+    label = LABELS.get(run.language, LABELS["ru"]).get("Bash", "Bash")
+    preview = "Рисую видео новой заставки"
+    with COND:
+        script.check()
+        run.parts.append({"type": "tool", "id": tool_id, "name": "Bash", "input": {}, "status": "running", "label": label, "preview": preview})
+        run.publish("tool.started", {"id": tool_id, "name": "Bash", "input": {}, "label": label, "preview": preview})
+    while not script.released():
+        script.sleep(1.0)
+    with COND:
+        script.check()
+        for part in run.parts:
+            if part["type"] == "tool" and part["id"] == tool_id:
+                part["status"] = "completed"
+        run.publish("tool.completed", {"id": tool_id, "name": "Bash", "ok": True, "output": "", "label": label, "preview": preview})
+        run.steps += 1
+    script.say("Видео готово, лежит в чате.", seconds=1.0)
+
+
 def play_question(script):
     run = script.run
     topic = run.topic if run.topic in QUESTIONS else "generic"
@@ -798,7 +827,7 @@ def play_limit(script):
         run.limit = {"window": refusal.get("window"), "resets_at": resets_at, "text": text}
 
 
-PLAYS = {"long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
+PLAYS = {"long": play_long, "hold": play_hold, "silent": play_silent, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
          "limit": play_limit}
 
 
@@ -2047,6 +2076,50 @@ def seed_photo_chat(state):
     row["updated"] = now - 2 * 60
 
 
+LONG_CHAT = "ses_long"
+LONG_SHEETS = {}
+
+
+def long_sheet(kind):
+    if kind not in LONG_SHEETS:
+        width, height = 1998, 1024
+        paper = bytes((244, 239 - kind, 230)) * width
+        card = b"".join(bytes((255, 253, 250)) * 420 + bytes((40, 34 + kind * 20, 28)) * 170 + bytes((244, 239, 230)) * 76 for _ in range(3))
+        rows = b"".join(b"\x00" + (card if y % 340 > 60 else paper) for y in range(height))
+        def chunk(name, data):
+            return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data) & 0xFFFFFFFF)
+        LONG_SHEETS[kind] = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                             + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
+    return LONG_SHEETS[kind]
+
+
+def seed_long_chat(state, turns=70):
+    now = time.time()
+    created = now - turns * 300
+    row = state.add_session(LONG_CHAT, "Новое лицо", created)
+    row["level"] = "opus"
+    lengths = [2, 1, 5, 3, 12, 1, 4, 2, 18, 3]
+    at = created + 60
+    for number in range(1, turns + 1):
+        run_id = new_id("run")
+        question = "2" if number % 3 == 0 else f"Вопрос Л-{number}: какой вариант лучше?"
+        state.add_message(new_id("msg"), LONG_CHAT, "user", {"text": question, "attachments": []}, run_id=run_id, created=at)
+        parts = [{"type": "tool", "id": "toolu_" + uuid.uuid4().hex[:24], "name": "Bash", "input": {}, "status": "completed",
+                  "label": LABELS["ru"]["Bash"], "preview": f"шаг {index}"} for index in range(number % 5 * 4)]
+        parts.append({"type": "text", "text": scroll_answer("Л", number, lengths[number % len(lengths)]) + "\n\nКакой номер?"})
+        files = [state.put_chat_file(f"out/Нерон, лист {number}.png", long_sheet(number % 3), at=at + 20)] if number % 3 == 1 else []
+        state.add_message(new_id("msg"), LONG_CHAT, "assistant", {"parts": parts, "files": files, "model": "Opus", "status": "completed", "usage": None},
+                          run_id=run_id, created=at + 25)
+        at += 280
+    row["updated"] = now - 90
+
+
+def scenario_long(state):
+    scenario_probe(state)
+    seed_scroll_chat(state, "ses_scroll_a", "Переезд в Лиссабон по шагам", 1, "А", 16)
+    seed_long_chat(state)
+
+
 def scenario_scroll(state):
     scenario_probe(state)
     seed_scroll_chat(state, "ses_scroll_b", "Ремонт кухни по шагам", 3, "Б", 12)
@@ -2054,7 +2127,7 @@ def scenario_scroll(state):
     seed_scroll_chat(state, "ses_scroll_a", "Переезд в Лиссабон по шагам", 1, "А", 16)
 
 
-SCENARIOS = {"scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
+SCENARIOS = {"long": scenario_long, "scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
 
 
 class Hub:
@@ -2075,6 +2148,7 @@ class Hub:
 
 
 HUB = None
+HEALTH = {"ok": True}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2167,7 +2241,13 @@ class Handler(BaseHTTPRequestHandler):
         return self.error(404, "not_found", "Not Found")
 
     def health(self):
+        if not HEALTH["ok"]:
+            return self.error(503, "unavailable", "Down for the probe")
         self.send_json(200, {"status": "ok", "platform": "claude-hub"})
+
+    def fake_health(self):
+        HEALTH["ok"] = self.data.get("ok") is not False
+        self.send_json(200, {"ok": HEALTH["ok"]})
 
     def capabilities(self):
         self.send_json(200, {
@@ -3242,7 +3322,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(400, "invalid_params", "run_id or session_id is required")
             released = []
             for run in targets:
-                if (run.behaviour == "hold" or run.hold) and not run.done and not run.released:
+                if (run.behaviour in ("hold", "silent") or run.hold) and not run.done and not run.released:
                     run.released = True
                     released.append(run.id)
             COND.notify_all()
@@ -3417,6 +3497,7 @@ ROUTES = [
     route("POST", r"/x/pair", Handler.pair),
     route("POST", r"/x/auth/google", Handler.pair),
     route("POST", r"/fake/reset", Handler.fake_reset),
+    route("POST", r"/fake/health", Handler.fake_health),
     route("POST", r"/fake/send", Handler.fake_send),
     route("POST", r"/fake/release", Handler.fake_release),
     route("POST", r"/fake/joins", Handler.fake_joins),
@@ -3450,6 +3531,17 @@ def main():
     HUB = Hub(options.scenario, max(1, options.person_runs), options.join)
     server = ThreadingHTTPServer((options.host, options.port), Handler)
     server.daemon_threads = True
+
+    def watch():
+        while True:
+            before = time.monotonic()
+            time.sleep(1)
+            late = time.monotonic() - before - 1
+            if late > 2:
+                sys.stderr.write(f"{time.strftime('%H:%M:%S')} STALL {late:.1f}s\n")
+                sys.stderr.flush()
+
+    threading.Thread(target=watch, daemon=True).start()
     sys.stderr.write(f"fake hub on http://{options.host}:{options.port} scenario={options.scenario} join={options.join}\n")
     sys.stderr.flush()
     try:
