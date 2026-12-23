@@ -17,6 +17,18 @@ struct NeronWidgetStyle {
         dark ? NeronActivityStyle.gold : NeronActivityStyle.color(0xB8862E)
     }
 
+    var green: Color {
+        NeronActivityStyle.color(dark ? 0x7ED39A : 0x3E8E5A)
+    }
+
+    var goldFill: Color {
+        NeronActivityStyle.gold.opacity(dark ? 0.2 : 0.3)
+    }
+
+    var greenFill: Color {
+        green.opacity(0.18)
+    }
+
     var rule: Color {
         dark ? NeronActivityStyle.color(0xF1ECE4).opacity(0.12) : NeronActivityStyle.color(0x000000).opacity(0.08)
     }
@@ -29,10 +41,49 @@ struct NeronWidgetStyle {
 }
 
 struct NeronWidgetBackground: View {
+    var state: NeronWidgetChat.State?
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        Rectangle().fill(NeronWidgetStyle(dark: scheme == .dark).background)
+        let style = NeronWidgetStyle(dark: scheme == .dark)
+        Rectangle()
+            .fill(style.background)
+            .overlay {
+                if let state {
+                    NeronWidgetGlow(state: state, style: style, shape: ContainerRelativeShape(), line: 3)
+                }
+            }
+    }
+}
+
+struct NeronWidgetGlow<Outline: InsettableShape>: View {
+    let state: NeronWidgetChat.State
+    let style: NeronWidgetStyle
+    let shape: Outline
+    var line: CGFloat = 1.5
+
+    var body: some View {
+        switch state {
+        case .waiting, .thinking:
+            lit(fill: style.goldFill, rim: style.gold.opacity(0.5))
+        case .background:
+            shape
+                .strokeBorder(style.gold, lineWidth: line)
+                .widgetAccentable()
+        case .unread:
+            lit(fill: style.greenFill, rim: style.green.opacity(0.5))
+        case .idle:
+            EmptyView()
+        }
+    }
+
+    private func lit(fill: Color, rim: Color) -> some View {
+        shape
+            .fill(fill)
+            .overlay {
+                shape.strokeBorder(rim, lineWidth: line)
+            }
+            .widgetAccentable()
     }
 }
 
@@ -50,7 +101,7 @@ enum NeronWidgetMood {
         switch snapshot.lead?.state {
         case .waiting:
             self = .waiting
-        case .thinking:
+        case .thinking, .background:
             self = .thinking
         case .unread:
             self = .done
@@ -68,12 +119,9 @@ struct NeronWidgetFace: View {
     var body: some View {
         let dark = scheme == .dark
         ZStack {
-            if let accent = accent(dark: dark) {
-                Canvas { context, canvas in
-                    Self.fit(&context, canvas)
-                    NeronFace.glow(&context, accent.spots, color: accent.color)
-                }
-                .widgetAccentable()
+            if mood == .thinking {
+                NeronGlow(dark: dark, side: size)
+                    .widgetAccentable()
             }
             Canvas { context, canvas in
                 Self.fit(&context, canvas)
@@ -82,21 +130,37 @@ struct NeronWidgetFace: View {
                     context.fill(line, with: ink)
                 }
             }
+            if mood == .thinking {
+                Canvas { context, canvas in
+                    Self.fit(&context, canvas)
+                    NeronFace.embers(&context, dark: dark)
+                }
+                .widgetAccentable()
+            }
+            if let color = bubble(dark: dark) {
+                Canvas { context, canvas in
+                    Self.fit(&context, canvas)
+                    NeronFace.bubble(&context, color: color)
+                }
+                .widgetAccentable()
+                Canvas { context, canvas in
+                    Self.fit(&context, canvas)
+                    NeronFace.bubbleMark(&context, check: mood == .done)
+                }
+            }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
-    private func accent(dark: Bool) -> (spots: [NeronFace.Glow], color: Color)? {
+    private func bubble(dark: Bool) -> Color? {
         switch mood {
-        case .calm:
+        case .calm, .thinking:
             return nil
-        case .thinking:
-            return (NeronFace.eyeGlow, NeronFace.gold(dark: dark))
         case .waiting:
-            return (NeronFace.mouthGlow, NeronFace.gold(dark: dark))
+            return NeronFace.gold(dark: dark)
         case .done:
-            return (NeronFace.eyeGlow, NeronFace.color(dark ? 0x7ED39A : 0x3E8E5A))
+            return NeronFace.green(dark: dark)
         }
     }
 
@@ -162,6 +226,8 @@ struct NeronWidgetSummary: View {
                 Text("Waiting for you", tableName: "Activity")
             case .thinking:
                 Text("Thinking…", tableName: "Activity")
+            case .background:
+                Text("In background…", tableName: "Activity")
             case .unread:
                 Text("Done", tableName: "Activity")
             case .idle, nil:
@@ -236,8 +302,9 @@ struct NeronWidgetMedium: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { index, chat in
                         if index > 0 {
                             Rectangle()
-                                .fill(style.rule)
+                                .fill(chat.state == .idle && rows[index - 1].state == .idle ? style.rule : .clear)
                                 .frame(height: 1)
+                                .padding(.vertical, 1.5)
                         }
                         if let url = NeronActivityAttributes.link(chat.id) {
                             Link(destination: url) {
@@ -271,7 +338,11 @@ struct NeronWidgetRow: View {
                 .lineLimit(1)
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 44)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, minHeight: 32, maxHeight: 44)
+        .background {
+            NeronWidgetGlow(state: chat.state, style: style, shape: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -291,9 +362,15 @@ struct NeronWidgetRow: View {
                 .foregroundStyle(style.gold)
                 .widgetAccentable()
                 .accessibilityLabel(Text("Thinking…", tableName: "Activity"))
+        case .background:
+            Image(systemName: "ellipsis")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(style.gold)
+                .widgetAccentable()
+                .accessibilityLabel(Text("In background…", tableName: "Activity"))
         case .unread:
             Circle()
-                .fill(style.gold)
+                .fill(style.green)
                 .frame(width: 8, height: 8)
                 .widgetAccentable()
                 .accessibilityLabel(Text("Done", tableName: "Activity"))
