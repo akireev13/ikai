@@ -19,7 +19,7 @@ class Machine:
         base = (ctypes.c_uint32 * 2)()
         self.lib.mach_timebase_info(base)
         self.tick = base[0] / base[1] / 1e9
-        self.place, self.dumps, self.past, self.used, self.pages = 0, 0, None, {}, {}
+        self.place, self.past, self.used, self.pages = 0, None, {}, {}
 
     def usage(self, pid):
         room = (ctypes.c_uint8 * 512)()
@@ -60,16 +60,6 @@ class Machine:
             self.place = handle.tell()
         return max([int(value) for value in re.findall(r" stall (\d+)", text)], default=0)
 
-    def dump(self, pid):
-        self.dumps += 1
-        name = os.path.join(self.out, f"stall-{self.dumps}")
-        began = time.strftime("%T")
-        done = subprocess.run(["sudo", "-n", "spindump", str(pid), "4", "10", "-onlyTarget", "-timeline", "-noBinary", "-o", name + "-spindump.txt"], capture_output=True, text=True, timeout=120)
-        subprocess.run(["sudo", "-n", "chmod", "644", name + "-spindump.txt"], capture_output=True, timeout=30)
-        if done.returncode != 0:
-            subprocess.run(["sample", str(pid), "3", "-mayDie", "-file", name + "-sample.txt"], capture_output=True, timeout=120)
-        self.keep({"dump": self.dumps, "began": began, "code": done.returncode, "error": done.stderr[-200:]})
-
     def keep(self, row):
         with open(os.path.join(self.out, "machine.txt"), "a") as handle:
             handle.write(json.dumps({"at": time.strftime("%T"), **row}) + "\n")
@@ -92,9 +82,6 @@ class Machine:
                               "footprint": round(app["footprint"] / 1e6), "resident": round(app["resident"] / 1e6)}
             self.keep(row)
         self.past, self.used, self.pages = (now, pid, app), processes, pages
-        if pid and stalled > 1500 and self.dumps < 3:
-            self.dump(pid)
-            self.past = None
 
     def run(self):
         while True:

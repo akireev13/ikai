@@ -38,3 +38,5 @@ schemes:
         ProbeTests: [test]
     test:
       targets: [ProbeTests]
+      captureScreenshotsAutomatically: false
+      preferredScreenCaptureFormat: screenshots

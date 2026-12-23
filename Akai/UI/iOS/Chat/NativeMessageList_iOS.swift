@@ -98,6 +98,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private var size = CGSize.zero
     private var settled: CGFloat = 0
     private var positioned = false
+    private var opened = Date.distantPast
     private var following = true
     private var arranging = false
     private var keyboard: (at: Date, duration: Double, curve: UInt)?
@@ -287,6 +288,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private func position() {
         guard size.width > 1, size.height > 1, !rows.isEmpty else { return }
         positioned = true
+        opened = .now
         if let mark, indexes[mark.id] != nil {
             following = false
             arrange([Anchor(id: mark.id, offset: mark.offset)])
@@ -410,7 +412,6 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         var changed = false
         for index in range {
             let row = rows[index]
-            let fresh = hosts[row.id] == nil
             if let host = hosts[row.id] {
                 if host.state != row.state {
                     show(row, in: host)
@@ -428,7 +429,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             let began = ScrollLog.spent
 #endif
             measured[row.id] = row.state
-            let height = measure(host, settling: fresh)
+            let height = rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
 #if DEBUG
             ScrollLog.add("measure", since: began)
 #endif
@@ -439,20 +440,6 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             }
         }
         return changed
-    }
-
-    private func measure(_ host: Host, settling: Bool) -> CGFloat {
-        let open = CGSize(width: size.width, height: NativeRowLayout.open)
-        guard settling else { return rounded(host.controller.sizeThatFits(in: open).height) }
-        var height: CGFloat = 0
-        for _ in 0..<4 {
-            host.controller.view.setNeedsLayout()
-            host.controller.view.layoutIfNeeded()
-            let next = rounded(host.controller.sizeThatFits(in: open).height)
-            guard abs(next - height) > 0.25 else { break }
-            height = next
-        }
-        return height
     }
 
     private func show(_ row: NativeListRow, in host: Host) {
@@ -500,7 +487,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             heights[id] = height
         }
         stale = true
-        if largest > 30, !interacting {
+        if largest > 30, !interacting, Date.now.timeIntervalSince(opened) > 1 {
             UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction]) {
                 self.arrange(anchors, animated: true)
             }

@@ -65,6 +65,7 @@ echo "Selection: ${selection} -> ${only[*]+${only[*]}}"
 if [ "$phase" != test ]; then
 command -v xcodegen >/dev/null || brew install xcodegen
 (cd "$probe" && xcodegen generate --quiet)
+grep -o 'systemAttachmentLifetime = "[a-zA-Z]*"\|preferredScreenCaptureFormat = "[a-zA-Z]*"' "$probe"/UIProbe.xcodeproj/xcshareddata/xcschemes/UIProbe.xcscheme || true
 
 flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePackagesDirPath .spm -derivedDataPath .build COMPILER_INDEX_STORE_ENABLE=NO)
 xcodebuild build "${flags[@]}" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
@@ -102,6 +103,14 @@ limited 120 xcrun simctl install "$device" .build/Build/Products/Debug-iphonesim
 limited 120 xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new || true
 sleep 15
 limited 60 xcrun simctl terminate "$device" dev.kireyeu.ikai || true
+
+load=0
+for _ in $(seq 1 24); do
+  load=$(sysctl -n vm.loadavg | awk '{print int($2)}')
+  [ "$load" -lt 15 ] && break
+  sleep 10
+done
+echo "Load before the tests: $load"
 
 scroll_log() {
   ls -t "$HOME/Library/Developer/CoreSimulator/Devices/$device"/data/Containers/Data/Application/*/Documents/probe-scroll.txt 2>/dev/null | head -1
