@@ -183,6 +183,16 @@ else
 fi
 
 runner_ip=$(curl -s --max-time 10 https://api.ipify.org || true)
+left=$((${PROBE_LIMIT:-1980} - SECONDS))
+(
+  sleep "$((left > 300 ? left : 300))"
+  echo "::error::The probe ran out of time, stopping the tests"
+  touch "$out/out-of-time"
+  pkill -INT -f "xcodebuild test-without-building" || true
+  sleep 25
+  pkill -KILL -f "xcodebuild test-without-building" || true
+) &
+watchdog=$!
 set +e
 TEST_RUNNER_PROBE_LAZY="$lazy" TEST_RUNNER_PROBE_CHANNEL="$channel" TEST_RUNNER_PROBE_OUT="$out" TEST_RUNNER_PROBE_HUB="$fake_url" \
 TEST_RUNNER_PROBE_REAL_KEY="${AKAI_E2E_KEY:-}" TEST_RUNNER_PROBE_REAL_SERVER="${AKAI_E2E_SERVER:-}" TEST_RUNNER_PROBE_RUNNER_IP="$runner_ip" \
@@ -197,6 +207,8 @@ xcodebuild test-without-building \
   ${only[@]+"${only[@]}"} 2>&1 | tee "$out/test.log" | xcbeautify --renderer github-actions
 status=${PIPESTATUS[0]}
 set -e
+pkill -P "$watchdog" 2>/dev/null || true
+kill "$watchdog" 2>/dev/null || true
 
 touch "$channel/quit"
 wait "$server" || true
