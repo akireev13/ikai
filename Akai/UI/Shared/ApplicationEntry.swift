@@ -66,6 +66,9 @@ struct ApplicationEntry: View {
         }
 #endif
         .onChange(of: scenePhase) { _, phase in
+#if DEBUG
+            ScrollLog.note("scene \(phase)")
+#endif
             conversationStore.visible = phase != .background
             if phase == .background {
                 conversationStore.stopListening()

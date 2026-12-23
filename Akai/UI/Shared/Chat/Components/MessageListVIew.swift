@@ -12,15 +12,74 @@ import SwiftUI
 import AppKit
 #endif
 
+#if os(iOS)
+import UIKit
+#endif
+
+#if DEBUG && os(iOS)
+@MainActor
+final class ScrollSampler: NSObject {
+    static let shared = ScrollSampler()
+    weak var tracker: ChatScrollTracker?
+    private var link: CADisplayLink?
+    private weak var scroll: UIScrollView?
+    private var previous = ""
+
+    func start(_ tracker: ChatScrollTracker) {
+        guard ScrollLog.enabled else { return }
+        self.tracker = tracker
+        scroll = nil
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    private func find(in view: UIView) -> UIScrollView? {
+        var best: UIScrollView?
+        var queue = [view]
+        while let next = queue.popLast() {
+            if let candidate = next as? UIScrollView, candidate.bounds.height > 400, candidate.contentSize.height > (best?.contentSize.height ?? 0) {
+                best = candidate
+            }
+            queue.append(contentsOf: next.subviews)
+        }
+        return best
+    }
+
+    @objc private func tick() {
+        if scroll?.window == nil {
+            scroll = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first.flatMap(find)
+        }
+        guard let scroll, let tracker else { return }
+        let top = scroll.contentOffset.y + scroll.adjustedContentInset.top
+        let bottom = scroll.contentOffset.y + scroll.bounds.height - scroll.adjustedContentInset.bottom
+        let beyond = bottom - max(scroll.contentSize.height, scroll.bounds.height - scroll.adjustedContentInset.top - scroll.adjustedContentInset.bottom)
+        let shown = tracker.rows.filter { tracker.shows($0.key) && $0.value.maxY > top && $0.value.minY < bottom }.values.sorted { $0.minY < $1.minY }
+        var hole: CGFloat = 0
+        var edge = top
+        for frame in shown {
+            hole = max(hole, frame.minY - edge)
+            edge = max(edge, frame.maxY)
+        }
+        hole = max(hole, bottom - edge)
+        let text = String(format: "o=%.0f c=%.0f beyond=%.0f hole=%.0f rows=%d drag=%d dec=%d", scroll.contentOffset.y, scroll.contentSize.height, beyond, hole, shown.count,
+                          scroll.isDragging ? 1 : 0, scroll.isDecelerating ? 1 : 0)
+        guard text != previous else { return }
+        previous = text
+        ScrollLog.note("real " + text)
+    }
+}
+#endif
+
 #if DEBUG
 enum ScrollLog {
     static let enabled = UserDefaults.standard.bool(forKey: "AkaiScrollLog")
-    private static let start = Date()
 
     static func note(_ text: @autoclosure () -> String) {
         guard enabled else { return }
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe-scroll.txt")
-        let line = String(format: "%8.3f ", Date().timeIntervalSince(start)) + text() + "\n"
+        let line = String(format: "%10.3f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 100000)) + text() + "\n"
         if let handle = try? FileHandle(forWritingTo: url) {
             handle.seekToEndOfFile()
             handle.write(Data(line.utf8))
@@ -147,6 +206,9 @@ struct MessageListView: View, Equatable {
 
     @ViewBuilder
     private var stack: some View {
+#if DEBUG
+        let _ = ScrollLog.note("stack count \(messages.count) settled \(settled) live \(live ?? "-") held \(held ?? "-")")
+#endif
         VStack(spacing: 0) {
             LazyVStack(spacing: 0) {
                 ForEach(messages[..<settled]) { message in
@@ -215,6 +277,9 @@ struct MessageListView: View, Equatable {
                 jumpToLatest(scrollViewProxy)
             })
             .onAppear {
+#if DEBUG && os(iOS)
+                ScrollSampler.shared.start(tracker)
+#endif
                 position(scrollViewProxy)
             }
             .onDisappear {
@@ -303,9 +368,15 @@ extension MessageListView {
             }
             .onAppear {
                 tracker.appeared(message.id)
+#if DEBUG
+                ScrollLog.note("row appear \(message.id) done \(message.done) frame \(tracker.rows[message.id].map { "\($0.minY)-\($0.maxY)" } ?? "none")")
+#endif
             }
             .onDisappear {
                 tracker.disappeared(message.id)
+#if DEBUG
+                ScrollLog.note("row disappear \(message.id) done \(message.done)")
+#endif
             }
             .id(message.id)
             .padding(.bottom, message.isUser ? 24 : 16)
