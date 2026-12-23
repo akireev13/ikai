@@ -62,9 +62,20 @@ final class HubClient: @unchecked Sendable {
         while base.hasSuffix("/") {
             base.removeLast()
         }
-        components.percentEncodedPath = base + path
+        let full = base + path
+        let allowed = CharacterSet.urlPathAllowed.union(CharacterSet(charactersIn: "%"))
+        if full.unicodeScalars.allSatisfy(allowed.contains), full.removingPercentEncoding != nil {
+            components.percentEncodedPath = full
+        } else {
+            components.percentEncodedPath = full.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? base
+        }
         components.queryItems = query.isEmpty ? nil : query
         return components.url ?? baseURL
+    }
+
+    static func part(_ value: String) -> String {
+        let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        return value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
     }
 
     func request(_ method: String, _ path: String, query: [URLQueryItem] = [], json: [String: Any]? = nil, timeout: TimeInterval = 60) -> URLRequest {
@@ -157,7 +168,7 @@ final class HubClient: @unchecked Sendable {
     }
 
     func session(_ id: String) async throws -> HubSession {
-        let envelope: HubSessionEnvelope = try await send("GET", "/api/sessions/\(id)")
+        let envelope: HubSessionEnvelope = try await send("GET", "/api/sessions/\(HubClient.part(id))")
         return envelope.session
     }
 
@@ -174,20 +185,20 @@ final class HubClient: @unchecked Sendable {
     }
 
     func updateSession(_ id: String, fields: [String: Any]) async throws {
-        try await perform("PATCH", "/api/sessions/\(id)", json: fields)
+        try await perform("PATCH", "/api/sessions/\(HubClient.part(id))", json: fields)
     }
 
     func forkSession(_ id: String, beforeMessageID: String) async throws -> String {
-        let created: HubSessionCreated = try await send("POST", "/api/sessions/\(id)/fork", json: ["before_message_id": beforeMessageID])
+        let created: HubSessionCreated = try await send("POST", "/api/sessions/\(HubClient.part(id))/fork", json: ["before_message_id": beforeMessageID])
         return created.id
     }
 
     func deleteSession(_ id: String) async throws {
-        try await perform("DELETE", "/api/sessions/\(id)")
+        try await perform("DELETE", "/api/sessions/\(HubClient.part(id))")
     }
 
     func messages(_ sessionID: String) async throws -> [HubHistoryRow] {
-        let list: HubList<HubHistoryRow> = try await send("GET", "/api/sessions/\(sessionID)/messages")
+        let list: HubList<HubHistoryRow> = try await send("GET", "/api/sessions/\(HubClient.part(sessionID))/messages")
         return list.data
     }
 
@@ -221,22 +232,22 @@ final class HubClient: @unchecked Sendable {
 
     func runStatus(_ runID: String, wait: Int = 0) async throws -> HubRunStatus {
         let query = wait > 0 ? [URLQueryItem(name: "wait", value: String(wait))] : []
-        return try await send("GET", "/v1/runs/\(runID)", query: query, timeout: TimeInterval(wait + 30))
+        return try await send("GET", "/v1/runs/\(HubClient.part(runID))", query: query, timeout: TimeInterval(wait + 30))
     }
 
     func stopRun(_ runID: String) async throws {
-        var stop = self.request("POST", "/v1/runs/\(runID)/stop")
+        var stop = self.request("POST", "/v1/runs/\(HubClient.part(runID))/stop")
         stop.timeoutInterval = 5
         let (data, response) = try await session.data(for: stop)
         try check(response, data: data)
     }
 
     func answerApproval(_ runID: String, promptID: String, choice: String) async throws {
-        try await perform("POST", "/v1/runs/\(runID)/approval", json: ["request_id": promptID, "execution_generation": 0, "choice": choice])
+        try await perform("POST", "/v1/runs/\(HubClient.part(runID))/approval", json: ["request_id": promptID, "execution_generation": 0, "choice": choice])
     }
 
     func answerClarify(_ runID: String, promptID: String, answer: String) async throws {
-        try await perform("POST", "/v1/runs/\(runID)/clarify", json: ["request_id": promptID, "execution_generation": 0, "answer": answer])
+        try await perform("POST", "/v1/runs/\(HubClient.part(runID))/clarify", json: ["request_id": promptID, "execution_generation": 0, "answer": answer])
     }
 
     func stopBackground(_ sessionID: String, taskID: String? = nil) async throws {
@@ -244,11 +255,11 @@ final class HubClient: @unchecked Sendable {
         if let taskID {
             body["task_id"] = taskID
         }
-        try await perform("POST", "/api/sessions/\(sessionID)/background/stop", json: body)
+        try await perform("POST", "/api/sessions/\(HubClient.part(sessionID))/background/stop", json: body)
     }
 
     func runEvents(_ runID: String, after seq: Int?) -> AsyncThrowingStream<HubRunEvent, Error> {
-        var events = self.request("GET", "/v1/runs/\(runID)/events", timeout: 120)
+        var events = self.request("GET", "/v1/runs/\(HubClient.part(runID))/events", timeout: 120)
         if let seq {
             events.setValue(String(seq), forHTTPHeaderField: "Last-Event-ID")
         }
@@ -272,11 +283,25 @@ final class HubClient: @unchecked Sendable {
                     if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                         throw http.statusCode == 401 ? HubError.unauthorized : HubError.server(status: http.statusCode, code: nil, message: nil)
                     }
+                    var pending = ""
                     for try await line in bytes.lines {
                         guard line.hasPrefix("data:") else { continue }
-                        let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
-                        guard let data = payload.data(using: .utf8), let event = try? decoder.decode(HubRunEvent.self, from: data) else { continue }
-                        continuation.yield(event)
+                        var payload = String(line.dropFirst(5))
+                        if payload.hasPrefix(" ") {
+                            payload.removeFirst()
+                        }
+                        if let event = HubClient.event(pending.isEmpty ? payload : pending + "\n" + payload, decoder) {
+                            pending = ""
+                            continuation.yield(event)
+                        } else if !pending.isEmpty, let event = HubClient.event(payload, decoder) {
+                            pending = ""
+                            continuation.yield(event)
+                        } else {
+                            pending = pending.isEmpty ? payload : pending + "\n" + payload
+                            if pending.utf8.count > 4_000_000 {
+                                pending = ""
+                            }
+                        }
                     }
                     continuation.finish()
                 } catch {
@@ -287,6 +312,12 @@ final class HubClient: @unchecked Sendable {
                 task.cancel()
             }
         }
+    }
+
+    private static func event(_ payload: String, _ decoder: JSONDecoder) -> HubRunEvent? {
+        let trimmed = payload.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("{"), trimmed.hasSuffix("}") else { return nil }
+        return try? decoder.decode(HubRunEvent.self, from: Data(trimmed.utf8))
     }
 
     func upload(data: Data, filename: String, mime: String) async throws -> HubFile {
@@ -365,11 +396,11 @@ final class HubClient: @unchecked Sendable {
     }
 
     func setLiveActivity(_ sessionID: String, token: String) async throws {
-        try await perform("PUT", "/api/sessions/\(sessionID)/live-activity", json: ["token": token])
+        try await perform("PUT", "/api/sessions/\(HubClient.part(sessionID))/live-activity", json: ["token": token])
     }
 
     func clearLiveActivity(_ sessionID: String) async throws {
-        try await perform("DELETE", "/api/sessions/\(sessionID)/live-activity")
+        try await perform("DELETE", "/api/sessions/\(HubClient.part(sessionID))/live-activity")
     }
 
     func pair(code: String?, invite: String?, device: String) async throws -> HubKey {
