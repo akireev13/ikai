@@ -35,7 +35,7 @@ jobs:
       - name: Probe
         env:
           AKAI_E2E_KEY: ${{ secrets.AKAI_E2E_KEY }}
-          PROBE_LIMIT: ${{ contains(github.ref_name, '-both') && '840' || '1320' }}
+          PROBE_LIMIT: ${{ contains(github.ref_name, '-both') && '840' || '1980' }}
         run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" test ${{ contains(github.ref_name, '-oldfirst') && 'probe-old' || 'probe' }}
 
       - uses: actions/upload-artifact@v4
