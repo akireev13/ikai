@@ -17,6 +17,9 @@ film=1
 if [[ "$selection" == *--*both* ]] || [[ "$selection" == *--*nofilm* ]]; then
   film=0
 fi
+if [[ "$selection" == *--film* ]]; then
+  film=1
+fi
 selection=${selection%%--*}
 root="$PWD"
 probe="$root/.github/uiprobe"
