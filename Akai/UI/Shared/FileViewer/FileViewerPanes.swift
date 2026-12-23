@@ -1,6 +1,7 @@
 import SwiftUI
 import MarkdownUI
 import Splash
+import ImageIO
 #if os(iOS)
 import UIKit
 import QuickLook
@@ -32,17 +33,37 @@ struct ImagePane: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: url) {
             let path = url.path
+            let source = url
             let loaded = await Task.detached(priority: .userInitiated) { () -> ImageBox in
 #if os(iOS)
+                if let image = ImagePane.decode(source) {
+                    return ImageBox(image: UIImage(cgImage: image))
+                }
                 guard let picture = UIImage(contentsOfFile: path) else { return ImageBox(image: nil) }
                 return ImageBox(image: picture.preparingForDisplay() ?? picture)
 #else
+                if let image = ImagePane.decode(source) {
+                    return ImageBox(image: NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height)))
+                }
                 return ImageBox(image: NSImage(contentsOfFile: path))
 #endif
             }.value
             image = loaded.image
             failed = loaded.image == nil
         }
+    }
+}
+
+extension ImagePane {
+    nonisolated static func decode(_ url: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: 4096,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 }
 

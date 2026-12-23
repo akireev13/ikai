@@ -412,10 +412,10 @@ struct PendingAttachment: Identifiable, Hashable {
     }
 
     let id: UUID
-    let name: String
-    let mime: String
-    let size: Int64
-    let preview: Data?
+    var name: String
+    var mime: String
+    var size: Int64
+    var preview: Data?
     var state: State = .uploading
 
     var isImage: Bool {
@@ -424,6 +424,13 @@ struct PendingAttachment: Identifiable, Hashable {
 
     var isUploading: Bool {
         state == .uploading
+    }
+
+    var isFailed: Bool {
+        if case .failed = state {
+            return true
+        }
+        return false
     }
 
     var file: HubFile? {

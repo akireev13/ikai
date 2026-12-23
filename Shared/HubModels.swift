@@ -80,7 +80,7 @@ extension KeyedDecodingContainer where Key == DynamicKey {
             return value
         }
         if let value = try? decodeIfPresent(Double.self, forKey: DynamicKey(key)) {
-            return Int(value)
+            return hubInt(value)
         }
         return nil
     }
@@ -107,8 +107,13 @@ extension KeyedDecodingContainer where Key == DynamicKey {
     }
 }
 
+func hubInt(_ value: Double) -> Int? {
+    guard value.isFinite, value > -9.0e18, value < 9.0e18 else { return nil }
+    return Int(value)
+}
+
 func hubDate(_ seconds: Double?) -> Date? {
-    guard let seconds else { return nil }
+    guard let seconds, seconds.isFinite else { return nil }
     return Date(timeIntervalSince1970: seconds > 100_000_000_000 ? seconds / 1000 : seconds)
 }
 
@@ -288,7 +293,7 @@ struct HubFile: Decodable, Hashable {
         let c = try decoder.container(keyedBy: DynamicKey.self)
         path = c.string("path")
         name = c.string("name") ?? path?.split(separator: "/").last.map(String.init) ?? "file"
-        size = c.double("size").map { Int64($0) }
+        size = c.double("size").flatMap(hubInt).map { Int64($0) }
         mime = c.string("mime")
         url = c.string("url").flatMap(URL.init(string:))
         modified = c.double("modified")
