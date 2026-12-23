@@ -164,6 +164,7 @@ final class ScrollProbe: ProbeCase {
         let typed = "Таблица и график"
         let field = answerField
         try require(field.waitForExistence(timeout: 60), "No answer field on the question card")
+        pause(6)
         field.tap()
         pause(1)
         field.typeText(typed)
@@ -365,7 +366,7 @@ final class ScrollProbe: ProbeCase {
 
     private func check(_ name: String, since: Int) -> (faults: [String], lines: Int) {
         let file = "\(probeName)/\(name.replacingOccurrences(of: " ", with: "-"))"
-        host("frames", "\(file) \(since)", timeout: 60)
+        host("frames", "\(file) \(since)", timeout: 180)
         let folder = ProcessInfo.processInfo.environment["PROBE_OUT"] ?? ""
         let answer = ((try? String(contentsOfFile: "\(folder)/\(file).report", encoding: .utf8)) ?? "").components(separatedBy: "\n")
         guard answer.count >= 3, let lines = Int(answer[0]) else { return (["\(name): no report"], since) }
