@@ -20,6 +20,7 @@ final class PushCenter {
     private(set) var problem: String?
     var testNote: String?
     var openRequest: String?
+    private(set) var opens = 0
 
     @ObservationIgnored private var token: String?
     @ObservationIgnored private var asking = false
@@ -233,6 +234,7 @@ final class PushCenter {
 
     func open(_ session: String?) {
         guard let session, !session.isEmpty else { return }
+        opens += 1
         openRequest = session
     }
 
