@@ -5,6 +5,7 @@ struct AttachmentTrayView: View {
     var items: [PendingAttachment]
     var onRemoveFolder: (String) -> Void = { _ in }
     var onRemove: (UUID) -> Void
+    var onRetry: (UUID) -> Void = { _ in }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -45,6 +46,14 @@ struct AttachmentTrayView: View {
                                     EmptyView()
                                 }
                             }
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                if item.isFailed {
+                                    onRetry(item.id)
+                                }
+                            }
+                            .accessibilityAddTraits(item.isFailed ? .isButton : [])
+                            .accessibilityHint(item.isFailed ? Text("Did not upload. Double-tap to try again.") : Text(verbatim: ""))
 
                         removeButton { onRemove(item.id) }
                             .accessibilityIdentifier("composer.attachment")
