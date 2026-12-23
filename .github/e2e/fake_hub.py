@@ -2136,7 +2136,58 @@ def scenario_live(state):
     state.start(state.session("ses_three"), "Посчитай долго", behaviour="hold", ago=5)
 
 
-SCENARIOS = {"live": scenario_live, "scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
+LONG_CHAT = "ses_long"
+LONG_SHEETS = {}
+
+
+def long_sheet(kind):
+    if kind not in LONG_SHEETS:
+        width, height = 1998, 1024
+        paper = bytes((244, 239 - kind, 230)) * width
+        card = b"".join(bytes((255, 253, 250)) * 420 + bytes((40, 34 + kind * 20, 28)) * 170 + bytes((244, 239, 230)) * 76 for _ in range(3))
+        rows = b"".join(b"\x00" + (card if y % 340 > 60 else paper) for y in range(height))
+        def chunk(name, data):
+            return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data) & 0xFFFFFFFF)
+        LONG_SHEETS[kind] = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+                             + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b""))
+    return LONG_SHEETS[kind]
+
+
+def seed_long_chat(state, turns=70):
+    now = time.time()
+    created = now - turns * 300
+    row = state.add_session(LONG_CHAT, "Новое лицо", created)
+    row["level"] = "opus"
+    lengths = [2, 1, 5, 3, 12, 1, 4, 2, 18, 3]
+    at = created + 60
+    for number in range(1, turns + 1):
+        run_id = new_id("run")
+        question = "2" if number % 3 == 0 else f"Вопрос Л-{number}: какой вариант лучше?"
+        state.add_message(new_id("msg"), LONG_CHAT, "user", {"text": question, "attachments": []}, run_id=run_id, created=at)
+        parts = [{"type": "tool", "id": "toolu_" + uuid.uuid4().hex[:24], "name": "Bash", "input": {}, "status": "completed",
+                  "label": LABELS["ru"]["Bash"], "preview": f"шаг {index}"} for index in range(number % 5 * 4)]
+        parts.append({"type": "text", "text": scroll_answer("Л", number, lengths[number % len(lengths)]) + "\n\nКакой номер?"})
+        files = [state.put_chat_file(f"out/Нерон, лист {number}.png", long_sheet(number % 3), at=at + 20)] if number % 3 == 1 else []
+        state.add_message(new_id("msg"), LONG_CHAT, "assistant", {"parts": parts, "files": files, "model": "Opus", "status": "completed", "usage": None},
+                          run_id=run_id, created=at + 25)
+        at += 280
+    row["updated"] = now - 90
+
+
+def scenario_long(state):
+    scenario_probe(state)
+    seed_scroll_chat(state, "ses_scroll_a", "Переезд в Лиссабон по шагам", 1, "А", 16)
+    seed_long_chat(state)
+
+
+def scenario_scroll(state):
+    scenario_probe(state)
+    seed_scroll_chat(state, "ses_scroll_b", "Ремонт кухни по шагам", 3, "Б", 12)
+    seed_photo_chat(state)
+    seed_scroll_chat(state, "ses_scroll_a", "Переезд в Лиссабон по шагам", 1, "А", 16)
+
+
+SCENARIOS = {"long": scenario_long, "live": scenario_live, "scroll": scenario_scroll, "probe": scenario_probe, "shots": scenario_shots, "background": scenario_background, "projects": scenario_projects, "projects-shots": scenario_projects_shots, "perf": scenario_perf}
 
 
 class Hub:
@@ -2157,6 +2208,8 @@ class Hub:
 
 
 HUB = None
+
+HEALTH = {"ok": True}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2248,7 +2301,13 @@ class Handler(BaseHTTPRequestHandler):
                         return None
         return self.error(404, "not_found", "Not Found")
 
+    def fake_health(self):
+        HEALTH["ok"] = self.data.get("ok") is not False
+        self.send_json(200, {"ok": HEALTH["ok"]})
+
     def health(self):
+        if not HEALTH["ok"]:
+            return self.error(503, "unavailable", "Down for the probe")
         self.send_json(200, {"status": "ok", "platform": "claude-hub"})
 
     def capabilities(self):
@@ -3504,6 +3563,7 @@ ROUTES = [
     route("POST", r"/x/pair", Handler.pair),
     route("POST", r"/x/auth/google", Handler.pair),
     route("POST", r"/fake/reset", Handler.fake_reset),
+    route("POST", r"/fake/health", Handler.fake_health),
     route("POST", r"/fake/send", Handler.fake_send),
     route("POST", r"/fake/release", Handler.fake_release),
     route("POST", r"/fake/joins", Handler.fake_joins),
