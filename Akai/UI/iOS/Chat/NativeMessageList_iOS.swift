@@ -47,12 +47,6 @@ private struct NativeListStyle: Equatable {
     }
 }
 
-private extension NativeRowState {
-    var unfinished: Bool {
-        !message.done || !message.openPrompts.isEmpty
-    }
-}
-
 private struct NativeRowLayout: Layout {
     static let open: CGFloat = 100_000
 

@@ -48,6 +48,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
     private var attached = false
     private var userMoved = false
     private var generation = 0
+    private var held: [String: NativeHostedCell] = [:]
 
     private var clip: NSClipView {
         scroll.contentView
@@ -105,6 +106,10 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
         let inset = NSEdgeInsets(top: edges.top + 16, left: 0, bottom: edges.bottom, right: 0)
         let old = rows
         rows = new
+        if !held.isEmpty {
+            let unfinished = Set(rows.filter(\.state.unfinished).map(\.id))
+            held = held.filter { unfinished.contains($0.key) }
+        }
         quietly {
             if inset.top != insets.top || inset.bottom != insets.bottom {
                 insets = inset
@@ -407,8 +412,15 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
     private func refreshCells() {
         table.enumerateAvailableRowViews { rowView, index in
             guard index < rows.count, let cell = rowView.view(atColumn: 0) as? NativeHostedCell else { return }
+            hold(cell, for: rows[index])
             cell.show(rows[index], generation: generation, host(rows[index]))
         }
+    }
+
+    private func hold(_ cell: NativeHostedCell, for row: NativeListRow) {
+        guard row.state.unfinished, held[row.id] == nil else { return }
+        cell.identifier = nil
+        held[row.id] = cell
     }
 
     private func measureAround() -> IndexSet {
@@ -518,8 +530,9 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         guard row < rows.count else { return nil }
-        let cell = tableView.makeView(withIdentifier: Self.cellID, owner: nil) as? NativeHostedCell ?? NativeHostedCell(identifier: Self.cellID)
         let item = rows[row]
+        let cell = held[item.id] ?? tableView.makeView(withIdentifier: Self.cellID, owner: nil) as? NativeHostedCell ?? NativeHostedCell(identifier: Self.cellID)
+        hold(cell, for: item)
         if !cell.shows(item, generation: generation) {
             cell.show(item, generation: generation, host(item))
         }

@@ -9,6 +9,10 @@ struct NativeRowState: Equatable {
     let editing: Bool
     let locked: Bool
     let width: CGFloat
+
+    var unfinished: Bool {
+        !message.done || !message.openPrompts.isEmpty
+    }
 }
 
 struct NativeListRow {
