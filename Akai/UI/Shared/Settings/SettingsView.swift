@@ -463,7 +463,7 @@ struct SettingsView: View {
 #if os(iOS)
                     Text("Neron tells you when an answer is ready, when it has a question or needs permission. The number on the icon shows unread chats.")
 #else
-                    Text("Neron tells you when an answer is ready, when it has a question or needs permission. The Dock icon shows unread chats, and its face lights up: yellow eyes while Neron is thinking, a yellow mouth when it waits for you, green eyes when the answer is ready.")
+                    Text("Neron tells you when an answer is ready, when it has a question or needs permission. The Dock icon shows unread chats, and its face shows what is going on: light from behind the mask while Neron is thinking, a speech bubble when it waits for you, a green bubble with a check mark when the answer is ready.")
 #endif
                 }
             }

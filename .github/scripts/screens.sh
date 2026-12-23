@@ -68,40 +68,6 @@ print(fallback)
     done
   }
 
-  shot iphone-chat light chat on
-  shot iphone-new light new on
-  shot iphone-sidebar light sidebar on
-  shot iphone-chat-dark dark chat on
-  shot iphone-sidebar-dark dark sidebar on
-  shot iphone-new-dark dark new on
-  shot iphone-new-banner light new off
-  shot iphone-voice-listening light voice-listening on
-  shot iphone-voice-listening-dark dark voice-listening on
-  shot iphone-voice-thinking light voice-thinking on
-  shot iphone-voice-thinking-dark dark voice-thinking on
-  shot iphone-voice-speaking light voice-speaking on
-  shot iphone-voice-speaking-dark dark voice-speaking on
-  shot iphone-voice-connecting light voice-connecting on
-  shot iphone-voice-muted-dark dark voice-muted on
-  shot iphone-settings light settings-top on
-  shot iphone-settings-dark dark settings-top on
-  shot iphone-settings-voice light settings on
-  shot iphone-settings-voice-dark dark settings on
-  shot iphone-markdown light markdown on
-  shot iphone-markdown-top light markdown-top on
-  shot iphone-markdown-dark dark markdown on
-  shot iphone-connections light connections on
-  shot iphone-connections-dark dark connections on
-  shot iphone-approval light approval on
-  shot iphone-approval-dark dark approval on
-  shot iphone-approval-mac light approval-mac on
-  shot iphone-approval-mac-dark dark approval-mac on
-  shot iphone-limits light limits on
-  shot iphone-limits-dark dark limits on
-  shot iphone-limits-weekly light limits-weekly on
-  shot iphone-limit-card light limit-card on
-  shot iphone-limit-card-dark dark limit-card on
-  shot iphone-limit-card-weekly light limit-card-weekly on
   browsershot() {
     local name=$1 appearance=$2 url=$3
     xcrun simctl ui "$device" appearance "$appearance"
@@ -111,15 +77,6 @@ print(fallback)
     xcrun simctl io "$device" screenshot "$out/$name.png"
   }
 
-  browsershot iphone-browser light https://claude.ai/login
-  browsershot iphone-browser-dark dark https://claude.ai/login
-  cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report.txt" || echo "::warning::No iOS speech voice report"
-  for language in english russian; do
-    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language"
-    sleep 8
-    cp "$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data)/Documents/speech-voice-report.txt" "$out/ios-speech-voice-report-$language.txt" || echo "::warning::No iOS speech voice report for $language"
-  done
 
   runshot() {
     local name=$1 appearance=$2 chat=$3
@@ -137,19 +94,6 @@ print(fallback)
     done
   }
 
-  runshot iphone-runs light ses_work
-  runshot iphone-runs-dark dark ses_work
-  runshot iphone-runs-sidebar light ses_work -AkaiShowSidebar 1
-  runshot iphone-runs-sidebar-dark dark ses_work -AkaiShowSidebar 1
-  runshot iphone-runs-ask light ses_ask
-  runshot iphone-changelog light ses_work -AkaiChangelog open
-  runshot iphone-changelog-dark dark ses_work -AkaiChangelog open
-  scenario=background runshot iphone-background light ses_build
-  scenario=background runshot iphone-background-dark dark ses_build
-  scenario=background runshot iphone-background-sidebar light ses_build -AkaiShowSidebar 1
-  scenario=background runshot iphone-background-sidebar-dark dark ses_build -AkaiShowSidebar 1
-  scenario=background runshot iphone-background-wake light ses_export
-  scenario=background runshot iphone-background-wake-dark dark ses_export
 
   projectshot() {
     local name=$1 appearance=$2
@@ -167,17 +111,37 @@ print(fallback)
     done
   }
 
-  projectshot iphone-projects-sidebar light -AkaiOpenChat ses_prices -AkaiShowSidebar 1 -sidebar.openProjects prj_shop0000000000000000000
-  projectshot iphone-projects-sidebar-dark dark -AkaiOpenChat ses_prices -AkaiShowSidebar 1 -sidebar.openProjects prj_shop0000000000000000000
-  projectshot iphone-project light -AkaiOpenProject prj_shop0000000000000000000
-  projectshot iphone-project-dark dark -AkaiOpenProject prj_shop0000000000000000000
-  projectshot iphone-project-chat light -AkaiOpenChat ses_prices
-  projectshot iphone-project-chat-dark dark -AkaiOpenChat ses_prices
-  build_collapsed=grp_mayak,grp_berezovo,grp_ozernaya,grp_tax
-  projectshot iphone-project-groups light -AkaiOpenProject prj_build000000000000000000 -project.collapsed.prj_build000000000000000000 "$build_collapsed"
-  projectshot iphone-project-groups-dark dark -AkaiOpenProject prj_build000000000000000000 -project.collapsed.prj_build000000000000000000 "$build_collapsed"
-  projectshot iphone-project-groups-sidebar light -AkaiOpenProject prj_build000000000000000000 -AkaiShowSidebar 1 -sidebar.openProjects prj_build000000000000000000
-  projectshot iphone-project-groups-sidebar-dark dark -AkaiOpenProject prj_build000000000000000000 -AkaiShowSidebar 1 -sidebar.openProjects prj_build000000000000000000
+  filmshot() {
+    local name=$1 appearance=$2 chat=$3
+    fake_start shots
+    xcrun simctl ui "$device" appearance "$appearance"
+    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+    xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AkaiOpenChat "$chat" -AppleLanguages "(ru)" -AppleLocale ru_RU -pushNotifications '<false/>'
+    sleep 10
+    xcrun simctl io "$device" screenshot "$out/$name.png"
+    film "$name" 6
+  }
+
+  film() {
+    xcrun simctl io "$device" recordVideo --codec h264 --force "$out/$1.mp4" &
+    local pid=$!
+    sleep "$2"
+    kill -INT "$pid" || true
+    wait "$pid" || true
+  }
+
+  splash() {
+    xcrun simctl ui "$device" appearance "$2"
+    fake_start shots
+    xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
+    sleep 2
+    (sleep 2; xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiHubURL "$hub" -AkaiHubKey screens -AppleLanguages "(ru)" -AppleLocale ru_RU -pushNotifications '<false/>') &
+    film "$1" 9
+  }
+  filmshot iphone-new light ses_ask
+  splash iphone-splash light
+  splash iphone-splash-dark dark
+  splash iphone-splash-dark-2 dark
   fake_stop
   xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
   xcrun simctl shutdown "$device" || true
@@ -243,6 +207,10 @@ capture() {
   cp "$containers/$name.info" "$out/" 2>/dev/null || cp "$HOME/Documents/$name.info" "$out/" 2>/dev/null || true
   if [ -n "$wid" ]; then
     screencapture -x -o -l"$wid" "$out/$name.png" || screencapture -x "$out/$name.png"
+    for frame in 2 3 4; do
+      sleep 0.4
+      screencapture -x -o -l"$wid" "$out/$name-$frame.png" || true
+    done
   else
     echo "::warning::No window for $name"
   fi
@@ -251,41 +219,6 @@ capture() {
   sleep 1
 }
 
-macshot mac-chat chat fit Light on
-macshot mac-chat-dark chat fit Dark on
-macshot mac-new new fit Dark on
-macshot mac-new-min new min Light off
-macshot mac-chat-min chat min Light off
-macshot mac-voice-speaking voice-speaking fit Light on
-macshot mac-voice-listening-min voice-listening min Dark on
-macshot mac-settings settings-top fit Light on
-macshot mac-settings-dark settings-top fit Dark on
-macshot mac-settings-voice settings fit Light on
-macshot mac-settings-voice-dark settings fit Dark on
-macshot mac-markdown markdown fit Light on
-macshot mac-markdown-top markdown-top fit Light on
-macshot mac-markdown-dark markdown fit Dark on
-macshot mac-connections connections fit Light on
-macshot mac-connections-dark connections fit Dark on
-macshot mac-approval approval fit Light on
-macshot mac-approval-dark approval fit Dark on
-macshot mac-folder-draft folder-draft fit Light on
-macshot mac-folder-draft-dark folder-draft fit Dark on
-macshot mac-approval-mac approval-mac fit Light on
-macshot mac-approval-mac-dark approval-mac fit Dark on
-macshot mac-limits-popover limits-popover fit Light on
-macshot mac-limits-popover-dark limits-popover fit Dark on
-macshot mac-limits-popover-weekly limits-popover-weekly fit Light on
-macshot mac-limits limits fit Light on
-macshot mac-limit-card limit-card fit Light on
-macshot mac-limit-card-dark limit-card fit Dark on
-macshot mac-access mac-access fit Light on
-macshot mac-access-dark mac-access fit Dark on
-macshot mac-access-commands mac-access-commands fit Light on
-macshot mac-access-bottom mac-access-bottom fit Light on
-macshot mac-access-bottom-dark mac-access-bottom fit Dark on
-macshot_browser mac-browser Light https://claude.ai/login
-macshot_browser mac-browser-dark Dark https://claude.ai/login
 
 macmenu() {
   local name=$1 style=$2
@@ -309,33 +242,13 @@ macmenu() {
   sleep 1
 }
 
-macmenu mac-model-menu Light
-macmenu mac-model-menu-dark Dark
-cp "$containers/speech-voice-report.txt" "$out/mac-speech-voice-report.txt" 2>/dev/null || cp "$HOME/Documents/speech-voice-report.txt" "$out/mac-speech-voice-report.txt" 2>/dev/null || echo "::warning::No Mac speech voice report"
-for language in english russian; do
-  "$app/Contents/MacOS/Neron" -AkaiDemo settings -AkaiClaude on -AppleLanguages "(ru)" -AppleLocale ru_RU -AkaiLanguage "$language" &
-  pid=$!
-  sleep 10
-  cp "$containers/speech-voice-report.txt" "$out/mac-speech-voice-report-$language.txt" 2>/dev/null || cp "$HOME/Documents/speech-voice-report.txt" "$out/mac-speech-voice-report-$language.txt" 2>/dev/null || echo "::warning::No Mac speech voice report for $language"
-  kill "$pid" 2>/dev/null || true
-  sleep 1
-done
 
-macshot_hub mac-runs ses_work Light
-macshot_hub mac-runs-dark ses_work Dark
-macshot_hub mac-changelog ses_work Light -AkaiChangelog open
-macshot_hub mac-changelog-dark ses_work Dark -AkaiChangelog open
-scenario=background macshot_hub mac-background ses_build Light
-scenario=background macshot_hub mac-background-dark ses_build Dark
-scenario=background macshot_hub mac-background-wake ses_export Light
-scenario=background macshot_hub mac-background-wake-dark ses_export Dark
-macshot_project mac-project Light -AkaiOpenProject prj_shop0000000000000000000
-macshot_project mac-project-dark Dark -AkaiOpenProject prj_shop0000000000000000000
-macshot_project mac-project-chat Light -AkaiOpenChat ses_prices -sidebar.openProjects prj_shop0000000000000000000
-macshot_project mac-project-chat-dark Dark -AkaiOpenChat ses_prices -sidebar.openProjects prj_shop0000000000000000000
-mac_collapsed=grp_quartz,grp_hills,grp_tax,grp_mayak,grp_berezovo
-macshot_project mac-project-groups Light -AkaiOpenProject prj_build000000000000000000 -project.collapsed.prj_build000000000000000000 "$mac_collapsed" -sidebar.openProjects prj_build000000000000000000
-macshot_project mac-project-groups-dark Dark -AkaiOpenProject prj_build000000000000000000 -project.collapsed.prj_build000000000000000000 "$mac_collapsed" -sidebar.openProjects prj_build000000000000000000
+macshot mac-dock dock fit Light on
+macshot mac-dock-dark dock fit Dark on
+macshot_hub mac-runs ses_work Light -pushNotifications '<false/>'
+macshot_hub mac-runs-dark ses_work Dark -pushNotifications '<false/>'
+macshot_hub mac-new ses_ask Light -pushNotifications '<false/>'
+macshot_hub mac-new-dark ses_ask Dark -pushNotifications '<false/>'
 fake_stop
 
 ls -la "$out"

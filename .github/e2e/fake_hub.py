@@ -800,7 +800,12 @@ def play_limit(script):
         run.limit = {"window": refusal.get("window"), "resets_at": resets_at, "text": text}
 
 
-PLAYS = {"long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
+def play_silent(script):
+    while not script.released():
+        script.sleep(0.5)
+
+
+PLAYS = {"silent": play_silent, "long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
          "limit": play_limit}
 
 
@@ -1543,7 +1548,7 @@ def scenario_shots(state):
     else:
         state.start(sessions["ses_work"], "алё, ты тут?", behaviour="short", topic="generic", ago=5)
     state.start(sessions["ses_ask"], "Напиши поздравление команде с Новым годом для общего чата, нас человек сорок.",
-                behaviour="question", topic="greeting", ago=40)
+                behaviour="silent", topic="greeting", ago=40)
     state.start(sessions["ses_trip"], "Да, собери подробный маршрут: поезда, отели до 120 € за ночь и общий бюджет.",
                 behaviour="hold", topic="trip", ago=90)
     state.start(sessions["ses_contract"], "Да, подготовь протокол разногласий с этими правками.", behaviour="hold", topic="contract", ago=25)
