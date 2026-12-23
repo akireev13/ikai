@@ -103,6 +103,10 @@ limited 120 xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new || true
 sleep 15
 limited 60 xcrun simctl terminate "$device" dev.kireyeu.ikai || true
 
+scroll_log() {
+  ls -t "$HOME/Library/Developer/CoreSimulator/Devices/$device"/data/Containers/Data/Application/*/Documents/probe-scroll.txt 2>/dev/null | head -1
+}
+
 serve() {
   local recorder=""
   stop_recording() {
@@ -158,15 +162,13 @@ serve() {
           ;;
         scrolllog)
           mkdir -p "$(dirname "$out/$argument")"
-          app_data=$(limited 20 xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
-          cp "$app_data/Documents/probe-scroll.txt" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
+          cp "$(scroll_log)" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
           ;;
         frames)
           since=${argument##* }
           argument=${argument% *}
           mkdir -p "$(dirname "$out/$argument")"
-          app_data=$(limited 20 xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
-          cp "$app_data/Documents/probe-scroll.txt" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
+          cp "$(scroll_log)" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
           python3 "$root/.github/e2e/scroll_frames.py" "$out/$argument.txt" "$since" "$out/$argument.report" || true
           ;;
         sample)
@@ -213,12 +215,7 @@ else
 fi
 
 runner_ip=$(curl -s --max-time 10 https://api.ipify.org || true)
-(
-  while sleep 15; do
-    date +%T
-    limited 20 top -l 2 -s 2 -n 8 -o cpu -stats pid,command,cpu,mem | awk '/^Processes/{n++} n==2'
-  done
-) > "$out/machine.txt" 2>&1 &
+python3 "$root/.github/e2e/machine.py" "$device" "$out" > "$out/machine-errors.txt" 2>&1 &
 monitor=$!
 left=$((${PROBE_LIMIT:-1980} - SECONDS))
 marker=".$name.xcresult"
