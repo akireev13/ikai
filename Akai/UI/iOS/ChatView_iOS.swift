@@ -204,15 +204,32 @@ struct ChatView: View {
             photoItems = []
             Task {
                 for item in items {
-                    guard let data = try? await item.loadTransferable(type: Data.self) else { continue }
                     if let video = item.supportedContentTypes.first(where: { $0.conforms(to: .movie) }) {
                         let mime = video.preferredMIMEType ?? "video/quicktime"
-                        conversationStore.addAttachment(data: data, name: FileTypes.videoName(mime: mime), mime: mime)
+                        let name = FileTypes.videoName(mime: mime)
+                        guard let movie = try? await item.loadTransferable(type: PickedMovie.self) else {
+                            conversationStore.attachmentFailed(.unreadable, name: name)
+                            continue
+                        }
+                        var loaded = await Task.detached(priority: .userInitiated) { AttachmentLoader.read(movie.url) }.value
+                        try? FileManager.default.removeItem(at: movie.url.deletingLastPathComponent())
+                        loaded.name = name
+                        loaded.mime = mime
+                        if let problem = loaded.problem {
+                            conversationStore.attachmentFailed(problem, name: name)
+                        } else {
+                            conversationStore.addAttachments([loaded])
+                        }
                         continue
                     }
                     let type = item.supportedContentTypes.first(where: { $0.conforms(to: .image) })
                     let mime = type?.preferredMIMEType ?? "image/jpeg"
-                    conversationStore.addAttachment(data: data, name: FileTypes.photoName(mime: mime), mime: mime)
+                    let name = FileTypes.photoName(mime: mime)
+                    guard let data = try? await item.loadTransferable(type: Data.self) else {
+                        conversationStore.attachmentFailed(.unreadable, name: name)
+                        continue
+                    }
+                    conversationStore.addAttachment(data: data, name: name, mime: mime)
                 }
             }
         }
@@ -303,6 +320,20 @@ private struct ChatComposer<AttachMenu: View>: View {
             if speechRecognizer.isActive {
                 speechRecognizer.stop()
             }
+        }
+    }
+}
+
+struct PickedMovie: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-\(UUID().uuidString)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let copy = folder.appendingPathComponent(received.file.lastPathComponent)
+            try FileManager.default.copyItem(at: received.file, to: copy)
+            return PickedMovie(url: copy)
         }
     }
 }
