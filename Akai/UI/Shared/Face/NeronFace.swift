@@ -602,7 +602,7 @@ private struct NeronSplashView: View {
 
     var body: some View {
         let dark = colorScheme == .dark
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 60)) { timeline in
             let t = timeline.date.timeIntervalSince(start)
             let moment = NeronSplash.Moment(t, dark: dark)
             let leave = skipped.map { 1 - NeronMotion.smooth(t, $0, $0 + 0.4) } ?? 1
@@ -646,8 +646,11 @@ struct NeronSplashHost: ViewModifier {
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture {
-                            if skipped == nil {
-                                skipped = Date.now.timeIntervalSince(start)
+                            leave()
+                        }
+                        .onAppear {
+                            if PushCenter.shared.opens > 0 {
+                                leave()
                             }
                         }
                         .task(id: skipped) {
@@ -661,5 +664,13 @@ struct NeronSplashHost: ViewModifier {
                         }
                 }
             }
+            .onChange(of: PushCenter.shared.opens) { _, _ in
+                leave()
+            }
+    }
+
+    private func leave() {
+        guard let start, skipped == nil else { return }
+        skipped = Date.now.timeIntervalSince(start)
     }
 }

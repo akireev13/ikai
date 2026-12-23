@@ -104,6 +104,7 @@ struct MessageListView: View, Equatable {
     @State private var restoring = false
     @State private var tracker = ChatScrollTracker()
     @State private var held: String?
+    @State private var tailStart: String?
     @Environment(\.windowWidth) private var windowWidth
     @StateObject private var speechSynthesizer = SpeechSynthesizer.shared
 
@@ -141,8 +142,19 @@ struct MessageListView: View, Equatable {
     }
 
     private var settled: Int {
+        if let tailStart, let index = messages.lastIndex(where: { $0.id == tailStart }) {
+            return index
+        }
         let start = max(0, messages.count - 4)
         return messages[start...].firstIndex { !$0.done || $0.id == held } ?? messages.count
+    }
+
+    private func anchorTail(at id: String?) {
+        guard let id, let index = messages.lastIndex(where: { $0.id == id }) else { return }
+        if let tailStart, let current = messages.lastIndex(where: { $0.id == tailStart }), current <= index, messages.count - current <= 40 {
+            return
+        }
+        tailStart = id
     }
 
     @ViewBuilder
@@ -159,12 +171,17 @@ struct MessageListView: View, Equatable {
         }
     }
 
-#if os(macOS)
+#if os(macOS) || os(iOS)
     private var nativeRows: [NativeListRow] {
         let width = windowWidth > 0 ? min(windowWidth * 0.78, 640) : 640
         let lastAssistant = lastAssistantID
         return messages.map { message in
-            NativeListRow(
+#if os(macOS)
+            let view = AnyView(nativeRow(message))
+#else
+            let view = { AnyView(nativeRow(message)) }
+#endif
+            return NativeListRow(
                 id: message.id,
                 state: NativeRowState(
                     message: message,
@@ -174,7 +191,7 @@ struct MessageListView: View, Equatable {
                     editing: editMessage?.id == message.id,
                     width: width
                 ),
-                view: AnyView(nativeRow(message))
+                view: view
             )
         }
     }
@@ -182,7 +199,7 @@ struct MessageListView: View, Equatable {
 
     var body: some View {
         ZStack(alignment: .top) {
-#if os(macOS)
+#if os(macOS) || os(iOS)
             if NativeMessageList.enabled {
                 NativeMessageList(chatKey: chatKey, savedMark: savedMark, onLeave: onLeave, rows: nativeRows)
             } else {
@@ -200,6 +217,11 @@ struct MessageListView: View, Equatable {
                     removal: AnyTransition.opacity.combined(with: .scale(scale: 0.7, anchor: .top)))
                 )
         }
+#if os(iOS) || os(visionOS)
+        .sheet(item: $messageSelected) { message in
+            SelectTextSheet(text: text(of: message), isUser: message.isUser)
+        }
+#endif
     }
 
     private var lazyList: some View {
@@ -248,6 +270,7 @@ struct MessageListView: View, Equatable {
                 }
             }
             .onChange(of: live, initial: true) { _, new in
+                anchorTail(at: new)
                 guard held != nil else {
                     held = new
                     return
@@ -271,7 +294,8 @@ struct MessageListView: View, Equatable {
                     scrollViewProxy.scrollTo(messages.last?.id, anchor: .bottom)
                 }
             }
-            .onChange(of: messages.last?.prompts.count) {
+            .onChange(of: messages.last?.prompts.count) { old, new in
+                guard (new ?? 0) > (old ?? 0), following || tracker.near else { return }
                 following = true
                 settleAtEnd(scrollViewProxy)
             }
@@ -279,11 +303,6 @@ struct MessageListView: View, Equatable {
                 guard following else { return }
                 settleAtEnd(scrollViewProxy)
             }
-#if os(iOS) || os(visionOS)
-            .sheet(item: $messageSelected) { message in
-                SelectTextSheet(text: text(of: message), isUser: message.isUser)
-            }
-#endif
         }
     }
 }
@@ -311,7 +330,7 @@ extension MessageListView {
             .padding(.bottom, message.isUser ? 24 : 16)
     }
 
-#if os(macOS)
+#if os(macOS) || os(iOS)
     private func nativeRow(_ message: ChatMessage) -> some View {
         bubble(message)
             .id(message.id)
