@@ -50,6 +50,17 @@ enum Palette {
     static var brandFill: LinearGradient {
         LinearGradient(colors: [brandTop, brandBottom], startPoint: .top, endPoint: .bottom)
     }
+    static let chromeTop = dynamic(0xFFFDF8, 0x2E2620)
+    static let chromeBottom = dynamic(0xFAF6EE, 0x1F1A16)
+    static let chromeRimTop = dynamic(0xEAE3D6, 0xFBF8F1, darkAlpha: 0.2)
+    static let chromeRimBottom = dynamic(0xDDD4C4, 0xFBF8F1, darkAlpha: 0.1)
+    static let chromeShadow = dynamic(0x3B3229, 0x000000, lightAlpha: 0.12, darkAlpha: 0)
+    static var chromeFill: LinearGradient {
+        LinearGradient(colors: [chromeTop, chromeBottom], startPoint: .top, endPoint: .bottom)
+    }
+    static var chromeRim: LinearGradient {
+        LinearGradient(colors: [chromeRimTop, chromeRimBottom], startPoint: .top, endPoint: .bottom)
+    }
     static let monogramTop = brandTop
     static let monogramBottom = brandBottom
     static let homeTop = brandTop
@@ -108,31 +119,29 @@ struct ChromeSurface: ViewModifier {
     var shadow: Bool
 
     func body(content: Content) -> some View {
-        Group {
-            if #available(iOS 26, macOS 26, *) {
-                content.glassEffect(.regular, in: shape)
-            } else {
-                content
-                    .background(shape.fill(Palette.containerHighest))
-                    .overlay(shape.stroke(Palette.border, lineWidth: 0.5))
+        content
+            .background {
+                shape
+                    .fill(Palette.chromeFill)
+                    .shadow(color: Palette.chromeShadow, radius: 8, y: 3)
+                    .overlay(shape.stroke(Palette.chromeRim, lineWidth: 0.5))
             }
-        }
-        .background {
-            if shadow && colorScheme == .light {
-                ZStack {
-                    shape
-                        .fill(Color(white: 0, opacity: 24.0 / 255))
-                        .padding(2)
-                        .blur(radius: 8)
-                        .offset(y: 4)
-                    shape
-                        .fill(Color(white: 0, opacity: 10.0 / 255))
-                        .blur(radius: 2)
-                        .offset(y: 1)
+            .background {
+                if shadow && colorScheme == .light {
+                    ZStack {
+                        shape
+                            .fill(Color(white: 0, opacity: 24.0 / 255))
+                            .padding(2)
+                            .blur(radius: 8)
+                            .offset(y: 4)
+                        shape
+                            .fill(Color(white: 0, opacity: 10.0 / 255))
+                            .blur(radius: 2)
+                            .offset(y: 1)
+                    }
+                    .allowsHitTesting(false)
                 }
-                .allowsHitTesting(false)
             }
-        }
     }
 }
 
