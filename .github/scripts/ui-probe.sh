@@ -213,6 +213,13 @@ else
 fi
 
 runner_ip=$(curl -s --max-time 10 https://api.ipify.org || true)
+(
+  while sleep 15; do
+    date +%T
+    limited 20 top -l 2 -s 2 -n 8 -o cpu -stats pid,command,cpu,mem | awk '/^Processes/{n++} n==2'
+  done
+) > "$out/machine.txt" 2>&1 &
+monitor=$!
 left=$((${PROBE_LIMIT:-1980} - SECONDS))
 marker=".$name.xcresult"
 (
@@ -248,6 +255,8 @@ set -e
 pkill -P "$watchdog" 2>/dev/null || true
 kill "$watchdog" 2>/dev/null || true
 
+pkill -P "$monitor" 2>/dev/null || true
+kill "$monitor" 2>/dev/null || true
 touch "$channel/quit"
 for _ in $(seq 1 60); do
   kill -0 "$server" 2>/dev/null || break
