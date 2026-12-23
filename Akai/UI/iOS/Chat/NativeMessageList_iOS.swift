@@ -427,11 +427,8 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
 #if DEBUG
             let began = ScrollLog.spent
 #endif
-            if fresh {
-                host.controller.view.layoutIfNeeded()
-            }
             measured[row.id] = row.state
-            let height = rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
+            let height = measure(host, settling: fresh)
 #if DEBUG
             ScrollLog.add("measure", since: began)
 #endif
@@ -442,6 +439,20 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             }
         }
         return changed
+    }
+
+    private func measure(_ host: Host, settling: Bool) -> CGFloat {
+        let open = CGSize(width: size.width, height: NativeRowLayout.open)
+        guard settling else { return rounded(host.controller.sizeThatFits(in: open).height) }
+        var height: CGFloat = 0
+        for _ in 0..<4 {
+            host.controller.view.setNeedsLayout()
+            host.controller.view.layoutIfNeeded()
+            let next = rounded(host.controller.sizeThatFits(in: open).height)
+            guard abs(next - height) > 0.25 else { break }
+            height = next
+        }
+        return height
     }
 
     private func show(_ row: NativeListRow, in host: Host) {

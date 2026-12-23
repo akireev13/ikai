@@ -117,9 +117,9 @@ final class ScrollSampler: NSObject {
             while let current = parent, !(current is UIScrollView) {
                 parent = current.superview
             }
-            guard let scroll = parent as? UIScrollView else { continue }
-            let frame = view.convert(view.bounds, to: scroll)
-            let origin = scroll.bounds.minY
+            guard let scroll = parent as? UIScrollView, let shown = view.layer.presentation(), let area = scroll.layer.presentation() else { continue }
+            let frame = shown.convert(shown.bounds, to: area)
+            let origin = area.bounds.minY
             let height = scroll.bounds.height
             let insets = (top: scroll.adjustedContentInset.top, bottom: scroll.adjustedContentInset.bottom)
             let content = scroll.contentSize.height
