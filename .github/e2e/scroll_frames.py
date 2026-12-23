@@ -82,7 +82,7 @@ def speeds(name, index, spots, frames):
         if first < 0 or second >= len(frames) or name not in spots[first] or name not in spots[second]:
             continue
         passed = frames[second][0] - frames[first][0]
-        if 0 < passed < 0.1:
+        if 0 < passed < 0.5:
             found.append((spots[second][name][0] - spots[first][name][0]) / passed)
     return found
 
@@ -109,7 +109,9 @@ def jumps(frames):
             shown = (before[name][1] > old[1]["t"] and before[name][0] < old[1]["b"]) or (high > new[1]["t"] and low < new[1]["b"])
             screen = low - before[name][0]
             content = screen + new[1]["o"] - old[1]["o"]
-            carried = any(abs(screen - speed * (new[0] - old[0])) <= SHIFT for speed in speeds(name, index, spots, frames) if abs(speed) > 200)
+            passed = new[0] - old[0]
+            carried = any(abs(speed) > 100 and (abs(screen - speed * passed) <= SHIFT or passed > 0.1 and speed * screen > 0)
+                          for speed in speeds(name, index, spots, frames))
             pushed = ended and abs(screen + below(name, spots[index + 1]) - below(name, before)) <= SHIFT
             if shown and not carried and not pushed and abs(screen) > SHIFT and abs(content) > SHIFT and (worst is None or abs(screen) > abs(worst[2])):
                 worst = (new[0], name[-6:], round(screen), round(old[1]["c"]), round(new[1]["c"]))

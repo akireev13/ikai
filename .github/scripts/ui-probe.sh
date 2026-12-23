@@ -13,6 +13,10 @@ lazy=0
 if [[ "$selection" == *--*lazy* ]] || [ "$name" = probe-old ]; then
   lazy=1
 fi
+film=1
+if [[ "$selection" == *--*both* ]]; then
+  film=0
+fi
 selection=${selection%%--*}
 root="$PWD"
 probe="$root/.github/uiprobe"
@@ -21,6 +25,10 @@ channel="$root/.$name-channel"
 results="$root/.$name.xcresult"
 rm -rf "$out" "$channel" "$results"
 mkdir -p "$out" "$channel"
+
+limited() {
+  perl -e 'alarm shift; exec @ARGV' "$@"
+}
 
 available() {
   (cd "$probe/Tests" && ls ./*Probe.swift | sed 's|^\./||; s|\.swift$||' | tr '\n' ' ')
@@ -89,11 +97,11 @@ if [ "$phase" = prepare ]; then
   exit 0
 fi
 device=$(cat "$root/.probe-device")
-xcrun simctl uninstall "$device" dev.kireyeu.ikai || true
-xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
-xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new
+limited 60 xcrun simctl uninstall "$device" dev.kireyeu.ikai || true
+limited 120 xcrun simctl install "$device" .build/Build/Products/Debug-iphonesimulator/Neron.app
+limited 120 xcrun simctl launch "$device" dev.kireyeu.ikai -AkaiDemo new || true
 sleep 15
-xcrun simctl terminate "$device" dev.kireyeu.ikai || true
+limited 60 xcrun simctl terminate "$device" dev.kireyeu.ikai || true
 
 serve() {
   local recorder=""
@@ -121,10 +129,14 @@ serve() {
       echo "host: $command $argument"
       case "$command" in
         appearance)
-          xcrun simctl ui "$device" appearance "$argument" || true
+          limited 20 xcrun simctl ui "$device" appearance "$argument" || true
           sleep 1
           ;;
         record)
+          if [ "$film" = 0 ]; then
+            mv "$request" "${request%.req}.done"
+            continue
+          fi
           stop_recording
           mkdir -p "$(dirname "$out/$argument")"
           : > "$channel/record.log"
@@ -142,18 +154,18 @@ serve() {
           ;;
         shot)
           mkdir -p "$(dirname "$out/$argument")"
-          xcrun simctl io "$device" screenshot "$out/$argument.png" >/dev/null 2>&1 || true
+          limited 20 xcrun simctl io "$device" screenshot "$out/$argument.png" >/dev/null 2>&1 || true
           ;;
         scrolllog)
           mkdir -p "$(dirname "$out/$argument")"
-          app_data=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
+          app_data=$(limited 20 xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
           cp "$app_data/Documents/probe-scroll.txt" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
           ;;
         frames)
           since=${argument##* }
           argument=${argument% *}
           mkdir -p "$(dirname "$out/$argument")"
-          app_data=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
+          app_data=$(limited 20 xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
           cp "$app_data/Documents/probe-scroll.txt" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
           python3 "$root/.github/e2e/scroll_frames.py" "$out/$argument.txt" "$since" "$out/$argument.report" || true
           ;;
@@ -210,8 +222,14 @@ marker=".$name.xcresult"
   pkill -INT -f "xcodebuild test-without-building.*$marker" || true
   sleep 25
   pkill -KILL -f "xcodebuild test-without-building.*$marker" || true
+  sleep 5
+  pkill -KILL -f "tee $out/test.log" || true
 ) &
 watchdog=$!
+diagnostics=()
+if [[ "$(xcodebuild -help 2>&1)" == *collect-test-diagnostics* ]]; then
+  diagnostics=(-collect-test-diagnostics never)
+fi
 set +e
 TEST_RUNNER_PROBE_LAZY="$lazy" TEST_RUNNER_PROBE_CHANNEL="$channel" TEST_RUNNER_PROBE_OUT="$out" TEST_RUNNER_PROBE_HUB="$fake_url" \
 TEST_RUNNER_PROBE_REAL_KEY="${AKAI_E2E_KEY:-}" TEST_RUNNER_PROBE_REAL_SERVER="${AKAI_E2E_SERVER:-}" TEST_RUNNER_PROBE_RUNNER_IP="$runner_ip" \
@@ -222,6 +240,7 @@ xcodebuild test-without-building \
   -resultBundlePath "$results" \
   -parallel-testing-enabled NO \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 720 \
+  ${diagnostics[@]+"${diagnostics[@]}"} \
   ${iterations:+-test-iterations "$iterations"} \
   ${only[@]+"${only[@]}"} 2>&1 | tee "$out/test.log" | xcbeautify --renderer github-actions
 status=${PIPESTATUS[0]}
@@ -230,6 +249,11 @@ pkill -P "$watchdog" 2>/dev/null || true
 kill "$watchdog" 2>/dev/null || true
 
 touch "$channel/quit"
+for _ in $(seq 1 60); do
+  kill -0 "$server" 2>/dev/null || break
+  sleep 1
+done
+kill -KILL "$server" 2>/dev/null || true
 wait "$server" || true
 find "$out" -name '*.mp4' -size +60M | while read -r film; do
   if avconvert --preset PresetMediumQuality --source "$film" --output "${film%.mp4}-small.mp4" < /dev/null > /dev/null 2>&1 && [ -s "${film%.mp4}-small.mp4" ]; then
@@ -237,7 +261,7 @@ find "$out" -name '*.mp4' -size +60M | while read -r film; do
   fi
 done
 stop_fake
-container=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
+container=$(limited 60 xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
 if [ -n "$container" ] && ls "$container"/Documents/probe-browser-*.txt >/dev/null 2>&1; then
   mkdir -p "$out/BrowserProbe"
   cp "$container"/Documents/probe-browser-*.txt "$out/BrowserProbe/" || true
