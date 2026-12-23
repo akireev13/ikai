@@ -156,6 +156,43 @@ final class ScrollProbe: ProbeCase {
         }
     }
 
+    func testTurnThePhone() throws {
+        try resetFake("live")
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+        defer { XCUIDevice.shared.orientation = .portrait }
+        try require(waitFor(120) { visible(live) }, "Chat D did not open at its running answer")
+        pause(8)
+        var lines = check("turn before", since: seen).lines
+        var faults: [String] = []
+        for place in ["end", "middle"] {
+            if place == "middle" {
+                scrollUp(times: 4)
+                pause(2)
+                lines = check("turn scrolled", since: lines).lines
+            }
+            shot("\(place)-portrait")
+            let before = distances(in: scrollLog("\(place)-portrait")).last ?? -1
+            XCUIDevice.shared.orientation = .landscapeLeft
+            pause(4)
+            shot("\(place)-landscape")
+            let turned = check("\(place) landscape", since: lines)
+            let aside = distances(in: scrollLog("\(place)-landscape")).last ?? -1
+            XCUIDevice.shared.orientation = .portrait
+            pause(4)
+            shot("\(place)-again")
+            let back = check("\(place) portrait again", since: turned.lines)
+            let after = distances(in: scrollLog("\(place)-again")).last ?? -1
+            lines = back.lines
+            faults += (turned.faults + back.faults).filter { !$0.contains(" frames, blank 0 ") }
+            note("\(place): \(Int(before)) pt from the end, \(Int(aside)) pt in landscape, \(Int(after)) pt after turning back")
+            XCTAssertLessThan(abs(after - before), 4, "The chat lost its place after turning the phone")
+            if place == "end" {
+                XCTAssertLessThan(abs(aside), 4, "The chat left its end in landscape")
+            }
+        }
+        XCTAssertTrue(faults.isEmpty, "The list went blank: \(faults.joined(separator: "; "))")
+    }
+
     func testQuestionKeepsWhatYouTyped() throws {
         try resetFake()
         let run = fake("POST", "/fake/send", ["session_id": chatA, "text": "Подготовь сводку, но сначала задай вопрос про формат"])

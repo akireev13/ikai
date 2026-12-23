@@ -79,6 +79,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private struct Anchor {
         let id: String
         let offset: CGFloat
+        var share: CGFloat?
     }
 
     private static let topPadding: CGFloat = 16
@@ -272,8 +273,9 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
 #endif
         let now = scroll.bounds.size
         if abs(now.width - size.width) > 0.5 || abs(now.height - size.height) > 0.5 {
-            let anchors = visibleAnchors()
-            if abs(now.width - size.width) > 0.5 {
+            let turned = abs(now.width - size.width) > 0.5
+            let anchors = visibleAnchors(shared: turned)
+            if turned {
                 measured.removeAll()
             }
             size = now
@@ -281,7 +283,16 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
                 position()
                 return
             }
-            arrange(anchors)
+            if turned {
+                UIView.performWithoutAnimation {
+                    arrange(anchors)
+                    for host in hosts.values {
+                        host.controller.view.layoutIfNeeded()
+                    }
+                }
+            } else {
+                arrange(anchors)
+            }
             report()
             return
         }
@@ -311,13 +322,17 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         report()
     }
 
-    private func visibleAnchors() -> [Anchor] {
+    private func visibleAnchors(shared: Bool = false) -> [Anchor] {
         guard positioned, !following, !tops.isEmpty else { return [] }
         let top = scroll.contentOffset.y + insets.top
         let shown = span(from: top, to: scroll.contentOffset.y + size.height - insets.bottom).filter { $0 < rows.count }
         let known = shown.filter { measured[rows[$0].id] != nil }
         let rest = shown.filter { measured[rows[$0].id] == nil }
-        return (known + rest).map { Anchor(id: rows[$0].id, offset: top - tops[$0]) }
+        return (known + rest).map { index in
+            let offset = top - tops[index]
+            let height = tops[index + 1] - tops[index]
+            return Anchor(id: rows[index].id, offset: offset, share: shared && offset > 0 && height > 0 ? offset / height : nil)
+        }
     }
 
     private func arrange(_ anchors: [Anchor], animated: Bool = false) {
@@ -373,7 +388,8 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         guard let anchor, let index = indexes[anchor.id] else {
             return interacting ? current : min(max(current, -insets.top), end)
         }
-        let target = tops[index] + anchor.offset - insets.top
+        let offset = anchor.share.map { $0 * (tops[index + 1] - tops[index]) } ?? anchor.offset
+        let target = tops[index] + offset - insets.top
         return interacting ? target : min(max(target, -insets.top), end)
     }
 
