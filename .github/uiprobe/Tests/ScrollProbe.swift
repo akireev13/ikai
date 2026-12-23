@@ -411,6 +411,40 @@ final class ScrollProbe: ProbeCase {
         return (answer[1] == "ok" ? [] : ["\(name): \(answer[2])"], lines)
     }
 
+    func testCodeBlocks() throws {
+        for appearance in [Appearance.light, .dark] {
+            try resetFake("code")
+            launchHub(appearance: appearance, arguments: ["-AkaiOpenChat", "ses_code"])
+            try require(waitFor(30) { hasText("Сверку за ноябрь") }, "The chat with short code did not open")
+            pause(1.5)
+            shot("short-\(appearance.rawValue)")
+            app.terminate()
+        }
+    }
+
+    func testLongCodeBlock() throws {
+        try resetFake("code")
+        launchHub(arguments: ["-AkaiOpenChat", "ses_block"])
+        let opened = waitFor(30) { app.state != .runningForeground || hasText("Последняя строка блока") }
+        note("opened \(opened), app state \(app.state.rawValue)")
+        try require(app.state == .runningForeground, "The app died on a chat with a long code block")
+        try require(opened, "The long code block did not appear")
+        pause(1.5)
+        shot("opened")
+        try enter("Пришли ещё раз одним блоком")
+        try tapSend()
+        let streamed = waitFor(60) { app.state != .runningForeground || nodes { $0.label.contains("Последняя строка блока") }.count > 1 }
+        pause(3)
+        note("streamed \(streamed), app state \(app.state.rawValue)")
+        try require(app.state == .runningForeground, "The app died while a long code block streamed")
+        XCTAssertTrue(streamed, "The streamed code block did not reach its last line")
+        shot("streamed")
+    }
+
+    private func hasText(_ part: String) -> Bool {
+        !nodes { $0.label.contains(part) }.isEmpty
+    }
+
     private func scrollLog(_ name: String) -> String {
         host("scrolllog", "\(probeName)/\(name)")
         guard let folder = ProcessInfo.processInfo.environment["PROBE_OUT"] else { return "" }
