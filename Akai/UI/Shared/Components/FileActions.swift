@@ -130,7 +130,7 @@ enum FileDownloader {
     }
 
     static func previewCopy(of local: URL, name: String, mime: String?) -> URL {
-        guard isText(name: name, mime: mime), let data = try? Data(contentsOf: local), data.count <= 20_000_000 else {
+        guard isText(name: name, mime: mime), let size = AttachmentLoader.size(of: local), size <= 20_000_000, let data = try? Data(contentsOf: local) else {
             return local
         }
         let bom = Data([0xEF, 0xBB, 0xBF])
