@@ -1976,6 +1976,10 @@ extension ConversationStore {
         liveRuns[token] = LiveRun(token: token, order: nextOrder(), runID: nil, key: currentKey, userMessageID: nil, assistantID: nil, status: .running)
     }
 
+    func demoStopThinking() {
+        liveRuns.removeValue(forKey: "demo-thinking")
+    }
+
     private static let demoAnswer = """
 Если в субботу весь день дождь, план почти не ломается: Хельсинки хорошо приспособлен к плохой погоде, и многие места даже уютнее в серый день.
 
