@@ -149,6 +149,14 @@ serve() {
           app_data=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
           cp "$app_data/Documents/probe-scroll.txt" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
           ;;
+        frames)
+          since=${argument##* }
+          argument=${argument% *}
+          mkdir -p "$(dirname "$out/$argument")"
+          app_data=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
+          cp "$app_data/Documents/probe-scroll.txt" "$out/$argument.txt" 2>/dev/null || : > "$out/$argument.txt"
+          python3 "$root/.github/e2e/scroll_frames.py" "$out/$argument.txt" "$since" "$out/$argument.report" || true
+          ;;
         sample)
           mkdir -p "$(dirname "$out/$argument")"
           app_pid=$(pgrep -f '/Neron\.app/Neron( |$)' | head -1 || true)

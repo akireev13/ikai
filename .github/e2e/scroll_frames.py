@@ -85,6 +85,9 @@ def report(text, overscroll=OVERSCROLL):
 
 
 if __name__ == "__main__":
-    for path in sys.argv[1:]:
-        with open(path) as handle:
-            print(path, report(handle.read())[3])
+    path, since, answer = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+    with open(path) as handle:
+        lines = handle.read().splitlines()
+    frames, empty, moved, line = report("\n".join(lines[since if since <= len(lines) else 0:]))
+    with open(answer, "w") as handle:
+        handle.write(f"{len(lines)}\n{'ok' if frames and not empty and not moved else 'fault'}\n{line}\n")
