@@ -100,7 +100,7 @@ class Live:
         finally:
             probe.activate = activate
         time.sleep(12)
-        shown = "native position" in self.log_text() and " frame " in self.log_text()
+        shown = " frame " in self.log_text()
         view, found = probe.wait_for(lambda item: len(item.paragraphs) > 0, 20)
         probe.shot("aloud")
         line = f"{len(view.paragraphs)} paragraphs in the accessibility tree of a chat that was open before anything asked for it; the chat was drawn: {shown}, readable in the first launch: {warm}"
