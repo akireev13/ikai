@@ -47,6 +47,12 @@ private struct NativeListStyle: Equatable {
     }
 }
 
+private extension NativeRowState {
+    var unfinished: Bool {
+        !message.done || !message.openPrompts.isEmpty
+    }
+}
+
 private struct NativeRowLayout: Layout {
     static let open: CGFloat = 100_000
 
@@ -184,14 +190,14 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             return
         }
         if rows.count > old.count, rows[old.count...].contains(where: { $0.state.message.isUser && $0.id.hasPrefix("local-") }) {
-            following = true
+            follow()
         }
         if rows.count < old.count {
-            following = true
+            follow()
         }
         let asked = rows.last?.state.message.prompts.count ?? 0
         if rows.count == old.count, asked > old.last?.state.message.prompts.count ?? 0, distanceToEnd < 120 {
-            following = true
+            follow()
         }
         if moved, let keyboard, Date.now.timeIntervalSince(keyboard.at) < 0.3, keyboard.duration > 0 {
             UIView.animate(withDuration: keyboard.duration, delay: 0, options: [UIView.AnimationOptions(rawValue: keyboard.curve << 16), .beginFromCurrentState, .allowUserInteraction]) {
@@ -205,10 +211,16 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
 
     func jump() {
         Haptics.shared.selection()
-        scroll.setContentOffset(scroll.contentOffset, animated: false)
-        following = true
+        follow()
         arrange([])
         report()
+    }
+
+    private func follow() {
+        if !following {
+            scroll.setContentOffset(scroll.contentOffset, animated: false)
+        }
+        following = true
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
@@ -339,7 +351,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         }
         let kept = span(from: offset - size.height * 1.5, to: offset + size.height * 2.5)
         for (id, host) in hosts {
-            guard let index = indexes[id], kept.contains(index) else {
+            guard let index = indexes[id], kept.contains(index) || host.state.unfinished else {
                 unmount(id, host)
                 continue
             }

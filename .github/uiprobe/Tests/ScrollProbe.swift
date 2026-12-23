@@ -156,6 +156,54 @@ final class ScrollProbe: ProbeCase {
         }
     }
 
+    func testQuestionKeepsWhatYouTyped() throws {
+        try resetFake()
+        let run = fake("POST", "/fake/send", ["session_id": chatA, "text": "Подготовь сводку, но сначала задай вопрос про формат"])
+        try require(run["run_id"] is String, "Fake hub did not start the question: \(run)")
+        launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
+        let typed = "Таблица и график"
+        let field = answerField
+        try require(field.waitForExistence(timeout: 60), "No answer field on the question card")
+        field.tap()
+        pause(1)
+        field.typeText(typed)
+        pause(1)
+        note("typed: «\(answerField.value as? String ?? "-")»")
+        shot("typed")
+        scrollUp(times: 10)
+        pause(1.5)
+        let away = distances(in: scrollLog("away")).max() ?? 0
+        note("scrolled up to \(Int(away)) pt from the end")
+        shot("away")
+        XCTAssertGreaterThan(away, screen.height * 3, "The card did not go far enough off the screen")
+        try require(jump.waitForExistence(timeout: 5), "No scroll-to-bottom button after scrolling up")
+        tap(jump)
+        pause(2)
+        let kept = answerField.waitForExistence(timeout: 5) ? answerField.value as? String ?? "-" : "no field"
+        note("after coming back: «\(kept)»")
+        shot("back")
+        XCTAssertEqual(kept, typed, "The question card lost what was typed")
+    }
+
+    private var answerField: XCUIElement {
+        let placeholder = NSPredicate(format: "placeholderValue == %@", "Ваш ответ")
+        let view = app.textViews.matching(placeholder).firstMatch
+        return view.exists ? view : app.textFields.matching(placeholder).firstMatch
+    }
+
+    private func distances(in log: String) -> [Double] {
+        log.split(separator: "\n").filter { $0.contains(" frame ") }.compactMap { line in
+            let values = line.split(separator: " ").reduce(into: [String: Double]()) { found, word in
+                let parts = word.split(separator: "=")
+                if parts.count == 2 {
+                    found[String(parts[0])] = Double(parts[1])
+                }
+            }
+            guard let offset = values["o"], let content = values["c"], let bottom = values["b"] else { return nil }
+            return content - offset - bottom
+        }
+    }
+
     func testSendResponds() throws {
         try resetFake()
         launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
