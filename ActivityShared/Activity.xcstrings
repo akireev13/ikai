@@ -256,6 +256,22 @@
           }
         }
       }
+    },
+    "In background…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In background…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В фоне…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

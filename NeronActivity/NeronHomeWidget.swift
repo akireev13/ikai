@@ -29,7 +29,7 @@ struct NeronHomeProvider: TimelineProvider {
             let minutes: Double
             switch snapshot.status {
             case .ready:
-                minutes = snapshot.busy ? 3 : 30
+                minutes = snapshot.answering ? 3 : snapshot.busy ? 10 : 30
             case .offline:
                 minutes = 10
             case .signedOut:
@@ -123,7 +123,7 @@ struct NeronHomeWidgetView: View {
         }
         .widgetURL(entry.snapshot.lead.flatMap { NeronActivityAttributes.link($0.id) })
         .containerBackground(for: .widget) {
-            NeronWidgetBackground()
+            NeronWidgetBackground(state: family == .systemSmall ? entry.snapshot.lead?.state : nil)
         }
     }
 }

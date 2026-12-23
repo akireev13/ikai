@@ -64,6 +64,7 @@ final class ConversationStore {
     var draftProjectID: String?
     var isLoadingMessages = false
     private(set) var liveRuns: [String: LiveRun] = [:]
+    var chatFailure: String?
     private var failure: String?
     private var forking = false
     private var draftKey = ConversationStore.newDraftKey()
@@ -77,6 +78,9 @@ final class ConversationStore {
     @ObservationIgnored private var sequences: [String: Int] = [:]
     @ObservationIgnored private var buffers: [String: RunBuffer] = [:]
     @ObservationIgnored private var uploads: [UUID: Task<Void, Never>] = [:]
+    @ObservationIgnored private var sources: [UUID: LoadedAttachment] = [:]
+    @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var attachmentNotice: String?
     @ObservationIgnored private var reloading: Set<String> = []
     @ObservationIgnored var visible = true {
         didSet {
@@ -319,6 +323,7 @@ final class ConversationStore {
     }
 
     func reset() {
+        generation += 1
         stopListening()
         pauseTimer?.cancel()
         pauseTimer = nil
@@ -345,6 +350,8 @@ final class ConversationStore {
         for id in uploads.keys {
             cancelUpload(id)
         }
+        sources = [:]
+        attachmentNotice = nil
         draftSave?.cancel()
         draftSave = nil
         drafts = [:]
@@ -370,8 +377,10 @@ final class ConversationStore {
             await ProjectStore.shared.load()
         }
         listen()
+        let round = generation
         do {
             let list = try await client.sessions().filter { !$0.archived && !$0.hidden }
+            guard round == generation else { return }
             var sorted = list.sorted { $0.updatedAt > $1.updatedAt }
             if let selected = selectedConversation, !sorted.contains(where: { $0.id == selected.id }), hasLiveRuns(selected.id) {
                 sorted.insert(selected, at: 0)
@@ -403,6 +412,7 @@ final class ConversationStore {
             }
             scheduleRefresh()
         } catch {
+            guard round == generation else { return }
             account.handle(error)
         }
     }
@@ -589,11 +599,16 @@ final class ConversationStore {
                 refreshList()
                 await account.refresh()
             }
+            var received = false
             do {
                 for try await event in stream {
                     if Task.isCancelled { return }
                     failures = 0
+                    received = true
                     handle(personEvent: event)
+                }
+                if !received {
+                    failures += 1
                 }
             } catch {
                 if Task.isCancelled { return }
@@ -902,14 +917,29 @@ final class ConversationStore {
     func rename(_ conversation: Conversation, to title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        let before = self.conversation(conversation.id)?.title ?? conversation.title
         update(conversation.id) { $0.title = trimmed }
-        patch(conversation.id, ["title": trimmed])
+        patch(conversation.id, ["title": trimmed]) { [weak self] reason in
+            self?.update(conversation.id) { item in
+                if item.title == trimmed {
+                    item.title = before
+                }
+            }
+            self?.chatFailure = String(localized: "The new name was not saved. \(reason)")
+        }
     }
 
     func togglePin(_ conversation: Conversation) {
         let pinned = !(conversations.first(where: { $0.id == conversation.id })?.pinned ?? conversation.pinned)
         update(conversation.id) { $0.pinned = pinned }
-        patch(conversation.id, ["pinned": pinned])
+        patch(conversation.id, ["pinned": pinned]) { [weak self] reason in
+            self?.update(conversation.id) { item in
+                if item.pinned == pinned {
+                    item.pinned = !pinned
+                }
+            }
+            self?.chatFailure = pinned ? String(localized: "The chat was not pinned. \(reason)") : String(localized: "The chat was not unpinned. \(reason)")
+        }
     }
 
     func delete(_ conversation: Conversation) async {
@@ -933,6 +963,9 @@ final class ConversationStore {
         } catch {
             account.handle(error)
             await loadConversations()
+            if let reason = Self.reason(error) {
+                chatFailure = String(localized: "The chat was not deleted. \(reason)")
+            }
         }
     }
 
@@ -949,55 +982,154 @@ final class ConversationStore {
         }
     }
 
-    private func patch(_ id: String, _ fields: [String: Any]) {
+    private func patch(_ id: String, _ fields: [String: Any], failed: ((String) -> Void)? = nil) {
         guard let client else { return }
         Task {
             do {
                 try await client.updateSession(id, fields: fields)
             } catch {
                 account.handle(error)
+                if let reason = Self.reason(error) {
+                    failed?(reason)
+                }
             }
         }
+    }
+
+    private static func reason(_ error: Error) -> String? {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled || (error as? HubError) == HubError.unauthorized {
+            return nil
+        }
+        return error.localizedDescription
     }
 
     func addAttachments(_ items: [LoadedAttachment]) {
         for item in items {
-            addAttachment(data: item.data, name: item.name, mime: item.mime)
+            add(item)
         }
     }
 
-    func addAttachment(data original: Data, name originalName: String, mime originalMime: String) {
-        guard let client else { return }
-        let prepared = AttachmentLoader.prepared(data: original, name: originalName, mime: originalMime)
-        let data = prepared.data
-        let name = prepared.name
-        let mime = prepared.mime
-        let item = PendingAttachment(id: UUID(), name: name, mime: mime, size: Int64(data.count), preview: mime.hasPrefix("image/") ? AttachmentLoader.jpeg(from: data, maxPixel: AttachmentLoader.previewDimension) ?? data : nil)
-        withAnimation {
-            draft.append(item)
-        }
-        uploads[item.id] = Task {
-            let state: PendingAttachment.State
-            do {
-                let file = try await client.upload(data: data, filename: name, mime: mime)
-                state = .ready(file)
-            } catch {
-                state = .failed(error.localizedDescription)
-            }
-            settleAttachment(item.id, state)
-            uploads[item.id] = nil
-        }
+    func addAttachment(data: Data, name: String, mime: String) {
+        add(LoadedAttachment(data: data, name: name, mime: mime))
     }
 
     func addAttachment(fileURL: URL) {
-        let scoped = fileURL.startAccessingSecurityScopedResource()
-        defer {
+        add(AttachmentLoader.pointer(to: fileURL, scoped: true))
+    }
+
+    func attachmentFailed(_ problem: AttachmentProblem, name: String) {
+        notify(problem.text(name))
+    }
+
+    private func add(_ item: LoadedAttachment) {
+        guard client != nil else { return }
+        if let problem = item.problem {
+            attachmentFailed(problem, name: item.name)
+            return
+        }
+        let size: Int
+        if let url = item.file {
+            let scoped = item.scoped && url.startAccessingSecurityScopedResource()
+            size = AttachmentLoader.size(of: url) ?? 0
             if scoped {
-                fileURL.stopAccessingSecurityScopedResource()
+                url.stopAccessingSecurityScopedResource()
+            }
+        } else {
+            size = item.data.count
+        }
+        guard size <= AttachmentLoader.uploadLimit else {
+            attachmentFailed(.tooLarge, name: item.name)
+            return
+        }
+        let pending = PendingAttachment(id: UUID(), name: item.name, mime: item.mime, size: Int64(size), preview: nil)
+        withAnimation {
+            draft.append(pending)
+        }
+        uploads[pending.id] = Task {
+            await prepare(pending.id, item)
+        }
+    }
+
+    private func prepare(_ id: UUID, _ item: LoadedAttachment) async {
+        let ready = await Task.detached(priority: .userInitiated) { () -> (LoadedAttachment, Data?) in
+            var raw = item
+            if let url = item.file {
+                let scoped = item.scoped && url.startAccessingSecurityScopedResource()
+                raw = AttachmentLoader.read(url)
+                if scoped {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+            guard raw.problem == nil else { return (raw, nil) }
+            let prepared = AttachmentLoader.prepared(data: raw.data, name: raw.name, mime: raw.mime)
+            let preview = prepared.mime.hasPrefix("image/") ? AttachmentLoader.jpeg(from: prepared.data, maxPixel: AttachmentLoader.previewDimension) : nil
+            return (prepared, preview)
+        }.value
+        guard !Task.isCancelled else { return }
+        let (prepared, preview) = ready
+        if let problem = prepared.problem {
+            uploads[id] = nil
+            dropAttachment(id)
+            attachmentFailed(problem, name: prepared.name)
+            return
+        }
+        changeAttachment(id) { pending in
+            pending.name = prepared.name
+            pending.mime = prepared.mime
+            pending.size = Int64(prepared.data.count)
+            pending.preview = preview
+        }
+        sources[id] = prepared
+        await upload(id)
+    }
+
+    private func upload(_ id: UUID) async {
+        guard let client, let source = sources[id] else {
+            uploads[id] = nil
+            return
+        }
+        let state: PendingAttachment.State
+        do {
+            let file = try await client.upload(data: source.data, filename: source.name, mime: source.mime)
+            state = .ready(file)
+        } catch {
+            guard !Task.isCancelled else { return }
+            state = .failed(error.localizedDescription)
+        }
+        guard !Task.isCancelled else { return }
+        uploads[id] = nil
+        settleAttachment(id, state)
+        if case .failed(let reason) = state {
+            notify(String(localized: "«\(source.name)» did not upload: \(reason) Tap the file to try again."))
+        } else {
+            sources[id] = nil
+        }
+    }
+
+    func retryAttachment(_ id: UUID) {
+        guard sources[id] != nil, uploads[id] == nil else { return }
+        settleAttachment(id, .uploading)
+        clearNotice()
+        uploads[id] = Task {
+            await upload(id)
+        }
+    }
+
+    private func notify(_ text: String) {
+        attachmentNotice = text
+        withAnimation {
+            failure = text
+        }
+    }
+
+    private func clearNotice() {
+        guard let attachmentNotice else { return }
+        self.attachmentNotice = nil
+        if failure == attachmentNotice {
+            withAnimation {
+                failure = nil
             }
         }
-        guard let data = try? Data(contentsOf: fileURL) else { return }
-        addAttachment(data: data, name: fileURL.lastPathComponent, mime: FileTypes.mime(for: fileURL))
     }
 
     func addFolder(_ folder: ChatAttachment) {
@@ -1016,12 +1148,16 @@ final class ConversationStore {
     func cancelUpload(_ id: UUID) {
         uploads[id]?.cancel()
         uploads[id] = nil
+        sources[id] = nil
     }
 
     func removeAttachment(_ id: UUID) {
         cancelUpload(id)
         withAnimation {
             draft.removeAll { $0.id == id }
+        }
+        if !draft.contains(where: \.isFailed) {
+            clearNotice()
         }
     }
 
@@ -1034,9 +1170,16 @@ final class ConversationStore {
         let prompt = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let ready = draft.compactMap(\.file)
         guard !forking, !draftIsUploading else { return false }
+        guard !draft.contains(where: \.isFailed) else {
+            notify(String(localized: "Some files did not upload. Tap a file with the red mark to try again, or remove it."))
+            return false
+        }
         guard editing == nil || !isRunning else { return false }
         guard !prompt.isEmpty || !ready.isEmpty || !draftFolders.isEmpty else { return false }
         let attachments = draftFolders + ready.map { ChatAttachment($0) }
+        for item in draft {
+            sources[item.id] = nil
+        }
         withAnimation {
             draft = []
             draftFolders = []

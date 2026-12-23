@@ -176,6 +176,26 @@ extension ConversationStore {
         }
     }
 
+    func changeAttachment(_ id: UUID, _ change: (inout PendingAttachment) -> Void) {
+        for (key, item) in drafts {
+            if let index = item.attachments.firstIndex(where: { $0.id == id }) {
+                var attachment = item.attachments[index]
+                change(&attachment)
+                drafts[key]?.attachments[index] = attachment
+                return
+            }
+        }
+    }
+
+    func dropAttachment(_ id: UUID) {
+        for (key, item) in drafts where item.attachments.contains(where: { $0.id == id }) {
+            withAnimation {
+                changeDraft(key) { $0.attachments.removeAll { $0.id == id } }
+            }
+            return
+        }
+    }
+
     func carryDraft(from old: String, to key: String) {
         guard old != key, let item = drafts[old] else { return }
         drafts[old] = nil
