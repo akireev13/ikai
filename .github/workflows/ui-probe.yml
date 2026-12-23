@@ -36,26 +36,26 @@ jobs:
         env:
           AKAI_E2E_KEY: ${{ secrets.AKAI_E2E_KEY }}
           PROBE_LIMIT: ${{ contains(github.ref_name, '-both') && '600' || '1320' }}
-        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" test
+        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" test ${{ contains(github.ref_name, '-oldfirst') && 'probe-old' || 'probe' }}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: probe
-          path: probe
+          name: ${{ contains(github.ref_name, '-oldfirst') && 'probe-old' || 'probe' }}
+          path: ${{ contains(github.ref_name, '-oldfirst') && 'probe-old' || 'probe' }}
           if-no-files-found: warn
           retention-days: 3
 
-      - name: The same with the old list
+      - name: The same with the other list
         if: ${{ !cancelled() && contains(github.ref_name, '-both') }}
         env:
           PROBE_LIMIT: 600
-        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" test probe-old
+        run: .github/scripts/ui-probe.sh "${GITHUB_REF_NAME#check/probe-}" test ${{ contains(github.ref_name, '-oldfirst') && 'probe' || 'probe-old' }}
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() && contains(github.ref_name, '-both') }}
         with:
-          name: probe-old
-          path: probe-old
+          name: ${{ contains(github.ref_name, '-oldfirst') && 'probe' || 'probe-old' }}
+          path: ${{ contains(github.ref_name, '-oldfirst') && 'probe' || 'probe-old' }}
           if-no-files-found: warn
           retention-days: 3

@@ -94,8 +94,9 @@ final class ScrollSampler: NSObject {
     @objc private func tick(_ link: CADisplayLink) {
         let now = CACurrentMediaTime()
         let used = (main: clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID), app: clock_gettime_nsec_np(CLOCK_PROCESS_CPUTIME_ID))
+        let work = ScrollLog.collect()
         if ticked > 0, now - ticked > 0.1 {
-            ScrollLog.note("stall \(Int((now - ticked) * 1000)) main \((used.main - spent.main) / 1_000_000) app \((used.app - spent.app) / 1_000_000)")
+            ScrollLog.note("stall \(Int((now - ticked) * 1000)) main \((used.main - spent.main) / 1_000_000) app \((used.app - spent.app) / 1_000_000) \(work)")
         }
         ticked = now
         spent = used

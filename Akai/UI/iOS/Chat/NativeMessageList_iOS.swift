@@ -147,6 +147,10 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     }
 
     func update(rows new: [NativeListRow], environment: EnvironmentValues, insets edges: EdgeInsets) {
+#if DEBUG
+        let began = ScrollLog.spent
+        defer { ScrollLog.add("update", since: began) }
+#endif
         let anchors = visibleAnchors()
         let old = rows
         let look = NativeListStyle(environment)
@@ -253,6 +257,10 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
 
     private func laidOut() {
         guard !arranging, scroll.bounds.width > 1, scroll.bounds.height > 1 else { return }
+#if DEBUG
+        let began = ScrollLog.spent
+        defer { ScrollLog.add("layout", since: began) }
+#endif
         let now = scroll.bounds.size
         if abs(now.width - size.width) > 0.5 || abs(now.height - size.height) > 0.5 {
             let anchors = visibleAnchors()
@@ -416,11 +424,17 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
                 hosts[row.id] = host
             }
             guard measured[row.id] != row.state, let host = hosts[row.id] else { continue }
+#if DEBUG
+            let began = ScrollLog.spent
+#endif
             if fresh {
                 host.controller.view.layoutIfNeeded()
             }
             measured[row.id] = row.state
             let height = rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
+#if DEBUG
+            ScrollLog.add("measure", since: began)
+#endif
             if abs(height - (heights[row.id] ?? 0)) > 0.25 {
                 heights[row.id] = height
                 stale = true

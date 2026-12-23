@@ -17,6 +17,22 @@ enum ScrollLog {
     static let enabled = UserDefaults.standard.bool(forKey: "AkaiScrollLog")
     private static let start = Date()
     private static var handle: FileHandle?
+    private static var work: [String: (calls: Int, spent: UInt64)] = [:]
+
+    static var spent: UInt64 {
+        clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+    }
+
+    static func add(_ name: String, since began: UInt64) {
+        guard enabled else { return }
+        let known = work[name] ?? (0, 0)
+        work[name] = (known.calls + 1, known.spent + spent - began)
+    }
+
+    static func collect() -> String {
+        defer { work.removeAll(keepingCapacity: true) }
+        return work.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value.calls)x \($0.value.spent / 1_000_000)" }.joined(separator: " ")
+    }
 
     static func note(_ text: @autoclosure () -> String) {
         guard enabled else { return }
