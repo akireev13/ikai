@@ -162,14 +162,14 @@ final class ScrollProbe: ProbeCase {
         try require(run["run_id"] is String, "Fake hub did not start the question: \(run)")
         launchHub(arguments: ["-AkaiOpenChat", chatA, "-AkaiScrollLog", "YES"])
         let typed = "Таблица и график"
-        let field = answerField
+        let field = answerField(typed)
         try require(field.waitForExistence(timeout: 60), "No answer field on the question card")
         pause(6)
         field.tap()
         pause(1)
         field.typeText(typed)
         pause(1)
-        note("typed: «\(answerField.value as? String ?? "-")»")
+        note("typed: «\(answerField(typed).value as? String ?? "-")»")
         shot("typed")
         scrollUp(times: 10)
         pause(1.5)
@@ -180,16 +180,16 @@ final class ScrollProbe: ProbeCase {
         try require(jump.waitForExistence(timeout: 5), "No scroll-to-bottom button after scrolling up")
         tap(jump)
         pause(2)
-        let kept = answerField.waitForExistence(timeout: 5) ? answerField.value as? String ?? "-" : "no field"
+        let kept = answerField(typed).waitForExistence(timeout: 5) ? answerField(typed).value as? String ?? "-" : "no field"
         note("after coming back: «\(kept)»")
         shot("back")
         XCTAssertEqual(kept, typed, "The question card lost what was typed")
     }
 
-    private var answerField: XCUIElement {
-        let placeholder = NSPredicate(format: "placeholderValue == %@", "Ваш ответ")
-        let view = app.textViews.matching(placeholder).firstMatch
-        return view.exists ? view : app.textFields.matching(placeholder).firstMatch
+    private func answerField(_ typed: String) -> XCUIElement {
+        let card = NSPredicate(format: "placeholderValue == %@ OR value == %@", "Ваш ответ", typed)
+        let view = app.textViews.matching(card).firstMatch
+        return view.exists ? view : app.textFields.matching(card).firstMatch
     }
 
     private func distances(in log: String) -> [Double] {
