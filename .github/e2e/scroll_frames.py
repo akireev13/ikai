@@ -3,6 +3,7 @@ import sys
 BLANK = 80
 SHIFT = 30
 OVERSCROLL = 200
+UNFOLD = 0.5
 
 
 def parse(text):
@@ -21,52 +22,96 @@ def parse(text):
         rows = []
         for item in tail.split():
             name, top, bottom = item.rsplit(":", 2)
-            rows.append((name.rstrip("^$"), "^" in name, float(top), float(bottom)))
+            rows.append((name.rstrip("^$"), "^" in name, float(top), float(bottom), "$" in name))
         frames.append((float(words[0]), values, rows))
     return frames
 
 
-def blank(frame, overscroll=OVERSCROLL):
+def gaps(frame, overscroll=OVERSCROLL):
     _, values, rows = frame
     top, bottom = values["t"], values["b"]
     end = values["c"] - values["o"]
     if values["c"] <= bottom - top and rows:
-        bottom = min(bottom, end, max(high for _, _, _, high in rows))
+        bottom = min(bottom, end, max(row[3] for row in rows))
     elif bottom - end <= overscroll:
         bottom = min(bottom, end)
-    edge, gap = top, 0
-    for _, first, low, high in rows:
+    edge, gap, ended = top, 0, False
+    for _, first, low, high, last in rows:
+        ended = ended or last and low < bottom
         if high <= top or low >= bottom:
             continue
         if not (first and low > edge):
             gap = max(gap, low - edge)
         edge = max(edge, high)
-    return max(gap, bottom - edge)
+    under = max(0, bottom - edge)
+    return (gap, under) if ended else (max(gap, under), 0)
+
+
+def blank(frame, overscroll=OVERSCROLL):
+    return gaps(frame, overscroll)[0]
+
+
+def unfolding(frames, overscroll):
+    longest, worst, since = 0, 0, None
+    for index, frame in enumerate(frames):
+        under = gaps(frame, overscroll)[1]
+        if under > BLANK:
+            since = frame[0] if since is None else since
+            worst = max(worst, under)
+            until = frames[index + 1][0] if index + 1 < len(frames) else since + 60
+            longest = max(longest, until - since)
+        else:
+            since = None
+    return longest, worst
 
 
 def places(frame):
     _, values, rows = frame
     middle = (values["t"] + values["b"]) / 2
     nearest = {}
-    for name, _, low, high in rows:
+    for name, _, low, high, _ in rows:
         away = max(low - middle, middle - high, 0)
         if name not in nearest or away < nearest[name][0]:
             nearest[name] = (away, low, high)
     return {name: (low, high) for name, (_, low, high) in nearest.items()}
 
 
+def speeds(name, index, spots, frames):
+    found = []
+    for first, second in ((index - 1, index), (index + 1, index + 2)):
+        if first < 0 or second >= len(frames) or name not in spots[first] or name not in spots[second]:
+            continue
+        passed = frames[second][0] - frames[first][0]
+        if 0 < passed < 0.1:
+            found.append((spots[second][name][0] - spots[first][name][0]) / passed)
+    return found
+
+
+def at_end(frame):
+    _, values, _ = frame
+    return abs(values["c"] - values["o"] - values["b"]) < 2
+
+
+def below(name, spots):
+    return max(high for _, high in spots.values()) - spots[name][1]
+
+
 def jumps(frames):
     found = []
-    for old, new in zip(frames, frames[1:]):
-        before = places(old)
+    spots = [places(frame) for frame in frames]
+    for index, (old, new) in enumerate(zip(frames, frames[1:])):
+        before = spots[index]
+        ended = at_end(old) and at_end(new) and blank(new) <= BLANK
         worst = None
-        for name, (low, high) in places(new).items():
+        for name, (low, high) in spots[index + 1].items():
             if name not in before:
                 continue
             shown = (before[name][1] > old[1]["t"] and before[name][0] < old[1]["b"]) or (high > new[1]["t"] and low < new[1]["b"])
             screen = low - before[name][0]
             content = screen + new[1]["o"] - old[1]["o"]
-            if shown and abs(screen) > SHIFT and abs(content) > SHIFT and (worst is None or abs(screen) > abs(worst[2])):
+            carried = any(abs(screen - speed * (new[0] - old[0])) <= SHIFT for speed in speeds(name, index, spots, frames) if abs(speed) > 200)
+            pushed = ended and abs(screen + below(name, spots[index + 1]) - below(name, before)) <= SHIFT
+            if shown and not carried and not pushed and abs(screen) > SHIFT and abs(content) > SHIFT and (worst is None or abs(screen) > abs(worst[2])):
                 worst = (new[0], name[-6:], round(screen), round(old[1]["c"]), round(new[1]["c"]))
         if worst:
             found.append(worst)
@@ -79,8 +124,11 @@ def report(text, overscroll=OVERSCROLL):
     empty = [(index, gap) for index, gap in empty if gap > BLANK]
     lasting = sum(frames[index + 1][0] - frames[index][0] for index, _ in empty if index + 1 < len(frames))
     moved = jumps(frames)
+    longest, worst = unfolding(frames, overscroll)
+    if longest > UNFOLD:
+        empty.append((len(frames), worst))
     line = (f"{len(frames)} frames, blank {len(empty)} for {lasting:.2f} s up to {max((gap for _, gap in empty), default=0):.0f} pt, "
-            f"jumps {len(moved)}: " + "; ".join(f"{time:.2f} {name} {screen} pt (content {before} -> {after})" for time, name, screen, before, after in moved[:12]))
+            f"under the answer {longest:.2f} s up to {worst:.0f} pt, jumps {len(moved)}: " + "; ".join(f"{time:.2f} {name} {screen} pt (content {before} -> {after})" for time, name, screen, before, after in moved[:12]))
     return frames, empty, moved, line
 
 

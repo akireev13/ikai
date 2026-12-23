@@ -388,6 +388,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         var changed = false
         for index in range {
             let row = rows[index]
+            let fresh = hosts[row.id] == nil
             if let host = hosts[row.id] {
                 if host.state != row.state {
                     show(row, in: host)
@@ -401,6 +402,9 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
                 hosts[row.id] = host
             }
             guard measured[row.id] != row.state, let host = hosts[row.id] else { continue }
+            if fresh {
+                host.controller.view.layoutIfNeeded()
+            }
             measured[row.id] = row.state
             let height = rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
             if abs(height - (heights[row.id] ?? 0)) > 0.25 {

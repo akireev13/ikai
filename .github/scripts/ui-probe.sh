@@ -231,6 +231,11 @@ kill "$watchdog" 2>/dev/null || true
 
 touch "$channel/quit"
 wait "$server" || true
+find "$out" -name '*.mp4' -size +60M | while read -r film; do
+  if avconvert --preset PresetMediumQuality --source "$film" --output "${film%.mp4}-small.mp4" < /dev/null > /dev/null 2>&1 && [ -s "${film%.mp4}-small.mp4" ]; then
+    rm "$film"
+  fi
+done
 stop_fake
 container=$(xcrun simctl get_app_container "$device" dev.kireyeu.ikai data 2>/dev/null || true)
 if [ -n "$container" ] && ls "$container"/Documents/probe-browser-*.txt >/dev/null 2>&1; then
