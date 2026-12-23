@@ -320,7 +320,8 @@ struct ProjectChatRow: View {
             .background {
                 ProjectLook.card
                 if glow != .idle {
-                    ChatGlowBackground(glow: glow)
+                    ChatGlowBackground(glow: glow, radius: glow == .background ? 12 : 0)
+                        .padding(glow == .background ? 4 : 0)
                         .transition(.opacity)
                 }
             }

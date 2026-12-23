@@ -10,6 +10,9 @@ enum HomeWidget {
             if !chat.runs.isEmpty {
                 return chat.id + ":" + chat.runs.map(\.status.rawValue).sorted().joined(separator: ",")
             }
+            if !chat.background.isEmpty {
+                return chat.id + ":background" + (chat.unread ? ",unread" : "")
+            }
             return chat.unread ? chat.id + ":unread" : nil
         } + conversations.prefix(3).map { $0.id + ":" + $0.title }
         guard state != last else { return }

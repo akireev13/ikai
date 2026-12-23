@@ -90,6 +90,22 @@ enum WidgetDemo {
     ]}
     """)
 
+    static let background = snapshot("""
+    {"data": [
+      {"id": "c1", "title": "План на неделю", "background": [{"task_id": "b1", "description": "Сборка"}], "unread": true, "last_active": 1766300000},
+      {"id": "c2", "title": "Письмо поставщику", "unread": true, "last_active": 1766299000},
+      {"id": "c4", "title": "Идеи для отпуска", "last_active": 1766297000}
+    ]}
+    """)
+
+    static let mixed = snapshot("""
+    {"data": [
+      {"id": "c1", "title": "План на неделю", "runs": [{"run_id": "r1", "status": "running"}], "last_active": 1766300000},
+      {"id": "c3", "title": "Счёт для заказчика", "background": [{"task_id": "b1", "description": "Сборка"}], "last_active": 1766298000},
+      {"id": "c2", "title": "Письмо поставщику", "unread": true, "last_active": 1766299000}
+    ]}
+    """)
+
     static let waiting = snapshot("""
     {"sessions": [
       {"id": "c1", "title": "Разобрать почту", "runs": [{"run_id": "r1", "status": "waiting_for_approval"}], "last_active": 1766300000},
@@ -126,15 +142,19 @@ struct WidgetDemoView: View {
                     tile(medium: WidgetDemo.idle)
                     tile(medium: WidgetDemo.waiting)
                     tile(medium: .signedOut)
+                    tile(medium: WidgetDemo.done)
                 } else {
                     HStack(spacing: 16) {
                         tile(small: WidgetDemo.thinking)
-                        tile(small: WidgetDemo.done)
+                        tile(small: WidgetDemo.background)
                     }
-                    tile(medium: WidgetDemo.thinking)
-                    tile(medium: WidgetDemo.done)
                     HStack(spacing: 16) {
+                        tile(small: WidgetDemo.done)
                         tile(small: WidgetDemo.waiting)
+                    }
+                    tile(medium: WidgetDemo.mixed)
+                    tile(medium: WidgetDemo.background)
+                    HStack(spacing: 16) {
                         tile(small: WidgetDemo.idle)
                     }
                 }
@@ -148,18 +168,19 @@ struct WidgetDemoView: View {
     }
 
     private func tile(small snapshot: NeronWidgetSnapshot) -> some View {
-        card(NeronWidgetSmall(snapshot: snapshot), width: 164)
+        card(NeronWidgetSmall(snapshot: snapshot), state: snapshot.lead?.state, width: 164)
     }
 
     private func tile(medium snapshot: NeronWidgetSnapshot) -> some View {
-        card(NeronWidgetMedium(snapshot: snapshot), width: 344)
+        card(NeronWidgetMedium(snapshot: snapshot), state: nil, width: 344)
     }
 
-    private func card(_ content: some View, width: CGFloat) -> some View {
+    private func card(_ content: some View, state: NeronWidgetChat.State?, width: CGFloat) -> some View {
         content
             .padding(16)
             .frame(width: width, height: 164)
-            .background(NeronWidgetBackground())
+            .background(NeronWidgetBackground(state: state))
+            .containerShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
     }
