@@ -1055,7 +1055,7 @@ final class ConversationStore {
             var raw = item
             if let url = item.file {
                 let scoped = item.scoped && url.startAccessingSecurityScopedResource()
-                raw = AttachmentLoader.read(url)
+                raw = withExtendedLifetime(item) { AttachmentLoader.read(url) }
                 if scoped {
                     url.stopAccessingSecurityScopedResource()
                 }

@@ -14,6 +14,7 @@ struct LoadedAttachment {
     var mime: String
     var file: URL? = nil
     var scoped = false
+    var held: NSURL? = nil
     var problem: AttachmentProblem? = nil
 }
 
@@ -56,7 +57,9 @@ enum AttachmentLoader {
         if let size = size(of: url), size > uploadLimit {
             return LoadedAttachment(data: Data(), name: name, mime: mime, problem: .tooLarge)
         }
-        guard let data = try? Data(contentsOf: url) else {
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch {
+            fputs("PASTE unreadable \(url.pathExtension) \((error as NSError).underlyingErrors)\n", stderr)
             return LoadedAttachment(data: Data(), name: name, mime: mime, problem: .unreadable)
         }
         guard data.count <= uploadLimit else {
@@ -174,11 +177,14 @@ enum AttachmentLoader {
 #elseif os(macOS)
         let board = NSPasteboard.general
         var items: [LoadedAttachment] = []
-        if let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] {
+        if let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [NSURL] {
             for url in urls {
-                items.append(pointer(to: url))
+                var item = pointer(to: url as URL)
+                item.held = url
+                items.append(item)
             }
         }
+        fputs("PASTE urls \(items.count)\n", stderr)
         if items.isEmpty {
             if let data = board.data(forType: .png) {
                 items.append(LoadedAttachment(data: data, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
