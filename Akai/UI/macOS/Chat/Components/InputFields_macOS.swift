@@ -81,9 +81,9 @@ struct InputFieldsView: View {
         [
             HotkeyCombination(keyBase: [.command], key: .kVK_ANSI_V) {
                 let items = AttachmentLoader.pasteboardItems()
-                if !items.isEmpty {
-                    conversationStore.addAttachments(items)
-                }
+                guard !items.isEmpty else { return false }
+                conversationStore.addAttachments(items)
+                return isFocusedInput && items.contains { $0.file != nil }
             }
         ]
     }
