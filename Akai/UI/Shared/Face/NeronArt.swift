@@ -31,19 +31,29 @@ struct NeronArt: @unchecked Sendable {
     static let low = 0.35
     static let ember = 0.2
     private static let row = 440
-    private static let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+    static let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
     static func thinking(_ key: Key) -> NeronArt {
         NeronArt(
             key: key,
             sharp: sharp(key),
-            walls: walls("neron-thinking", dark: key.dark),
+            walls: walls("neron-thinking", dark: key.dark, shade: SIMD3(139, 134, 129) / 255),
             ribbons: NeronFace.sparks.compactMap { spark in
                 guard let hot = strip(spark, level: 1, key), let warm = strip(spark, level: ember, key) else { return nil }
                 return Ribbon(hot: hot, warm: warm)
             },
             haze: haze(dark: key.dark)
         )
+    }
+
+    static func splash(dark: Bool) -> [CGImage] {
+        walls("neron-splash", dark: dark, shade: SIMD3(0.86, 0.7, 0.42))
+    }
+
+    static func eyes(dark: Bool) -> CGImage? {
+        let color: SIMD3<Double> = dark ? SIMD3(1, 0.86, 0.55) : SIMD3(0.74, 0.57, 0.3)
+        let palette = (0...255).map { pack(color, Double($0) / 255) }
+        return tiles("neron-splash-eyes") { _ in palette }.first
     }
 
     static func soft(dark: Bool) -> CGImage? {
@@ -78,7 +88,7 @@ struct NeronArt: @unchecked Sendable {
         return context.makeImage()
     }
 
-    private static func walls(_ name: String, dark: Bool) -> [CGImage] {
+    private static func walls(_ name: String, dark: Bool, shade: SIMD3<Double>) -> [CGImage] {
         let palette: [UInt32]
         if dark {
             let glow: [(Double, SIMD3<Double>)] = [
@@ -91,7 +101,7 @@ struct NeronArt: @unchecked Sendable {
                 return alpha > 0 ? pack(color / alpha, alpha) : 0
             }
         } else {
-            palette = (0...255).map { pack(SIMD3(139, 134, 129) / 255, Double($0) / 255) }
+            palette = (0...255).map { pack(shade, Double($0) / 255) }
         }
         return tiles(dark ? "\(name)-dark" : "\(name)-light") { _ in palette }
     }
@@ -102,7 +112,7 @@ struct NeronArt: @unchecked Sendable {
         return tiles("neron-ribbons-soft") { _ in palette }
     }
 
-    private static func ink(at height: Double, dark: Bool) -> SIMD3<Double> {
+    static func ink(at height: Double, dark: Bool) -> SIMD3<Double> {
         guard !dark else { return SIMD3(251, 248, 241) / 255 }
         return NeronFace.mix([(103, SIMD3(169, 165, 160) / 255), (908, SIMD3(91, 87, 83) / 255)], height)
     }
