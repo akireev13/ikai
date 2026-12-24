@@ -61,9 +61,8 @@ fileprivate func hotkeysSubscription(combinations: [HotkeyCombination]) -> Bool 
     for comb in combinations {
         let basePressedCorrectly = comb.keyBasePressed
         
-        if basePressedCorrectly && comb.key.isPressed {
-            comb.action()
-//            return true
+        if basePressedCorrectly && comb.key.isPressed && comb.action() {
+            return true
         }
     }
     
@@ -76,7 +75,7 @@ fileprivate func hotkeysSubscription(combinations: [HotkeyCombination]) -> Bool 
 struct HotkeyCombination {
     let keyBase: [KeyBase]
     let key: CGKeyCode
-    let action: () -> ()
+    let action: () -> Bool
 }
 
 extension HotkeyCombination {
