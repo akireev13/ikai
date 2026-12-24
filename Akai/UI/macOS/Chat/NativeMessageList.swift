@@ -396,6 +396,9 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
         if scroll.alphaValue > 0, let anchor = topAnchor() {
             model.mark = ChatScrollMark(id: anchor.id, offset: anchor.offset)
         }
+        if let asked = rows.prefix(2).lastIndex(where: { $0.state.message.isUser }), asked < table.numberOfRows {
+            NeronRoom.shared.fill(to: insets.top + table.rect(ofRow: asked).maxY - NativeListRow.askedGap)
+        }
         let following = following
         guard model.following != following || model.near != near else { return }
         let model = model

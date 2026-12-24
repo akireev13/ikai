@@ -16,6 +16,8 @@ struct NativeRowState: Equatable {
 }
 
 struct NativeListRow {
+    static let askedGap: CGFloat = 24
+
     let id: String
     let state: NativeRowState
     let view: AnyView

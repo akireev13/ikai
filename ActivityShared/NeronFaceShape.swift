@@ -100,7 +100,7 @@ enum NeronFace {
             alpha = NeronFace.smooth(glow, 0, dark ? 0.35 : 0.38)
             color = NeronFace.mix(dark ? Self.dark : Self.light, glow)
             if !dark {
-                color += (SIMD3(1, 0.82, 0.38) - color) * 0.45 * NeronFace.smooth(glow, 0.55, 1)
+                color += (SIMD3(0.88, 0.74, 0.48) - color) * 0.45 * NeronFace.smooth(glow, 0.55, 1)
             }
         }
 
@@ -108,7 +108,7 @@ enum NeronFace {
             (0, SIMD3(0.984, 0.973, 0.945)), (0.45, SIMD3(1, 0.9, 0.67)), (0.78, SIMD3(1, 0.94, 0.77)), (1, SIMD3(1, 0.985, 0.91)),
         ]
         private static let light: [(Double, SIMD3<Double>)] = [
-            (0, SIMD3(0.66, 0.38, 0.07)), (0.35, SIMD3(0.88, 0.56, 0.11)), (0.7, SIMD3(0.96, 0.67, 0.17)), (1, SIMD3(1, 0.74, 0.24)),
+            (0, SIMD3(0.5, 0.36, 0.17)), (0.35, SIMD3(0.65, 0.48, 0.24)), (0.7, SIMD3(0.74, 0.56, 0.3)), (1, SIMD3(0.8, 0.63, 0.36)),
         ]
     }
 
@@ -156,11 +156,11 @@ enum NeronFace {
     }
 
     static func gold(dark: Bool) -> Color {
-        dark ? color(0xE9BC62) : color(0xB8862E)
+        dark ? color(0xE9BC62) : color(0xA98142)
     }
 
     static func green(dark: Bool) -> Color {
-        dark ? color(0x7ED39A) : color(0x3E8E5A)
+        dark ? color(0x7ED39A) : color(0x4E8465)
     }
 
     static func color(_ hex: UInt32, _ alpha: Double = 1) -> Color {
@@ -178,7 +178,7 @@ enum NeronFace {
             return .color(color(0xFBF8F1))
         }
         return .linearGradient(
-            Gradient(colors: [color(0x3B3229), color(0x070605)]),
+            Gradient(colors: [color(0xA9A5A0), color(0x5B5753)]),
             startPoint: CGPoint(x: 0, y: 103),
             endPoint: CGPoint(x: 0, y: 908)
         )

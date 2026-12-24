@@ -77,6 +77,11 @@ struct ConnectionsSection<Accessory: View, Content: View>: View {
             .frame(maxWidth: .infinity)
             .background(card, in: ConnectionsLook.shape)
             .clipShape(ConnectionsLook.shape)
+            .overlay {
+                ConnectionsLook.shape
+                    .strokeBorder(Palette.cardRim, lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
 
             if let footer {
                 footer
