@@ -32,7 +32,7 @@ struct NeronStage: Equatable {
     }
 }
 
-private final class NeronBoard {
+final class NeronBoard {
     private(set) var stage = NeronStage(size: .zero, center: .zero, side: 1)
     private var placed: [(layer: CALayer, area: CGRect, parent: CALayer)] = []
 
@@ -45,10 +45,14 @@ private final class NeronBoard {
     func add(_ image: CGImage?, area: CGRect, to parent: CALayer) -> CALayer {
         let layer = CALayer()
         layer.contents = image
+        place(layer, area: area, in: parent)
+        return layer
+    }
+
+    func place(_ layer: CALayer, area: CGRect, in parent: CALayer) {
         layer.frame = stage.frame(area)
         parent.addSublayer(layer)
         placed.append((layer, area, parent))
-        return layer
     }
 
     func clear(_ parent: CALayer) {
