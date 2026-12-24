@@ -56,7 +56,9 @@ enum AttachmentLoader {
         if let size = size(of: url), size > uploadLimit {
             return LoadedAttachment(data: Data(), name: name, mime: mime, problem: .tooLarge)
         }
-        guard let data = try? Data(contentsOf: url) else {
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch {
+            fputs("PASTE unreadable \(url.pathExtension) \((error as NSError).underlyingErrors)\n", stderr)
             return LoadedAttachment(data: Data(), name: name, mime: mime, problem: .unreadable)
         }
         guard data.count <= uploadLimit else {
@@ -179,6 +181,7 @@ enum AttachmentLoader {
                 items.append(pointer(to: url))
             }
         }
+        fputs("PASTE urls \(items.count)\n", stderr)
         if items.isEmpty {
             if let data = board.data(forType: .png) {
                 items.append(LoadedAttachment(data: data, name: FileTypes.photoName(mime: "image/png"), mime: "image/png"))
