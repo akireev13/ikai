@@ -709,6 +709,12 @@ def play_hold(script):
     script.say(hold_answer(run.topic, run.text), seconds=2.4)
 
 
+def play_ponder(script):
+    while not script.released():
+        script.sleep(1.0)
+    script.say("Готово.", seconds=0.5)
+
+
 def play_question(script):
     run = script.run
     topic = run.topic if run.topic in QUESTIONS else "generic"
@@ -854,7 +860,7 @@ def play_limit(script):
         run.limit = {"window": refusal.get("window"), "resets_at": resets_at, "text": text}
 
 
-PLAYS = {"silent": play_silent, "long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
+PLAYS = {"ponder": play_ponder, "silent": play_silent, "long": play_long, "hold": play_hold, "question": play_question, "approval": play_approval, "short": play_short, "background": play_background, "wake": play_wake,
          "limit": play_limit}
 
 
@@ -1902,6 +1908,13 @@ def scenario_projects_shots(state):
         ("Переведи на английский, деловой стиль: «Спасибо за встречу. Пришлём коммерческое предложение до пятницы».",
          "Thank you for the meeting today. We will send you our commercial proposal by Friday."),
     ])
+    state.start(state.sessions["ses_weekly"], "Добавь в отчёт сравнение с прошлой неделей.", behaviour="hold", topic="generic", ago=20)
+    state.add_background("ses_prices", "Проверяю цены конкурентов")
+    state.add_background("ses_trip", "Собираю маршрут")
+    state.sessions["ses_supplier"]["unread"] = True
+    state.sessions["ses_tiles"]["unread"] = True
+    fresh = state.add_session("ses_ponder", "Поздравление команды", time.time())
+    state.start(fresh, "Напиши поздравление команде с Новым годом для общего чата, нас человек сорок.", behaviour="ponder")
 
 
 PERF_ANSWERS = [

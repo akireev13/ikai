@@ -7,7 +7,7 @@ extension NeronFace {
     }
 
     static func rest(dark: Bool) -> Double {
-        dark ? 0.16 : 0.2
+        dark ? 0.16 : 0.3
     }
 }
 
