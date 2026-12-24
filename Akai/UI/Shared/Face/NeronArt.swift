@@ -55,6 +55,29 @@ struct NeronArt: @unchecked Sendable {
         .first
     }
 
+    static func edge(dark: Bool) -> CGImage? {
+        let side = 96
+        guard let context = CGContext(
+            data: nil,
+            width: side,
+            height: side,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        let color: SIMD3<Double> = dark ? SIMD3(232, 165, 80) / 255 : SIMD3(169, 129, 66) / 255
+        let rest = exp(-3.2)
+        let stops = (0...16).map { step in
+            let away = Double(step) / 16
+            return (away, color, (exp(-3.2 * away * away) - rest) / (1 - rest))
+        }
+        guard let gradient = shade(stops) else { return nil }
+        let middle = CGPoint(x: side / 2, y: side / 2)
+        context.drawRadialGradient(gradient, startCenter: middle, startRadius: 0, endCenter: middle, endRadius: CGFloat(side) / 2, options: [])
+        return context.makeImage()
+    }
+
     private static func walls(_ name: String, dark: Bool) -> [CGImage] {
         let palette: [UInt32]
         if dark {

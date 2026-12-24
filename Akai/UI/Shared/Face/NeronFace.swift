@@ -138,12 +138,42 @@ struct NeronBackdrop: View {
     var still: Bool
 
     var body: some View {
+        let bottom = NeronRoom.shared.bottom
         FaceScreen { stage in
             ScreenBackground()
-            NeronFaceLayers(stage: stage, start: start, still: still, mood: NeronMood(thinking: thinking, free: free))
+            NeronFaceLayers(stage: stage, start: start, still: still, mood: NeronMood(thinking: thinking, free: free && bottom <= stage.brow))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+struct NeronEdges: View {
+    var start: Date?
+    var thinking: Bool
+    var still: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            NeronEdgeLayers(size: proxy.size, start: start, still: still, thinking: thinking)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+@MainActor
+@Observable
+final class NeronRoom {
+    static let shared = NeronRoom()
+    private(set) var bottom: CGFloat = 0
+
+    func fill(to value: CGFloat) {
+        guard abs(value - bottom) > 0.5 else { return }
+        Task { @MainActor in
+            bottom = value
+        }
     }
 }
 
@@ -160,6 +190,9 @@ struct NeronBackdropHost: ViewModifier {
         content
             .background {
                 NeronBackdrop(start: still ? nil : start, thinking: thinking, free: free, still: still)
+            }
+            .overlay {
+                NeronEdges(start: still ? nil : start, thinking: thinking, still: still)
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: RunLoop.main)) { _ in
                 lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled

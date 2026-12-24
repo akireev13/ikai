@@ -335,7 +335,7 @@ extension MessageListView {
     private func nativeRow(_ message: ChatMessage) -> some View {
         bubble(message)
             .id(message.id)
-            .padding(.bottom, message.isUser ? 24 : 16)
+            .padding(.bottom, message.isUser ? NativeListRow.askedGap : 16)
     }
 #endif
 

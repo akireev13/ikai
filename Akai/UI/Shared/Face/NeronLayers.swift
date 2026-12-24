@@ -11,6 +11,11 @@ struct NeronStage: Equatable {
     var center: CGPoint
     var side: CGFloat
 
+    var brow: CGFloat {
+        let top = NeronFace.lines.first?.boundingRect.minY ?? NeronFace.box.minY
+        return center.y - side / 2 + (top - NeronFace.box.minY) * side / NeronFace.box.width
+    }
+
     func frame(_ area: CGRect) -> CGRect {
         let scale = side / NeronFace.box.width
         let rect = CGRect(
@@ -67,6 +72,39 @@ private final class NeronBoard {
         animation.isRemovedOnCompletion = false
         animation.fillMode = .both
         return animation
+    }
+
+    private static let times = [0, 0.02, 0.05, 0.09, 0.13, 0.18, 0.25, 0.33, 0.43, 0.56, 0.72, 0.92, 1.18, 1.5, 2, 2.8, NeronFace.cycle]
+
+    static func beat(_ layer: CALayer, index: Int, from start: Date?, _ value: (Double) -> Double) {
+        layer.removeAllAnimations()
+        guard let start else {
+            layer.opacity = Float(value(NeronFace.pulse(NeronFace.age(of: index, at: 1))))
+            return
+        }
+        layer.opacity = 0
+        let animation = track("opacity", times, over: NeronFace.cycle) { value(NeronFace.pulse($0)) }
+        let shift = Double(index) / Double(NeronFace.sparks.count) - 1
+        let now = layer.convertTime(CACurrentMediaTime(), from: nil)
+        animation.beginTime = now - Date.now.timeIntervalSince(start) + shift * NeronFace.cycle
+        animation.repeatCount = .infinity
+        animation.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        layer.add(animation, forKey: "pulse")
+    }
+
+    static func fade(_ layer: CALayer, to level: Float, animated: Bool) {
+        let from = layer.presentation()?.opacity ?? layer.opacity
+        still { layer.opacity = level }
+        guard animated, from != level else {
+            layer.removeAnimation(forKey: "fade")
+            return
+        }
+        let animation = CABasicAnimation(keyPath: "opacity")
+        animation.fromValue = from
+        animation.toValue = level
+        animation.duration = 0.7
+        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        layer.add(animation, forKey: "fade")
     }
 
     static func still(_ body: () -> Void) {
@@ -227,45 +265,130 @@ final class NeronFaceView: NeronLayerHost {
         return min(max((glow(level) - glow(NeronArt.ember)) / (glow(1) - glow(NeronArt.ember)), 0), 1)
     }
 
-    private static let times = [0, 0.02, 0.05, 0.09, 0.13, 0.18, 0.25, 0.33, 0.43, 0.56, 0.72, 0.92, 1.18, 1.5, 2, 2.8, NeronFace.cycle]
-
     private func play() {
-        let now = wall.convertTime(CACurrentMediaTime(), from: nil)
         for pulse in pulses {
-            pulse.layer.removeAllAnimations()
-            guard let start else {
-                pulse.layer.opacity = Float(pulse.value(NeronFace.pulse(NeronFace.age(of: pulse.index, at: 1))))
-                continue
-            }
-            pulse.layer.opacity = 0
-            let animation = NeronBoard.track("opacity", Self.times, over: NeronFace.cycle) { pulse.value(NeronFace.pulse($0)) }
-            let shift = Double(pulse.index) / Double(NeronFace.sparks.count) - 1
-            animation.beginTime = now - Date.now.timeIntervalSince(start) + shift * NeronFace.cycle
-            animation.repeatCount = .infinity
-            animation.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
-            pulse.layer.add(animation, forKey: "pulse")
+            NeronBoard.beat(pulse.layer, index: pulse.index, from: start, pulse.value)
         }
     }
 
     private func fade(to levels: [Float], animated: Bool) {
         for (layer, level) in zip(groups, levels) {
-            let from = layer.presentation()?.opacity ?? layer.opacity
-            NeronBoard.still { layer.opacity = level }
-            guard animated, from != level else {
-                layer.removeAnimation(forKey: "fade")
-                continue
+            NeronBoard.fade(layer, to: level, animated: animated)
+        }
+    }
+}
+
+final class NeronEdgeView: NeronLayerHost {
+    private static let reach: CGFloat = 34
+
+    private let glow = NeronBoard.group()
+    private let sparks = NeronFace.sparks.map { _ in NeronBoard.group() }
+    private var size = CGSize.zero
+    private var dark: Bool?
+    private var start: Date?
+    private var playing = false
+    private var thinking = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+#if os(macOS)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        layer?.addSublayer(glow)
+#else
+        isUserInteractionEnabled = false
+        layer.masksToBounds = true
+        layer.addSublayer(glow)
+#endif
+        glow.opacity = 0
+        sparks.forEach { glow.addSublayer($0) }
+    }
+
+    required init?(coder: NSCoder) {
+        return nil
+    }
+
+    func update(size: CGSize, dark: Bool, start: Date?, still: Bool, thinking: Bool) {
+        let on = start != nil || (still && thinking)
+        let turned = self.dark != dark
+        NeronBoard.still {
+            if on, size != self.size || turned || !playing {
+                self.size = size
+                self.dark = dark
+                draw(dark: dark)
             }
-            let animation = CABasicAnimation(keyPath: "opacity")
-            animation.fromValue = from
-            animation.toValue = level
-            animation.duration = 0.7
-            animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            layer.add(animation, forKey: "fade")
+            if on, start != self.start || !playing {
+                for (index, layer) in sparks.enumerated() {
+                    NeronBoard.beat(layer, index: index, from: start) { min($0, 1) }
+                }
+            } else if !on, playing, !still {
+                sparks.forEach { layer in
+                    layer.removeAllAnimations()
+                    layer.sublayers?.forEach { $0.removeFromSuperlayer() }
+                }
+            }
+        }
+        self.start = start
+        playing = on || (playing && still)
+        if thinking != self.thinking || (thinking && turned) {
+            NeronBoard.fade(glow, to: thinking ? (dark ? 0.55 : 0.36) : 0, animated: thinking != self.thinking)
+            self.thinking = thinking
+        }
+    }
+
+    private func draw(dark: Bool) {
+        let image = NeronArt.edge(dark: dark)
+        for (layer, spark) in zip(sparks, NeronFace.sparks) {
+            layer.sublayers?.forEach { $0.removeFromSuperlayer() }
+            for spot in spots(spark) {
+                let light = CALayer()
+                light.contents = image
+                light.opacity = Float(spot.level)
+                light.frame = spot.frame
+                layer.addSublayer(light)
+            }
+        }
+    }
+
+    private func spots(_ spark: NeronFace.Spark) -> [(frame: CGRect, level: Double)] {
+        let depth = Double(spark.row) / Double(NeronFace.count - 1)
+        let x = size.width * spark.spot
+        let y = size.height * depth
+        let tall = CGSize(width: Self.reach, height: size.height * 0.62)
+        let wide = CGSize(width: size.width * 0.9, height: Self.reach)
+        let places: [(CGPoint, CGSize, Double)] = [
+            (CGPoint(x: 0, y: y), tall, 0.45 + 0.55 * (1 - spark.spot)),
+            (CGPoint(x: size.width, y: y), tall, 0.45 + 0.55 * spark.spot),
+            (CGPoint(x: x, y: 0), wide, 1 - depth / 0.6),
+            (CGPoint(x: x, y: size.height), wide, (depth - 0.4) / 0.6),
+        ]
+        return places.filter { $0.2 > 0 }.map { center, reach, level in
+#if os(macOS)
+            let middle = CGPoint(x: center.x, y: size.height - center.y)
+#else
+            let middle = center
+#endif
+            return (CGRect(x: middle.x - reach.width, y: middle.y - reach.height, width: reach.width * 2, height: reach.height * 2), level)
         }
     }
 }
 
 #if os(macOS)
+struct NeronEdgeLayers: NSViewRepresentable {
+    var size: CGSize
+    var start: Date?
+    var still: Bool
+    var thinking: Bool
+
+    func makeNSView(context: Context) -> NeronEdgeView {
+        NeronEdgeView(frame: .zero)
+    }
+
+    func updateNSView(_ view: NeronEdgeView, context: Context) {
+        view.update(size: size, dark: context.environment.colorScheme == .dark, start: start, still: still, thinking: thinking)
+    }
+}
+
 struct NeronFaceLayers: NSViewRepresentable {
     var stage: NeronStage
     var start: Date?
@@ -282,6 +405,21 @@ struct NeronFaceLayers: NSViewRepresentable {
     }
 }
 #else
+struct NeronEdgeLayers: UIViewRepresentable {
+    var size: CGSize
+    var start: Date?
+    var still: Bool
+    var thinking: Bool
+
+    func makeUIView(context: Context) -> NeronEdgeView {
+        NeronEdgeView(frame: .zero)
+    }
+
+    func updateUIView(_ view: NeronEdgeView, context: Context) {
+        view.update(size: size, dark: context.environment.colorScheme == .dark, start: start, still: still, thinking: thinking)
+    }
+}
+
 struct NeronFaceLayers: UIViewRepresentable {
     var stage: NeronStage
     var start: Date?
