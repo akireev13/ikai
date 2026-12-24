@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ProjectLook {
-    static let card = Palette.containerHighest
+    static let card = Palette.card
     static let sideWidth: CGFloat = 340
     static let wideLayout: CGFloat = 860
 }

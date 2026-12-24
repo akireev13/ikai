@@ -86,9 +86,9 @@ struct NeronMood: Equatable {
             return [0, Float(NeronFace.rest(dark: dark)), 0, 0, 0]
         }
         if free {
-            return [1, 0, 0.9, 0, 0.95]
+            return [dark ? 1 : 0.45, 0, 0.9, 0, 0.95]
         }
-        return [dark ? 0.15 : 0.55, Float(NeronFace.rest(dark: dark)), 0, dark ? 0.03 : 0.33, 0]
+        return [dark ? 0.15 : 0.25, Float(NeronFace.rest(dark: dark)), 0, dark ? 0.03 : 0.33, 0]
     }
 }
 
