@@ -6,7 +6,7 @@ import AppKit
 #endif
 
 extension Palette {
-    static let engraving = dynamic(0x4A3E33, 0xD8CCB8)
+    static let engraving = dynamic(0x4A4744, 0xD8CCB8)
     static let plateEdge = ink(0.06, 0.1)
 }
 
@@ -116,7 +116,7 @@ struct ProjectPlate: View {
                 Engraving(symbol: ProjectEmblem.symbol(for: project), strength: hovering ? 1 : 0.8)
                     .clipShape(shape)
             }
-            .background(shape.fill(Palette.containerHighest).paperShadow())
+            .background(shape.fill(Palette.card).paperShadow())
             .overlay(shape.strokeBorder(Palette.plateEdge, lineWidth: 0.5))
             .contentShape(shape)
         }

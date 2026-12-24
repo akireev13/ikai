@@ -33,7 +33,7 @@ struct FileCard: View {
             }
         }
         .padding(16)
-        .background(Palette.containerHighest, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .stroke(Palette.ink(0.12, 0.12), lineWidth: 1)

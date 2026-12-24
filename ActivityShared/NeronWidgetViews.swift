@@ -10,23 +10,23 @@ struct NeronWidgetStyle {
     }
 
     var secondary: Color {
-        dark ? NeronActivityStyle.secondary : NeronActivityStyle.color(0x6E6E73)
+        dark ? NeronActivityStyle.secondary : NeronActivityStyle.color(0x5F5C58)
     }
 
     var gold: Color {
-        dark ? NeronActivityStyle.gold : NeronActivityStyle.color(0xB8862E)
+        dark ? NeronActivityStyle.gold : NeronActivityStyle.color(0xA98142)
     }
 
     var green: Color {
-        NeronActivityStyle.color(dark ? 0x7ED39A : 0x3E8E5A)
+        NeronActivityStyle.color(dark ? 0x7ED39A : 0x4E8465)
     }
 
     var goldFill: Color {
-        NeronActivityStyle.gold.opacity(dark ? 0.2 : 0.3)
+        gold.opacity(dark ? 0.2 : 0.14)
     }
 
     var greenFill: Color {
-        green.opacity(0.18)
+        green.opacity(dark ? 0.18 : 0.14)
     }
 
     var rule: Color {
@@ -36,7 +36,7 @@ struct NeronWidgetStyle {
     var background: LinearGradient {
         dark
             ? NeronActivityStyle.fill
-            : LinearGradient(colors: [NeronActivityStyle.color(0xFBF8F2), NeronActivityStyle.color(0xF4EFE6)], startPoint: .top, endPoint: .bottom)
+            : LinearGradient(colors: [NeronActivityStyle.color(0xFFFFFF), NeronActivityStyle.color(0xE6E5E3)], startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -121,6 +121,7 @@ struct NeronWidgetFace: View {
         ZStack {
             if mood == .thinking {
                 NeronGlow(dark: dark, side: size)
+                    .opacity(dark ? 1 : 0.35)
                     .widgetAccentable()
             }
             Canvas { context, canvas in

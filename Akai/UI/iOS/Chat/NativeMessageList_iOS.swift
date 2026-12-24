@@ -527,6 +527,9 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         if let index = span(from: top, to: top + size.height).first, index < rows.count {
             model.mark = ChatScrollMark(id: rows[index].id, offset: top - tops[index])
         }
+        if let asked = rows.prefix(2).lastIndex(where: { $0.state.message.isUser }), asked + 1 < tops.count {
+            NeronRoom.shared.fill(to: insets.top + tops[asked + 1] - NativeListRow.askedGap)
+        }
         let following = following
         let near = distanceToEnd < 120
         guard model.following != following || model.near != near else { return }
