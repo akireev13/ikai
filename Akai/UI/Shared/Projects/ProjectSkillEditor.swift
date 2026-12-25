@@ -123,6 +123,13 @@ struct ProjectSkillEditor: View {
         return original.0 != trimmedDetails || original.1 != instructions
     }
 
+    private var unsaved: Bool {
+        if existingName != nil {
+            return original != nil && changed
+        }
+        return !title.isEmpty || !trimmedDetails.isEmpty || !instructions.isEmpty
+    }
+
     private var canSubmit: Bool {
         !submitting && !loading && !deleting && (existingName == nil || original != nil) && !name.isEmpty && titleProblem == nil && !trimmedDetails.isEmpty && detailsProblem == nil && bodyProblem == nil && changed
     }
@@ -134,6 +141,7 @@ struct ProjectSkillEditor: View {
                 actionTitle: Text("Save"),
                 canSubmit: canSubmit,
                 submitting: submitting,
+                unsaved: unsaved,
                 actionID: "skill.save",
                 onCancel: { dismiss() },
                 onSubmit: submit
@@ -230,7 +238,7 @@ struct ProjectSkillEditor: View {
             await load()
         }
 #if os(iOS)
-        .interactiveDismissDisabled(submitting || (changed && original != nil) || (existingName == nil && !title.isEmpty))
+        .interactiveDismissDisabled(submitting || unsaved)
 #endif
 #if os(macOS)
         .frame(minWidth: 520, idealWidth: 640, minHeight: 560, idealHeight: 720)

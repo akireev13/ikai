@@ -1,0 +1,20 @@
+import AppKit
+
+final class Starter: NSObject, NSApplicationDelegate {
+    var window: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 520), styleMask: [.titled], backing: .buffered, defer: false)
+        window.title = "Proba"
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        self.window = window
+        NSApp.activate(ignoringOtherApps: true)
+        FileSaver.save(URL(fileURLWithPath: CommandLine.arguments[1]), suggestedName: CommandLine.arguments[2])
+    }
+}
+
+let starter = Starter()
+NSApplication.shared.setActivationPolicy(.regular)
+NSApplication.shared.delegate = starter
+NSApplication.shared.run()

@@ -1,0 +1,16 @@
+import Foundation
+
+let root = CommandLine.arguments[1]
+let tools = MacTools()
+tools.setFolders([MacFolderScope(id: "f", name: "Proba", path: root, real: MacTools.realPath(root) ?? root)])
+let jobs = (try? JSONSerialization.jsonObject(with: FileHandle.standardInput.readDataToEndOfFile()) as? [[String: Any]]) ?? []
+for job in jobs {
+    do {
+        let result = try tools.perform(job["tool"] as? String ?? "", job["args"] as? [String: Any] ?? [:])
+        print("ok", result)
+    } catch let failure as MacFailure {
+        print("failure", failure.code, failure.message)
+    } catch {
+        print("error", error)
+    }
+}

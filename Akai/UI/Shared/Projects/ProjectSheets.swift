@@ -35,14 +35,17 @@ struct ProjectSheetBar: View {
     var actionTitle: Text?
     var canSubmit = true
     var submitting = false
+    var unsaved = false
     var actionID: String?
     var onCancel: () -> Void
     var onSubmit: () -> Void = {}
 
+    @State private var confirmClose = false
+
     var body: some View {
         ZStack {
             HStack {
-                Button(action: onCancel) {
+                Button(action: cancel) {
                     Text("Cancel")
                         .appFont(size: 16)
                         .foregroundStyle(Palette.text)
@@ -50,6 +53,12 @@ struct ProjectSheetBar: View {
                 .buttonStyle(.plain)
                 .disabled(submitting)
                 .keyboardShortcut(.cancelAction)
+                .alert(String(localized: "Close without saving?"), isPresented: $confirmClose) {
+                    Button("Don't Save", role: .destructive, action: onCancel)
+                    Button("Keep Editing", role: .cancel) {}
+                } message: {
+                    Text("What you typed will be lost.")
+                }
 
                 Spacer()
 
@@ -76,6 +85,14 @@ struct ProjectSheetBar: View {
                 .accessibilityAddTraits(.isHeader)
         }
         .padding()
+    }
+
+    private func cancel() {
+        if unsaved {
+            confirmClose = true
+        } else {
+            onCancel()
+        }
     }
 }
 
@@ -188,6 +205,10 @@ struct NewProjectView: View {
         !submitting && !trimmedName.isEmpty && nameProblem == nil && detailsProblem == nil
     }
 
+    private var unsaved: Bool {
+        !trimmedName.isEmpty || !trimmedDetails.isEmpty
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ProjectSheetBar(
@@ -195,6 +216,7 @@ struct NewProjectView: View {
                 actionTitle: Text("Create"),
                 canSubmit: canSubmit,
                 submitting: submitting,
+                unsaved: unsaved,
                 actionID: "project.create.save",
                 onCancel: { dismiss() },
                 onSubmit: submit
@@ -235,7 +257,7 @@ struct NewProjectView: View {
         }
 #if os(iOS)
         .presentationDetents([.medium, .large])
-        .interactiveDismissDisabled(submitting)
+        .interactiveDismissDisabled(submitting || unsaved)
 #endif
 #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 320, idealHeight: 340)
@@ -306,6 +328,7 @@ struct ProjectTextSheet: View {
                 actionTitle: Text("Save"),
                 canSubmit: canSubmit,
                 submitting: submitting,
+                unsaved: text != initial,
                 actionID: saveID,
                 onCancel: { dismiss() },
                 onSubmit: submit
