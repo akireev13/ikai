@@ -68,6 +68,7 @@ case "${GITHUB_REF_NAME:-}" in
   check/macprobe-live-*) probe_script="$root/.github/e2e/mac_live.py" ;;
   check/macprobe-question-*) probe_script="$root/.github/e2e/mac_question.py" ;;
   check/macprobe-chat-*) probe_script="$root/.github/e2e/mac_chat.py" ;;
+  check/macprobe-newline-*) probe_script="$root/.github/e2e/mac_newline.py" ;;
 esac
 
 status=0
