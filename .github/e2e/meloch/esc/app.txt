@@ -1,0 +1,92 @@
+import SwiftUI
+
+let full = ProcessInfo.processInfo.environment["VARIANT"] ?? "A"
+let variant = String(full.prefix(1))
+let vertical = full.hasSuffix("v")
+
+func say(_ text: String) {
+    FileHandle.standardError.write(Data((text + "\n").utf8))
+}
+
+struct Bar: View {
+    var unsaved: Bool
+    var text: String
+    var onCancel: () -> Void
+    @State private var confirm = false
+
+    var body: some View {
+        Button("Cancel") {
+            say("button unsaved=\(unsaved) text=\(text)")
+            if unsaved { confirm = true } else { onCancel() }
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .alert("Close?", isPresented: $confirm) {
+            Button("Drop", role: .destructive, action: onCancel)
+            Button("Keep", role: .cancel) { say("keep") }
+        }
+    }
+}
+
+struct Sheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @FocusState private var focus: Bool
+
+    var body: some View {
+        content
+            .onAppear { focus = true }
+            .onDisappear { say("sheet gone") }
+            .onChange(of: text) { _, now in say("text=\(now)") }
+            .onChange(of: focus) { _, now in say("focus=\(now)") }
+            .interactiveDismissDisabled(!text.isEmpty)
+            .frame(width: 460, height: 320)
+    }
+
+    @ViewBuilder private var content: some View {
+        let base = VStack(spacing: 0) {
+            Bar(unsaved: !text.isEmpty, text: text, onCancel: { say("dismiss called"); dismiss() })
+            ScrollView {
+                TextField(text: $text, prompt: Text("Name"), axis: vertical ? .vertical : .horizontal) { Text("Name") }
+                    .textFieldStyle(.plain)
+                    .focused($focus)
+                    .padding()
+            }
+        }
+        switch variant {
+        case "B":
+            base.onExitCommand { say("exit command text=\(text)") }
+        case "C":
+            base.onKeyPress(.escape) {
+                say("key press text=\(text)")
+                return .ignored
+            }
+        case "D":
+            base.onKeyPress(.escape) {
+                say("key press handled text=\(text)")
+                return .handled
+            }
+        default:
+            base
+        }
+    }
+}
+
+struct Root: View {
+    @State private var shown = false
+
+    var body: some View {
+        Text("Root")
+            .frame(width: 800, height: 560)
+            .onAppear { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { shown = true } }
+            .sheet(isPresented: $shown) { Sheet() }
+            .onChange(of: shown) { _, now in say("shown=\(now)") }
+    }
+}
+
+@main
+struct Esc: App {
+    var body: some Scene {
+        WindowGroup { Root() }
+    }
+}

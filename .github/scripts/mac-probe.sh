@@ -6,6 +6,19 @@ out="$root/macprobe"
 rm -rf "$out"
 mkdir -p "$out"
 
+case "${GITHUB_REF_NAME:-}" in
+  check/macprobe-esc-*)
+    python3 "$root/.github/e2e/meloch/esc.py"
+    exit $?
+    ;;
+  check/macprobe-files-*)
+    status=0
+    python3 "$root/.github/e2e/meloch/files.py" || status=$?
+    [ -f "$out/summary.md" ] && cat "$out/summary.md" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    exit $status
+    ;;
+esac
+
 python3 -m venv "$root/.macprobe-venv"
 "$root/.macprobe-venv/bin/pip" -q install pillow
 
@@ -68,6 +81,7 @@ case "${GITHUB_REF_NAME:-}" in
   check/macprobe-live-*) probe_script="$root/.github/e2e/mac_live.py" ;;
   check/macprobe-question-*) probe_script="$root/.github/e2e/mac_question.py" ;;
   check/macprobe-chat-*) probe_script="$root/.github/e2e/mac_chat.py" ;;
+  check/macprobe-close-*) probe_script="$root/.github/e2e/mac_close.py" ;;
 esac
 
 status=0
