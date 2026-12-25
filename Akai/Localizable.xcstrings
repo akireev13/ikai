@@ -6782,6 +6782,46 @@
           }
         }
       }
+    },
+    "Close without saving?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть без сохранения?"
+          }
+        }
+      }
+    },
+    "Don't Save": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сохранять"
+          }
+        }
+      }
+    },
+    "Keep Editing": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжить"
+          }
+        }
+      }
+    },
+    "What you typed will be lost.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Набранный текст пропадёт."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

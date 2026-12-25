@@ -142,6 +142,10 @@ def behaviour_of(text):
 
 def topic_of(text):
     low = (text or "").lower()
+    if "вариант" in low:
+        return "choices"
+    if "галочк" in low:
+        return "ticks"
     if "продаж" in low or "crm" in low or "отчёт по" in low:
         return "sales"
     if "португал" in low or "маршрут" in low or "поезд" in low:
@@ -416,6 +420,8 @@ def skill_from_zip(data):
 QUESTIONS = {
     "greeting": ("Какой тон выбрать для поздравления?", "Тон", ["Тёплый и неформальный", "Деловой", "С юмором"]),
     "generic": ("В каком формате подготовить результат?", "Формат", ["Таблица", "Короткий текст", "Презентация"]),
+    "choices": ("Когда чинить поле ответа в карточке?", "Срок", ["Починить потом, отдельной мелочью, и не задерживать из-за этого выпуск, который уже готов (Recommended)", "Починить сейчас и добавить к этому выпуску", "Не трогать"]),
+    "ticks": ("Что подготовить?", "Файлы", ["Письмо", "Таблица", "Презентация"]),
 }
 
 
@@ -716,7 +722,7 @@ def play_question(script):
     script.think("Нужно уточнить одну деталь, прежде чем писать.")
     script.tool("Read", "итоги_года_команды.md" if topic == "greeting" else "notes/brief.md", seconds=1.0)
     script.sleep(0.6)
-    value = script.question(question, header, choices)
+    value = script.question(question, header, choices, topic == "ticks")
     if value is None:
         script.say("Хорошо, вернусь к этому позже — сначала отвечу на новое сообщение.", seconds=1.2)
         return
@@ -864,6 +870,7 @@ class State:
         self.person_runs = person_runs
         self.join = join
         self.joined = {}
+        self.answers = []
         self.hold_joins = False
         self.start_delay = 0.0
         self.messages_delay = 0.0
@@ -1427,6 +1434,7 @@ class State:
         if not prompt or prompt.done:
             return False
         prompt.done, prompt.value = True, value
+        self.answers.append(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
         COND.notify_all()
         return True
 
@@ -1465,6 +1473,7 @@ class State:
             "running": sum(1 for run in self.runs.values() if run.status in ("running", "waiting")),
             "join": self.join,
             "hold_joins": self.hold_joins,
+            "answers": list(self.answers),
             "pending_joins": sum(len(run.joins) for run in self.runs.values()),
             "start_delay": self.start_delay,
             "level": self.level,
