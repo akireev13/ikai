@@ -131,58 +131,52 @@ enum WidgetDemo {
 }
 
 struct WidgetDemoView: View {
+    static let two = WidgetDemo.snapshot("""
+    {"data": [
+      {"id": "c1", "title": "План на неделю и список дел", "runs": [{"run_id": "r1", "status": "running"}], "last_active": 1766300000},
+      {"id": "c2", "title": "Поиск новых материалов для склада", "runs": [{"run_id": "r2", "status": "running"}], "last_active": 1766299000},
+      {"id": "c4", "title": "Идеи для отпуска", "last_active": 1766297000}
+    ]}
+    """)
+
+    static let many = WidgetDemo.snapshot("{\"data\": [" + (0..<12).map { "{\"id\": \"m\($0)\", \"title\": \"Письмо поставщику\", \"unread\": true, \"last_active\": \(1766299000 - $0)}" }.joined(separator: ",") + "]}")
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if WidgetDemo.more {
-                    HStack(spacing: 16) {
-                        tile(small: .signedOut)
-                        tile(small: .offline)
-                    }
-                    tile(medium: WidgetDemo.idle)
-                    tile(medium: WidgetDemo.waiting)
-                    tile(medium: .signedOut)
-                    tile(medium: WidgetDemo.done)
-                } else {
-                    HStack(spacing: 16) {
-                        tile(small: WidgetDemo.thinking)
-                        tile(small: WidgetDemo.background)
-                    }
-                    HStack(spacing: 16) {
-                        tile(small: WidgetDemo.done)
-                        tile(small: WidgetDemo.waiting)
-                    }
-                    tile(medium: WidgetDemo.mixed)
-                    tile(medium: WidgetDemo.background)
-                    HStack(spacing: 16) {
-                        tile(small: WidgetDemo.idle)
-                    }
+        VStack(spacing: 10) {
+            if WidgetDemo.more {
+                HStack(spacing: 10) {
+                    card(NeronWidgetSmall(snapshot: Self.two), Self.two.lead?.state, 176, 176, 19)
+                    card(NeronWidgetSmall(snapshot: WidgetDemo.done), WidgetDemo.done.lead?.state, 176, 176, 19)
                 }
+                HStack(spacing: 10) {
+                    card(NeronWidgetSmall(snapshot: WidgetDemo.waiting), WidgetDemo.waiting.lead?.state, 148, 148, 16)
+                    card(NeronWidgetSmall(snapshot: WidgetDemo.idle), nil, 148, 148, 16)
+                }
+                HStack(spacing: 10) {
+                    card(NeronWidgetSmall(snapshot: .offline), nil, 164, 164, 16)
+                    card(NeronWidgetSmall(snapshot: Self.many), Self.many.lead?.state, 164, 164, 16)
+                }
+                card(NeronWidgetMedium(snapshot: .signedOut), nil, 378, 176, 19)
+            } else {
+                card(NeronWidgetMedium(snapshot: Self.two), nil, 378, 176, 19)
+                card(NeronWidgetMedium(snapshot: WidgetDemo.waiting), nil, 378, 176, 19)
+                card(NeronWidgetMedium(snapshot: Self.many), nil, 344, 164, 16)
+                card(NeronWidgetMedium(snapshot: WidgetDemo.mixed), nil, 321, 148, 16)
             }
-            .padding(.horizontal, 22)
-            .padding(.top, 64)
-            .padding(.bottom, 40)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemGroupedBackground))
+        .padding(.top, 60)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(Color(.systemGray4))
+        .ignoresSafeArea()
     }
 
-    private func tile(small snapshot: NeronWidgetSnapshot) -> some View {
-        card(NeronWidgetSmall(snapshot: snapshot), state: snapshot.lead?.state, width: 164)
-    }
-
-    private func tile(medium snapshot: NeronWidgetSnapshot) -> some View {
-        card(NeronWidgetMedium(snapshot: snapshot), state: nil, width: 344)
-    }
-
-    private func card(_ content: some View, state: NeronWidgetChat.State?, width: CGFloat) -> some View {
+    private func card(_ content: some View, _ state: NeronWidgetChat.State?, _ width: CGFloat, _ height: CGFloat, _ margin: CGFloat) -> some View {
         content
-            .padding(16)
-            .frame(width: width, height: 164)
+            .padding(margin)
+            .frame(width: width, height: height)
             .background(NeronWidgetBackground(state: state))
-            .containerShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+            .containerShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
 #endif

@@ -68,6 +68,15 @@ print(fallback)
     done
   }
 
+  shot warm light widget on
+  sleep 10
+  shot widget-dark dark widget on
+  shot widget-more-light light widget-more on
+  shot widget-more-dark dark widget-more on
+  shot widget-light light widget on
+  sleep 6
+  xcrun simctl io "$device" screenshot "$out/widget-light-2.png"
+  exit 0
   shot iphone-chat light chat on
   shot iphone-new light new on
   shot iphone-sidebar light sidebar on
