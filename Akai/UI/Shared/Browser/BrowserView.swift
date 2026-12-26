@@ -216,6 +216,7 @@ struct BrowserView: View {
                         .foregroundStyle(Palette.text)
                         .padding(10)
                         .contentShape(Rectangle())
+                        .touchArea()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Close"))

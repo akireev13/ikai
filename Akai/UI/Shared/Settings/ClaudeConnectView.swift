@@ -73,6 +73,7 @@ struct ClaudeConnectView: View {
                     Text("Cancel")
                         .appFont(size: 16)
                         .foregroundStyle(Color(.label))
+                        .touchArea()
                 }
 
                 Spacer()

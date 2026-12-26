@@ -67,6 +67,7 @@ struct AddConnectionView: View {
                     Text("Cancel")
                         .appFont(size: 16)
                         .foregroundStyle(Palette.text)
+                        .touchArea()
                 }
                 .buttonStyle(.plain)
                 .disabled(submitting)
@@ -80,6 +81,7 @@ struct AddConnectionView: View {
                         Text("Add")
                             .appFont(size: 16, weight: .semibold)
                             .foregroundStyle(canSubmit ? Palette.primary : Palette.tertiaryText)
+                            .touchArea()
                     }
                     .buttonStyle(.plain)
                     .disabled(!canSubmit)
