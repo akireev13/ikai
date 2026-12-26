@@ -424,6 +424,7 @@ struct ConnectionsView: View {
                 .foregroundStyle(Palette.secondaryText)
                 .scaledFrame(width: Metrics.type(24), height: Metrics.type(24))
                 .contentShape(Rectangle())
+                .touchArea()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Close"))

@@ -106,6 +106,7 @@ struct ClaudeLoginWebView: View {
                         .foregroundStyle(Color(.label))
                         .padding(10)
                         .contentShape(Rectangle())
+                        .touchArea()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Close"))
