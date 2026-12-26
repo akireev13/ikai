@@ -46,6 +46,12 @@ struct InputFieldsView: View {
         editor.setSelectedRange(NSRange(location: (editor.string as NSString).length, length: 0))
     }
 
+    @MainActor private func breakLine() -> Bool {
+        guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor, !editor.hasMarkedText() else { return false }
+        editor.insertNewlineIgnoringFieldEditor(nil)
+        return true
+    }
+
     @MainActor private func drop(_ providers: [NSItemProvider]) async {
         var rest: [NSItemProvider] = []
         var folders: [URL] = []
@@ -117,12 +123,12 @@ struct InputFieldsView: View {
                     .textFieldStyle(.plain)
                     .clipped()
 #if os(macOS)
+                    .onKeyPress(keys: [.return, "\u{3}"], phases: [.down, .repeat]) { key in
+                        key.modifiers.contains(.shift) && breakLine() ? .handled : .ignored
+                    }
                     .onSubmit {
-                        if NSApp.currentEvent?.modifierFlags.contains(.shift) == true {
-                            message.wrappedValue += "\n"
-                        } else {
-                            sendMessage()
-                        }
+                        guard NSApp.currentEvent?.modifierFlags.contains(.shift) != true else { return }
+                        sendMessage()
                     }
 #endif
                     .allowsHitTesting(!fileDropActive)
