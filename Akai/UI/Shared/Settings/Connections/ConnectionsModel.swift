@@ -120,6 +120,8 @@ final class ConnectionsModel {
     var notice: String?
     var webLogin: ConnectionWebLogin?
     var waitingForClaude = false
+    @ObservationIgnored private var chosen: [String: (confirm: HubConnection.Confirm?, step: Int)] = [:]
+    @ObservationIgnored private var step = 0
 
     var claudeConnections: [HubConnection] {
         connections
@@ -158,10 +160,11 @@ final class ConnectionsModel {
         defer { loading = false }
         let fresh = fresh || Self.stale
         Self.stale = false
+        let began = step
         do {
             let list = try await client.connections(fresh: fresh)
             withAnimation {
-                connections = list.connections
+                connections = list.connections.map { keepingChoice($0, since: began) }
                 loadFailure = nil
                 loaded = true
             }
@@ -303,6 +306,7 @@ final class ConnectionsModel {
         saving.insert(connection.name)
         defer { saving.remove(connection.name) }
         connections[index].confirm = confirm
+        choose(confirm, for: connection.name)
 #if DEBUG
         if DemoMode.screen == "connections" {
             try? await Task.sleep(for: .milliseconds(300))
@@ -314,8 +318,10 @@ final class ConnectionsModel {
             if let updated = try await client.setConnectionConfirm(connection.name, confirm) {
                 replace(updated)
             }
+            choose(connections.first(where: { $0.name == connection.name })?.confirm, for: connection.name)
         } catch {
             AccountStore.shared.handle(error)
+            choose(previous, for: connection.name)
             if let index = connections.firstIndex(where: { $0.name == connection.name }) {
                 connections[index].confirm = previous
             }
@@ -374,6 +380,18 @@ final class ConnectionsModel {
             notice = nil
             self.failure = failure
         }
+    }
+
+    private func choose(_ confirm: HubConnection.Confirm?, for name: String) {
+        step += 1
+        chosen[name] = (confirm, step)
+    }
+
+    private func keepingChoice(_ connection: HubConnection, since began: Int) -> HubConnection {
+        guard let own = chosen[connection.name], own.step > began || saving.contains(connection.name) else { return connection }
+        var kept = connection
+        kept.confirm = own.confirm
+        return kept
     }
 
     private func replace(_ connection: HubConnection) {

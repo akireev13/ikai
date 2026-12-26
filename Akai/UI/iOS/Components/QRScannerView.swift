@@ -26,6 +26,7 @@ struct QRScannerView: View {
                     .foregroundStyle(Color.white)
                     .frame(width: 36, height: 36)
                     .background(Color.black.opacity(0.45), in: Circle())
+                    .touchArea()
             }
             .buttonStyle(GrowingButton())
             .padding(16)
