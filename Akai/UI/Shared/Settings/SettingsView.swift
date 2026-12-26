@@ -131,6 +131,7 @@ struct SettingsView: View {
                     Text("Done")
                         .appFont(size: 16)
                         .foregroundStyle(Color(.label))
+                        .touchArea()
                 }
             }
 

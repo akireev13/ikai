@@ -42,6 +42,7 @@ struct AkaiApp: App {
                 .tracksWindowWidth()
 #if os(macOS)
                 .frame(minWidth: 700, maxWidth: .infinity, minHeight: 440, maxHeight: .infinity)
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .onAppear {
                     NSWindow.allowsAutomaticWindowTabbing = false
                 }

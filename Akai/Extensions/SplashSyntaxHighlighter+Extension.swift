@@ -11,9 +11,12 @@ import Splash
 
 
 struct SplashCodeSyntaxHighlighter: CodeSyntaxHighlighter {
+  private static let known = RenderMemo<Text>(count: 200, bytes: 1_000_000)
   private let syntaxHighlighter: SyntaxHighlighter<TextOutputFormat>
+  private let look: String
 
   init(theme: Splash.Theme) {
+    self.look = "\(theme.plainTextColor) \(theme.backgroundColor)\n"
     self.syntaxHighlighter = SyntaxHighlighter(format: TextOutputFormat(theme: theme))
   }
 
@@ -22,7 +25,7 @@ struct SplashCodeSyntaxHighlighter: CodeSyntaxHighlighter {
       return Text(content)
     }
 
-    return self.syntaxHighlighter.highlight(content)
+    return Self.known.value(for: look + content) { self.syntaxHighlighter.highlight(content) }
   }
 }
 

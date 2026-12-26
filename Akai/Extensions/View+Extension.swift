@@ -103,6 +103,21 @@ struct MovingGradientForegroundStyle: ViewModifier {
 
 
 extension View {
+    func touchArea(_ side: CGFloat = 44) -> some View {
+#if os(iOS)
+        background {
+            Color.clear
+                .frame(minWidth: side, minHeight: side)
+                .contentShape(Rectangle())
+        }
+#else
+        self
+#endif
+    }
+}
+
+
+extension View {
     func enchantify() -> some View {
         modifier(GradientForegroundStyle())
     }

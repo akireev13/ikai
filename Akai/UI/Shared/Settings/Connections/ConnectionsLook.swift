@@ -190,6 +190,7 @@ struct ConnectionsCapsule: View {
             .scaleEffect(pressed ? 0.95 : 1)
             .animation(.interactiveSpring(response: 0.2, dampingFraction: 1), value: pressed)
             .contentShape(Capsule())
+            .touchArea()
     }
 }
 

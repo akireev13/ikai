@@ -22,6 +22,7 @@ final class PerfHook: NSObject {
         var scroll: Bool
         var reload = false
         var typing = false
+        var answering = false
     }
 
     private let speed: Double = 2500
@@ -85,12 +86,10 @@ final class PerfHook: NSObject {
         info["scroll_views"] = describeScrollViews()
         info["footprint_mb_settled"] = Self.footprintMB()
         let plan = [
-            Phase(name: "idle", seconds: 20, scroll: false),
-            Phase(name: "typing", seconds: 15, scroll: false, typing: true),
+            Phase(name: "idle", seconds: 10, scroll: false),
             Phase(name: "scroll", seconds: 30, scroll: true),
-            Phase(name: "after-scroll", seconds: 10, scroll: false),
-            Phase(name: "reload", seconds: 15, scroll: false, reload: true),
-            Phase(name: "scroll-after-reload", seconds: 20, scroll: true),
+            Phase(name: "after-scroll", seconds: 6, scroll: false),
+            Phase(name: "answering", seconds: 45, scroll: false, answering: true),
             Phase(name: "idle-end", seconds: 10, scroll: false),
         ]
         for phase in plan {
@@ -128,6 +127,21 @@ final class PerfHook: NSObject {
             }
             startLink()
         }
+        if phase.answering {
+            target = scrollView()
+            if let scroll = target {
+                scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height), animated: false)
+            }
+            if let hub = UserDefaults.standard.string(forKey: "AkaiHubURL"), let url = URL(string: hub + "/fake/send") {
+                var request = URLRequest(url: url)
+                request.httpMethod = "POST"
+                request.setValue("Bearer perf", forHTTPHeaderField: "Authorization")
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.httpBody = try? JSONSerialization.data(withJSONObject: ["session_id": "ses_perf", "text": "Расскажи подробно"])
+                _ = try? await URLSession.shared.data(for: request)
+            }
+            startLink()
+        }
         if phase.scroll {
             target = scrollView()
             scrollStart = CACurrentMediaTime()
@@ -154,7 +168,7 @@ final class PerfHook: NSObject {
             "main_thread_percent": (Self.threadSeconds(mainThread) - mainStart) / wall * 100,
             "footprint_mb": Self.footprintMB(),
         ]
-        if phase.scroll || phase.typing {
+        if phase.scroll || phase.typing || phase.answering {
             entry.merge(frameStats(seconds: wall)) { _, new in new }
         }
         if phase.scroll {

@@ -34,7 +34,7 @@ curl -sf "$fake_url/health" >/dev/null
 
 flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePackagesDirPath .spm -derivedDataPath .build COMPILER_INDEX_STORE_ENABLE=NO
   SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule GCC_OPTIMIZATION_LEVEL=s)
-arguments=(-AkaiHubURL "$fake_url" -AkaiHubKey perf -AkaiOpenChat ses_perf -AkaiPerfQuit YES -AppleLanguages "(ru)" -AppleLocale ru_RU)
+arguments=(-AkaiHubURL "$fake_url" -AkaiHubKey perf -AkaiOpenChat ses_perf -AkaiPerfQuit YES -pushNotifications "<false/>" -AppleLanguages "(ru)" -AppleLocale ru_RU)
 
 if [ "$platform" = macos ]; then
   xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS=.github/e2e/Akai-e2e.entitlements | xcbeautify --renderer github-actions
@@ -154,7 +154,9 @@ measure() {
     sleep 16
     shot "$name-chat"
   else
-    echo "::warning::$name never reached settle"
+    echo "::error::$name never reached settle"
+    shot "$name-stuck"
+    exit 1
   fi
   if [ "$profiled" = yes ]; then
     wait_phase idle 120 && profile "$name" 110

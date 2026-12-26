@@ -796,7 +796,7 @@ def wake_answer(description):
 def play_long(script):
     script.think("Отвечу подробно, по шагам.")
     script.sleep(0.4)
-    script.say(scroll_answer("Д", 1, 14), seconds=float(os.environ.get("FAKE_LONG_SECONDS") or 30))
+    script.say("\n\n".join(PERF_ANSWERS * 2), seconds=38)
 
 
 def play_silent(script):
