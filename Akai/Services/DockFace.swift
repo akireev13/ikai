@@ -11,7 +11,12 @@ enum DockFace {
         case done
     }
 
-    private static var shown = Mood.calm
+    private struct Look: Equatable {
+        var mood = Mood.calm
+        var background = false
+    }
+
+    private static var shown = Look()
 
     static func update(_ conversations: [HubSession]) {
         let runs = conversations.flatMap(\.runs)
@@ -25,27 +30,27 @@ enum DockFace {
         } else {
             mood = .calm
         }
-        show(mood)
+        show(Look(mood: mood, background: conversations.contains { !$0.background.isEmpty }))
         let push = PushCenter.shared
         push.setBadge(push.enabled ? conversations.filter(\.unread).count : 0)
     }
 
     static func reset() {
-        show(.calm)
+        show(Look())
     }
 
-    static func image(_ mood: Mood) -> NSImage? {
-        guard mood != .calm else { return nil }
-        let renderer = ImageRenderer(content: DockFaceView(icon: NSApp.applicationIconImage, mood: mood))
+    static func image(_ mood: Mood, background: Bool = false) -> NSImage? {
+        guard mood != .calm || background else { return nil }
+        let renderer = ImageRenderer(content: DockFaceView(icon: NSApp.applicationIconImage, mood: mood, background: background))
         renderer.scale = 2
         return renderer.nsImage
     }
 
-    private static func show(_ mood: Mood) {
-        guard mood != shown else { return }
-        shown = mood
+    private static func show(_ look: Look) {
+        guard look != shown else { return }
+        shown = look
         let tile = NSApp.dockTile
-        if let image = image(mood) {
+        if let image = image(look.mood, background: look.background) {
             let view = NSImageView(image: image)
             view.imageScaling = .scaleProportionallyUpOrDown
             tile.contentView = view
@@ -59,6 +64,7 @@ enum DockFace {
 private struct DockFaceView: View {
     let icon: NSImage
     let mood: DockFace.Mood
+    let background: Bool
 
     var body: some View {
         let scale = 256.0 / 1024
@@ -72,6 +78,17 @@ private struct DockFaceView: View {
         ZStack(alignment: .topLeading) {
             Image(nsImage: icon)
                 .resizable()
+            if background {
+                RoundedRectangle(cornerRadius: 195 * scale, style: .continuous)
+                    .strokeBorder(NeronFace.gold(dark: true), lineWidth: 40 * scale)
+                    .frame(width: 844 * scale, height: 844 * scale)
+                    .offset(x: 90 * scale, y: 90 * scale)
+                    .frame(width: 256, height: 256, alignment: .topLeading)
+                    .mask {
+                        Image(nsImage: icon)
+                            .resizable()
+                    }
+            }
             if mood == .thinking {
                 ZStack(alignment: .topLeading) {
                     NeronGlow(dark: true, side: face.width)
