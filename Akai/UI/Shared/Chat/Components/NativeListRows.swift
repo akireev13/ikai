@@ -33,6 +33,61 @@ struct NativeListRow {
     }
 }
 
+struct NativeListSurroundings {
+    private let colorScheme: ColorScheme
+    private let typeSize: DynamicTypeSize
+    private let weight: LegibilityWeight?
+    private let direction: LayoutDirection
+    private let displayScale: CGFloat
+    private let locale: Locale
+    private let font: Font?
+    private let controlSize: ControlSize
+    private let enabled: Bool
+    private let textScale: CGFloat
+    private let windowWidth: CGFloat
+    private let viewer: FileViewerPresenter?
+    private let openURL: OpenURLAction
+    private let raw: EnvironmentValues
+
+    init(_ environment: EnvironmentValues = EnvironmentValues()) {
+        colorScheme = environment.colorScheme
+        typeSize = environment.dynamicTypeSize
+        weight = environment.legibilityWeight
+        direction = environment.layoutDirection
+        displayScale = environment.displayScale
+        locale = environment.locale
+        font = environment.font
+        controlSize = environment.controlSize
+        enabled = environment.isEnabled
+        textScale = environment.textScale
+        windowWidth = environment.windowWidth
+        viewer = environment.fileViewer
+        openURL = environment.openURL
+        raw = environment
+    }
+
+    func wrap(_ content: some View) -> AnyView {
+        renderMode < 2 ? AnyView(content.environment(\.self, raw)) : AnyView(chosen(content))
+    }
+
+    private func chosen(_ content: some View) -> some View {
+        content
+            .environment(\.colorScheme, colorScheme)
+            .environment(\.dynamicTypeSize, typeSize)
+            .environment(\.legibilityWeight, weight)
+            .environment(\.layoutDirection, direction)
+            .environment(\.displayScale, displayScale)
+            .environment(\.locale, locale)
+            .environment(\.font, font)
+            .environment(\.controlSize, controlSize)
+            .environment(\.isEnabled, enabled)
+            .environment(\.textScale, textScale)
+            .environment(\.windowWidth, windowWidth)
+            .environment(\.fileViewer, viewer)
+            .environment(\.openURL, openURL)
+    }
+}
+
 @Observable
 final class NativeListModel {
     var following = true

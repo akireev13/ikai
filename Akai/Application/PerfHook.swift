@@ -22,6 +22,7 @@ final class PerfHook: NSObject {
         var scroll: Bool
         var reload = false
         var typing = false
+        var answering = false
     }
 
     private let speed: Double = 2500
@@ -85,13 +86,11 @@ final class PerfHook: NSObject {
         info["scroll_views"] = describeScrollViews()
         info["footprint_mb_settled"] = Self.footprintMB()
         let plan = [
-            Phase(name: "idle", seconds: 20, scroll: false),
-            Phase(name: "typing", seconds: 15, scroll: false, typing: true),
-            Phase(name: "scroll", seconds: 30, scroll: true),
-            Phase(name: "after-scroll", seconds: 10, scroll: false),
-            Phase(name: "reload", seconds: 15, scroll: false, reload: true),
-            Phase(name: "scroll-after-reload", seconds: 20, scroll: true),
-            Phase(name: "idle-end", seconds: 10, scroll: false),
+            Phase(name: "idle", seconds: 2, scroll: false),
+            Phase(name: "scroll", seconds: 10, scroll: true),
+            Phase(name: "after-scroll", seconds: 2, scroll: false),
+            Phase(name: "answering", seconds: 45, scroll: false, answering: true),
+            Phase(name: "idle-end", seconds: 4, scroll: false),
         ]
         for phase in plan {
             await measure(phase)
@@ -128,6 +127,21 @@ final class PerfHook: NSObject {
             }
             startLink()
         }
+        if phase.answering {
+            target = scrollView()
+            if let scroll = target {
+                scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height), animated: false)
+            }
+            if let hub = UserDefaults.standard.string(forKey: "AkaiHubURL"), let url = URL(string: hub + "/fake/send") {
+                var request = URLRequest(url: url)
+                request.httpMethod = "POST"
+                request.setValue("Bearer perf", forHTTPHeaderField: "Authorization")
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.httpBody = try? JSONSerialization.data(withJSONObject: ["session_id": "ses_perf", "text": "Расскажи подробно"])
+                _ = try? await URLSession.shared.data(for: request)
+            }
+            startLink()
+        }
         if phase.scroll {
             target = scrollView()
             scrollStart = CACurrentMediaTime()
@@ -139,7 +153,28 @@ final class PerfHook: NSObject {
                 await ConversationStore.shared.reloadMessages(id)
             }
         }
-        try? await Task.sleep(for: .seconds(phase.seconds))
+        if phase.answering {
+            Tally.counts.removeAll()
+            let sampler = StackSampler(mainThread)
+            let until = Date().addingTimeInterval(phase.seconds)
+            var before = Self.threadSeconds(mainThread)
+            var moment = CACurrentMediaTime()
+            var second = 0
+            while Date() < until {
+                try? await Task.sleep(for: .seconds(1))
+                second += 1
+                if second == 12 { sampler.start() }
+                let now = CACurrentMediaTime()
+                let spent = Self.threadSeconds(mainThread)
+                Tally.second(String(format: "%.1f main %.0f chars %d frames %d", now - clockStart, (spent - before) / (now - moment) * 100, ConversationStore.shared.messages.last?.content.count ?? 0, intervals.count))
+                before = spent
+                moment = now
+            }
+            sampler.stop(folder.appendingPathComponent("stacks.txt"))
+            Tally.save(folder.appendingPathComponent("tally.txt"))
+        } else {
+            try? await Task.sleep(for: .seconds(phase.seconds))
+        }
         scrolling = false
         let wasTyping = typing
         typing = false
@@ -154,11 +189,16 @@ final class PerfHook: NSObject {
             "main_thread_percent": (Self.threadSeconds(mainThread) - mainStart) / wall * 100,
             "footprint_mb": Self.footprintMB(),
         ]
-        if phase.scroll || phase.typing {
+        if phase.scroll || phase.typing || phase.answering {
             entry.merge(frameStats(seconds: wall)) { _, new in new }
         }
         if phase.scroll {
             entry["scrolled_points"] = travelled
+        }
+        if phase.answering, let scroll = target {
+            entry["content_height"] = scroll.contentSize.height
+            entry["distance_to_end"] = scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.maxY
+            entry["characters"] = ConversationStore.shared.messages.last?.content.count ?? 0
         }
         if phase.typing {
             let sorted = keyLatencies.sorted()

@@ -87,7 +87,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private let scroll = NativeChatScrollView()
     private let model: NativeListModel
     private let mark: ChatScrollMark?
-    private var environment = EnvironmentValues()
+    private var surroundings = NativeListSurroundings()
     private var style: NativeListStyle?
     private var rows: [NativeListRow] = []
     private var indexes: [String: Int] = [:]
@@ -151,6 +151,8 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     }
 
     func update(rows new: [NativeListRow], environment: EnvironmentValues, insets edges: EdgeInsets) {
+        Tally.hit("list-update")
+        Tally.env("list", environment)
 #if DEBUG
         let began = ScrollLog.spent
         defer { ScrollLog.add("update", since: began) }
@@ -159,7 +161,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         let old = rows
         let look = NativeListStyle(environment)
         let restyled = style != look
-        self.environment = environment
+        surroundings = NativeListSurroundings(environment)
         style = look
         indexes.removeAll(keepingCapacity: true)
         rows = new.filter { indexes.updateValue(0, forKey: $0.id) == nil }
@@ -168,6 +170,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         }
         stale = true
         if restyled {
+            Tally.hit("list-restyled")
             measured.removeAll()
         }
         for (id, host) in hosts {
@@ -266,6 +269,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     }
 
     private func laidOut() {
+        Tally.hit("list-layout")
         guard !arranging, scroll.bounds.width > 1, scroll.bounds.height > 1 else { return }
 #if DEBUG
         let began = ScrollLog.spent
@@ -452,6 +456,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
 #if DEBUG
             let began = ScrollLog.spent
 #endif
+            Tally.hit("list-measure")
             measured[row.id] = row.state
             let height = rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
 #if DEBUG
@@ -467,6 +472,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     }
 
     private func show(_ row: NativeListRow, in host: Host) {
+        Tally.hit("list-show")
         host.state = row.state
         host.controller.rootView = content(row)
     }
@@ -484,6 +490,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     }
 
     private func reported(_ id: String, _ value: CGFloat) {
+        Tally.hit("list-reported")
         let height = rounded(value)
         guard measured[id] != nil, let known = heights[id], abs(known - height) > 0.5 else {
             pending[id] = nil
@@ -498,6 +505,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     }
 
     private func flush() {
+        Tally.hit("list-flush")
         let values = pending.filter { hosts[$0.key] != nil && measured[$0.key] != nil }
         pending.removeAll()
         guard !values.isEmpty else { return }
@@ -546,15 +554,16 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private func content(_ row: NativeListRow) -> AnyView {
         let id = row.id
         return AnyView(
-            NativeRowLayout {
-                row.view
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { [weak self] value in
-                        self?.reported(id, value)
-                    }
-            }
-            .environment(\.self, environment)
+            surroundings.wrap(
+                NativeRowLayout {
+                    row.view
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { [weak self] value in
+                            self?.reported(id, value)
+                        }
+                }
+            )
         )
     }
 }
