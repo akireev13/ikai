@@ -82,8 +82,10 @@ private struct StreamingRevealHost: ViewModifier {
 
     func body(content: Content) -> some View {
         let snapshot = currentSnapshot
+        let _ = Tally.hit("host-body")
         content
             .environment(\.streamingReveal, snapshot)
+            .transformEnvironment(\.self) { if snapshot != nil { Tally.env("host", $0) } }
             .task(id: snapshot?.settleTime) {
                 guard let settle = snapshot?.settleTime else { return }
                 let delay = settle - Date.now.timeIntervalSinceReferenceDate + 0.02
@@ -160,9 +162,10 @@ private struct StreamingFadeModifier: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
+        let _ = Tally.hit("fade-body")
         if let snapshot, source.fades, let fade = memo.fade(for: source, in: snapshot) {
             if #available(iOS 18.0, macOS 15.0, *) {
-                FadingText(label: content, fade: fade)
+                FadingText(label: content.transformEnvironment(\.self) { Tally.env("fading", $0) }, fade: fade)
             } else {
                 content
             }
@@ -179,6 +182,7 @@ private struct FadingText<Label: View>: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60)) { context in
+            let _ = Tally.hit("fade-frame")
             label.textRenderer(RevealRenderer(fade: fade, now: context.date.timeIntervalSinceReferenceDate))
         }
     }

@@ -796,7 +796,7 @@ def wake_answer(description):
 def play_long(script):
     script.think("Отвечу подробно, по шагам.")
     script.sleep(0.4)
-    script.say(scroll_answer("Д", 1, 14), seconds=float(os.environ.get("FAKE_LONG_SECONDS") or 30))
+    script.say(fresh_answer(), seconds=38)
 
 
 def play_silent(script):
@@ -824,6 +824,17 @@ def play_silent(script):
         run.publish("tool.completed", {"id": tool_id, "name": "Bash", "ok": True, "output": "", "label": label, "preview": preview})
         run.steps += 1
     script.say("\n\nВидео готово, все три состояния на месте.", seconds=1.0)
+
+
+FRESH = iter(range(11, 9999))
+
+
+def fresh_answer():
+    pieces = []
+    for text in PERF_ANSWERS * 2:
+        tag = f"q{next(FRESH)}"
+        pieces.append(re.sub(r"\w{7,}", lambda found: found.group(0) + tag, text))
+    return "\n\n".join(pieces)
 
 
 LIMIT_TEXT = {"five_hour": "Лимит Claude на 5 часов исчерпан.", "seven_day": "Недельный лимит Claude исчерпан.", "fable": "Лимит Fable исчерпан."}

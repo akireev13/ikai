@@ -34,7 +34,7 @@ curl -sf "$fake_url/health" >/dev/null
 
 flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePackagesDirPath .spm -derivedDataPath .build COMPILER_INDEX_STORE_ENABLE=NO
   SWIFT_OPTIMIZATION_LEVEL=-O SWIFT_COMPILATION_MODE=wholemodule GCC_OPTIMIZATION_LEVEL=s)
-arguments=(-AkaiHubURL "$fake_url" -AkaiHubKey perf -AkaiOpenChat ses_perf -AkaiPerfQuit YES -AppleLanguages "(ru)" -AppleLocale ru_RU)
+arguments=(-AkaiHubURL "$fake_url" -AkaiHubKey perf -AkaiOpenChat ses_perf -AkaiPerfQuit YES -pushNotifications "<false/>" -AppleLanguages "(ru)" -AppleLocale ru_RU)
 
 if [ "$platform" = macos ]; then
   xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS=.github/e2e/Akai-e2e.entitlements | xcbeautify --renderer github-actions
@@ -135,11 +135,11 @@ summarise() {
 launch() {
   local name=$1
   if [ "$platform" = macos ]; then
-    "$app/Contents/MacOS/Neron" "${arguments[@]}" -AkaiPerf "$name" > "$out/$name-app.log" 2>&1 &
+    "$app/Contents/MacOS/Neron" "${arguments[@]}" -AkaiPerf "$name" -AkaiPerfSettle 10 -AkaiRenderMode "$mode" > "$out/$name-app.log" 2>&1 &
     pid=$!
   else
     xcrun simctl terminate "$device" dev.kireyeu.ikai >/dev/null 2>&1 || true
-    pid=$(xcrun simctl launch "$device" dev.kireyeu.ikai "${arguments[@]}" -AkaiPerf "$name" | awk '{print $NF}')
+    pid=$(xcrun simctl launch "$device" dev.kireyeu.ikai "${arguments[@]}" -AkaiPerf "$name" -AkaiPerfSettle 10 -AkaiRenderMode "$mode" | awk '{print $NF}')
   fi
   echo "$name: pid $pid"
 }
@@ -151,16 +151,20 @@ measure() {
   sampler=$!
   launch "$name"
   if wait_phase settle 240; then
-    sleep 16
-    shot "$name-chat"
+    true
   else
-    echo "::warning::$name never reached settle"
+    echo "::error::$name never reached settle"
+    shot "$name-stuck"
+    exit 1
   fi
-  if [ "$profiled" = yes ]; then
-    wait_phase idle 120 && profile "$name" 110
-  else
-    wait_phase after-scroll 240 && sleep 4 && shot "$name-mid"
-    wait_phase scroll-after-reload 240 && sleep 12 && shot "$name-after-reload"
+  if wait_phase answering 240; then
+    sleep 15
+    if [ "$profiled" = yes ]; then
+      sample "$pid" 10 2 -mayDie -file "$out/$name-sample.txt" > /dev/null 2>&1 || true
+    else
+      sleep 5
+      shot "$name-answer"
+    fi
   fi
   for _ in $(seq 1 600); do
     kill -0 "$pid" 2>/dev/null || break
@@ -171,16 +175,22 @@ measure() {
   touch "$out/.stop"
   wait "$sampler" || true
   sampler=""
+  cp "$docs/tally.txt" "$out/$name-tally.txt" 2>/dev/null || true
+  xcrun swift-demangle -simplified < "$docs/stacks.txt" > "$out/$name-stacks.txt" 2>/dev/null || true
+  rm -f "$docs/tally.txt" "$docs/stacks.txt"
   cp "$docs/perf-$name.json" "$out/$platform-$name.json" 2>/dev/null || echo "::warning::$name wrote no results"
   summarise "$name" "$out/$platform-$name.json"
   [ -f "$out/$name.csv" ] && mv "$out/$name.csv" "$out/$platform-$name.csv"
   sleep 3
 }
 
-for run in $(seq 1 "$runs"); do
-  measure "run$run"
+for step in ${PERF_PLAN:-0a 2a 0b 2b 0c 2c 0d 2d}; do
+  mode=${step%?}
+  measure "m$step"
 done
-measure profile yes
+for mode in ${PERF_SAMPLES:-}; do
+  measure "s$mode" yes
+done
 
 python3 "$root/.github/perf/report.py" "$out" > "$out/summary.md"
 cat "$out/summary.md"
