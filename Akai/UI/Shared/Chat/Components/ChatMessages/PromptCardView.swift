@@ -6,6 +6,12 @@ struct PromptCardView: View {
     @State private var selected: Set<String> = []
     @State private var freeText = ""
 
+#if os(iOS)
+    private static let touchHeight: CGFloat = 44
+#else
+    private static let touchHeight: CGFloat = 0
+#endif
+
     private func clean(_ choice: String) -> String {
         choice.replacingOccurrences(of: "(Recommended)", with: "").replacingOccurrences(of: "(рекомендуется)", with: "").trimmingCharacters(in: .whitespaces)
     }
@@ -194,6 +200,7 @@ struct PromptCardView: View {
                                 .multilineTextAlignment(.leading)
                             Spacer()
                         }
+                        .frame(minHeight: Self.touchHeight)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -210,11 +217,22 @@ struct PromptCardView: View {
                     .appFont(size: 14)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
+                    .frame(minHeight: Self.touchHeight)
                     .overlay(
                         RoundedRectangle(cornerRadius: 20)
                             .strokeBorder(Palette.border, style: StrokeStyle(lineWidth: 0.5))
                     )
+#if os(macOS)
+                    .onKeyPress(keys: [.return, "\u{3}"], phases: [.down, .repeat]) { key in
+                        key.modifiers.contains(.shift) && breakLine() ? .handled : .ignored
+                    }
+                    .onSubmit {
+                        guard NSApp.currentEvent?.modifierFlags.contains(.shift) != true else { return }
+                        submitFree()
+                    }
+#else
                     .onSubmit(submitFree)
+#endif
 
                 if prompt.multiSelect && !selected.isEmpty && freeText.isEmpty {
                     choiceButton(String(localized: "Send"), primary: true, destructive: false) {
@@ -233,6 +251,14 @@ struct PromptCardView: View {
         }
     }
 
+#if os(macOS)
+    private func breakLine() -> Bool {
+        guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.isFieldEditor, !editor.hasMarkedText() else { return false }
+        editor.insertNewlineIgnoringFieldEditor(nil)
+        return true
+    }
+#endif
+
     private func submitFree() {
         let text = freeText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
@@ -246,10 +272,12 @@ struct PromptCardView: View {
         }) {
             Text(title)
                 .appFont(size: 14, weight: .semibold)
+                .multilineTextAlignment(.leading)
                 .foregroundStyle(primary ? Palette.onBrand : (destructive ? Color(.systemRed) : Color.labelCustom))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(primary ? AnyShapeStyle(Palette.brandFill) : AnyShapeStyle(Palette.control), in: Capsule())
+                .frame(minHeight: Self.touchHeight)
+                .background(primary ? AnyShapeStyle(Palette.brandFill) : AnyShapeStyle(Palette.control), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(GrowingButton())
     }

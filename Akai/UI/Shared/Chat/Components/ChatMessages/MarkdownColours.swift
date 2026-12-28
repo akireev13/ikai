@@ -190,7 +190,13 @@ struct MarkdownColours {
     }
 }
 
+private let wordWidths = RenderMemo<CGFloat>(count: 2000, bytes: 400_000)
+
 private func longestWord(_ text: String, size: CGFloat, limit: CGFloat) -> CGFloat {
+    wordWidths.value(for: "\(size) \(limit) \(text)") { measuredWord(text, size: size, limit: limit) }
+}
+
+private func measuredWord(_ text: String, size: CGFloat, limit: CGFloat) -> CGFloat {
 #if canImport(UIKit)
     let fonts = [UIFont.systemFont(ofSize: size, weight: .semibold), UIFont.monospacedSystemFont(ofSize: size * 0.88, weight: .regular)]
 #elseif canImport(AppKit)
