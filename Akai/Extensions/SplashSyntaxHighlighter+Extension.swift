@@ -10,11 +10,23 @@ import SwiftUI
 import Splash
 
 
-struct SplashCodeSyntaxHighlighter: CodeSyntaxHighlighter {
+final class SplashCodeSyntaxHighlighter: CodeSyntaxHighlighter {
+  private static let known = RenderMemo<Text>(count: 200, bytes: 400_000)
+  private static let shared = RenderMemo<SplashCodeSyntaxHighlighter>(count: 4, bytes: 4_000, level: 2)
   private let syntaxHighlighter: SyntaxHighlighter<TextOutputFormat>
+  private let look: String
 
   init(theme: Splash.Theme) {
+    self.look = Self.look(theme)
     self.syntaxHighlighter = SyntaxHighlighter(format: TextOutputFormat(theme: theme))
+  }
+
+  private static func look(_ theme: Splash.Theme) -> String {
+    "\(theme.plainTextColor) \(theme.backgroundColor)\n"
+  }
+
+  static func with(_ theme: Splash.Theme) -> SplashCodeSyntaxHighlighter {
+    shared.value(for: look(theme)) { SplashCodeSyntaxHighlighter(theme: theme) }
   }
 
   func highlightCode(_ content: String, language: String?) -> Text {
@@ -22,13 +34,13 @@ struct SplashCodeSyntaxHighlighter: CodeSyntaxHighlighter {
       return Text(content)
     }
 
-    return self.syntaxHighlighter.highlight(content)
+    return Self.known.value(for: look + content) { self.syntaxHighlighter.highlight(content) }
   }
 }
 
 extension CodeSyntaxHighlighter where Self == SplashCodeSyntaxHighlighter {
   static func splash(theme: Splash.Theme) -> Self {
-    SplashCodeSyntaxHighlighter(theme: theme)
+    SplashCodeSyntaxHighlighter.with(theme)
   }
 }
 
