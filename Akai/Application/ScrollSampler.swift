@@ -76,8 +76,9 @@ final class ScrollSampler: NSObject {
     private var link: CADisplayLink?
     private var written = ""
     private var ticked: CFTimeInterval = 0
-#if os(macOS)
     private var due = false
+#if os(iOS)
+    private var early = ""
 #endif
     private var spent: (main: UInt64, app: UInt64) = (0, 0)
 
@@ -92,7 +93,6 @@ final class ScrollSampler: NSObject {
 #endif
         link.add(to: .main, forMode: .common)
         self.link = link
-#if os(macOS)
         let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, CFIndex.max) { [weak self] _, _ in
             MainActor.assumeIsolated {
                 guard let self, self.due else { return }
@@ -101,7 +101,6 @@ final class ScrollSampler: NSObject {
             }
         }
         CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
-#endif
     }
 
     @objc private func tick(_ link: CADisplayLink) {
@@ -113,14 +112,13 @@ final class ScrollSampler: NSObject {
         }
         ticked = now
         spent = used
-#if os(macOS)
-        due = true
-#else
-        sample()
+#if os(iOS)
+        sample(before: true)
 #endif
+        due = true
     }
 
-    private func sample() {
+    private func sample(before: Bool = false) {
         var places: [(min: CGFloat, max: CGFloat, text: String)] = []
         var head = ""
         for view in rows.allObjects where view.window != nil {
@@ -154,6 +152,14 @@ final class ScrollSampler: NSObject {
         }
         guard !places.isEmpty else { return }
         let text = head + " | " + places.sorted { $0.min < $1.min }.map(\.text).joined(separator: " ")
+#if os(iOS)
+        if before {
+            guard text != early else { return }
+            early = text
+            ScrollLog.note("early \(text)")
+            return
+        }
+#endif
         guard text != written else { return }
         written = text
         ScrollLog.note("frame \(text)")
