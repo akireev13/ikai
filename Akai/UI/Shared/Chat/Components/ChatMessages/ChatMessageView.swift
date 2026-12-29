@@ -51,7 +51,7 @@ struct ChatMessageView: View {
         MessageBlock.split(message)
     }
 
-    private var waitingForText: Bool {
+    private func waitingForText(_ blocks: [MessageBlock]) -> Bool {
         guard let last = blocks.last, case .text = last.kind else { return true }
         return false
     }
@@ -100,7 +100,10 @@ struct ChatMessageView: View {
     }
 
     private var assistantBody: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let textBlocks = blocks
+        let content = content
+        let attachments = attachments
+        return VStack(alignment: .leading, spacing: 12) {
             if message.isWake {
                 QueuedCaption(text: "Background work finished", identifier: "message-wake", systemImage: "terminal")
             }
@@ -113,7 +116,6 @@ struct ChatMessageView: View {
                 ToolActivityView(messageID: message.id, tools: message.tools)
             }
 
-            let textBlocks = blocks
             ForEach(textBlocks) { block in
                 Group {
                     switch block.kind {
@@ -150,7 +152,7 @@ struct ChatMessageView: View {
                     .foregroundStyle(Palette.secondaryText)
             }
 
-            if showLoader, !message.prompts.contains(where: \.isOpen), waitingForText || message.tools.contains(where: { !$0.done }) {
+            if showLoader, !message.prompts.contains(where: \.isOpen), waitingForText(textBlocks) || message.tools.contains(where: { !$0.done }) {
                 ThinkingRow(label: content.isEmpty && message.reasoning.isEmpty && message.tools.isEmpty && message.prompts.isEmpty && attachments.isEmpty)
                     .transition(.opacity)
             } else if !content.isEmpty {
@@ -203,13 +205,13 @@ struct ChatMessageView: View {
         if MessageText.handles(content) {
             MessageText(markdown: content, role: .user)
         } else {
-            Markdown(content)
+            Markdown(MarkdownMemo.content(content))
                 .markdownCodeSyntaxHighlighter(.splash(theme: codeHighlightColorScheme))
                 .markdownTheme(MarkdownColours.user(textScale))
                 .textSelection(.enabled)
         }
 #else
-        Markdown(content)
+        Markdown(MarkdownMemo.content(content))
             .markdownCodeSyntaxHighlighter(.splash(theme: codeHighlightColorScheme))
             .markdownTheme(MarkdownColours.user(textScale))
 #endif
@@ -337,7 +339,7 @@ private struct AssistantText: View {
     }
 
     private var markdown: some View {
-        Markdown(text)
+        Markdown(done ? MarkdownMemo.content(text) : MarkdownContent(text))
             .modifier(SelectableText(enabled: done))
             .markdownCodeSyntaxHighlighter(.splash(theme: theme))
             .markdownTheme(MarkdownColours.assistant(scale))
