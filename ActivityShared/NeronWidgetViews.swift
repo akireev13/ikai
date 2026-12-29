@@ -178,11 +178,11 @@ struct NeronWidgetCount: View {
 
     var body: some View {
         Text(verbatim: count > 99 ? "99+" : "\(count)")
-            .font(.subheadline.weight(.bold))
+            .font(.footnote.weight(.bold))
             .monospacedDigit()
             .foregroundStyle(style.dark ? NeronActivityStyle.ink : NeronActivityStyle.paper)
-            .padding(.horizontal, 8)
-            .frame(minWidth: 26, minHeight: 26)
+            .padding(.horizontal, 6)
+            .frame(minWidth: 22, minHeight: 22)
             .background(style.gold, in: Capsule())
             .widgetAccentable()
             .accessibilityLabel(Text("Unread: \(count)", tableName: "Activity"))
@@ -195,7 +195,7 @@ struct NeronWidgetSummary: View {
     var showsDetail = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(spacing: 2) {
             headline
                 .font(.headline)
                 .foregroundStyle(snapshot.busy ? style.gold : style.text)
@@ -204,13 +204,14 @@ struct NeronWidgetSummary: View {
                 .minimumScaleFactor(0.8)
             if showsDetail {
                 detail
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(style.secondary)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 
@@ -273,18 +274,21 @@ struct NeronWidgetSmall: View {
 
     var body: some View {
         let style = NeronWidgetStyle(dark: scheme == .dark)
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                NeronWidgetFace(mood: NeronWidgetMood(snapshot), size: 44)
-                Spacer(minLength: 4)
-                if !snapshot.unread.isEmpty {
-                    NeronWidgetCount(count: snapshot.unread.count, style: style)
-                }
+        VStack(spacing: 3) {
+            GeometryReader { proxy in
+                NeronWidgetFace(mood: NeronWidgetMood(snapshot), size: min(proxy.size.height, proxy.size.width * 1.1))
+                    .frame(width: proxy.size.width, height: proxy.size.height)
             }
-            Spacer(minLength: 6)
             NeronWidgetSummary(snapshot: snapshot, style: style, showsDetail: showsDetail)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topTrailing) {
+            if !snapshot.unread.isEmpty {
+                NeronWidgetCount(count: snapshot.unread.count, style: style)
+                    .offset(x: showsDetail ? 2 : 8, y: showsDetail ? -2 : -6)
+            }
+        }
     }
 }
 
