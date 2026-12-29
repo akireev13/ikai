@@ -1,11 +1,47 @@
 import Foundation
 
 enum ChatCache {
+    private static let place = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("Akai/Cache", isDirectory: true)
+
+    private static let sealed: Void = {
+        guard let place, FileManager.default.fileExists(atPath: place.path) else { return }
+        guard (try? place.resourceValues(forKeys: [.isExcludedFromBackupKey]))?.isExcludedFromBackup != true else { return }
+#if os(iOS)
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: place.path)) ?? [] where name != "drafts.json" {
+            try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUnlessOpen], ofItemAtPath: place.appendingPathComponent(name).path)
+        }
+#endif
+        seal(place)
+    }()
+
     private static var folder: URL? {
-        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
-        let url = base.appendingPathComponent("Akai/Cache", isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
+        _ = sealed
+        guard let place else { return nil }
+        if !FileManager.default.fileExists(atPath: place.path) {
+            try? FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+            seal(place)
+        }
+        return place
+    }
+
+    private static func seal(_ url: URL) {
+        var url = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+    }
+
+    private static var closed: Data.WritingOptions {
+#if os(iOS)
+        [.atomic, .completeFileProtectionUnlessOpen]
+#else
+        .atomic
+#endif
+    }
+
+    static var used: Bool {
+        guard let place else { return false }
+        return FileManager.default.fileExists(atPath: place.appendingPathComponent("conversations.json").path)
     }
 
     private static func file(_ name: String) -> URL? {
@@ -20,7 +56,7 @@ enum ChatCache {
 
     static func saveConversations(_ conversations: [Conversation]) {
         guard let url = file("conversations"), let data = try? JSONEncoder().encode(conversations) else { return }
-        try? data.write(to: url, options: .atomic)
+        try? data.write(to: url, options: closed)
     }
 
     static func loadProjects() -> [HubProject] {
@@ -30,7 +66,7 @@ enum ChatCache {
 
     static func saveProjects(_ projects: [HubProject]) {
         guard let url = file("projects"), let data = try? JSONEncoder().encode(projects) else { return }
-        try? data.write(to: url, options: .atomic)
+        try? data.write(to: url, options: closed)
     }
 
     static func loadMessages(_ sessionID: String) -> [ChatMessage] {
@@ -40,7 +76,7 @@ enum ChatCache {
 
     static func saveMessages(_ messages: [ChatMessage], for sessionID: String) {
         guard let url = file("messages-" + sessionID), let data = try? JSONEncoder().encode(messages) else { return }
-        try? data.write(to: url, options: .atomic)
+        try? data.write(to: url, options: closed)
     }
 
     static func removeMessages(_ sessionID: String) {

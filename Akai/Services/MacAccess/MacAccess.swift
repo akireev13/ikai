@@ -112,7 +112,7 @@ final class MacAccess {
     }
 
     var fullAvailable: Bool {
-        full && helperState == .ready
+        full && helperState.works
     }
 
     var mode: String {

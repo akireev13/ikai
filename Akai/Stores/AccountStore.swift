@@ -22,7 +22,30 @@ final class AccountStore {
 
     init() {
         credentials = CredentialStore.load()
+#if os(iOS)
+        checkInstall()
+#endif
     }
+
+#if os(iOS)
+    private func checkInstall() {
+        let defaults = UserDefaults.standard
+        guard credentials != nil, !defaults.bool(forKey: "installed") else { return }
+        if !ChatCache.used, defaults.object(forKey: "level") == nil, defaults.object(forKey: "efforts") == nil {
+            Self.keychainAccounts.forEach { Keychain.set(nil, for: $0) }
+            credentials = nil
+            return
+        }
+        settleInstall()
+    }
+
+    private func settleInstall() {
+        guard Self.keychainAccounts.allSatisfy({ Keychain.keepOnThisDevice($0) }) else { return }
+        UserDefaults.standard.set(true, forKey: "installed")
+    }
+
+    private static let keychainAccounts = ["credentials", "install-id", "watch-key"]
+#endif
 
     var isSignedIn: Bool {
         credentials != nil
@@ -100,6 +123,9 @@ final class AccountStore {
     private func signedIn(server: URL, key: HubKey) {
         let credentials = HubCredentials(baseURL: server, apiKey: key.apiKey, name: key.name, display: key.display, email: key.email)
         CredentialStore.save(credentials)
+#if os(iOS)
+        settleInstall()
+#endif
         withAnimation {
             self.credentials = credentials
         }

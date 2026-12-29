@@ -235,6 +235,16 @@
         }
       }
     },
+    "A new version of the helper is ready: it also stops what a command leaves running in the background.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть новая версия помощника: она ещё и останавливает то, что команда оставила работать в фоне."
+          }
+        }
+      }
+    },
     "A project keeps its own instructions, skills, files and Mac folders. Every chat you start in it works with them.": {
       "localizations": {
         "ru": {
@@ -5839,6 +5849,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не больше 500 символов."
+          }
+        }
+      }
+    },
+    "Update Helper…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить помощника…"
           }
         }
       }
