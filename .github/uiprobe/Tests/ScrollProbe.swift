@@ -119,6 +119,48 @@ final class ScrollProbe: ProbeCase {
         XCTAssertFalse(jump.exists, "The button shows after following the answer to its end")
     }
 
+    func testOpenLiveChatManyTimes() throws {
+        try resetFake("live")
+        _ = fake("POST", "/fake/network", ["seconds": 0.25])
+        for turn in 1...10 {
+            launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+            try require(waitFor(120) { visible(live) }, "Chat D did not open at its running answer")
+            pause(3)
+            host("scrolllog", "\(probeName)/many-\(turn)", timeout: 60)
+        }
+    }
+
+    func testJumpToStartOnFilm() throws {
+        try resetFake("live")
+        launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+        try require(waitFor(120) { visible(live) }, "Chat D did not open at its running answer")
+        for turn in 1...6 {
+            pause(2)
+            tapStatusBar()
+            pause(2)
+            note("turn \(turn) at the start \(visible("Абзац Г1.1"))")
+            if jump.exists { tap(jump) }
+        }
+        host("scrolllog", "\(probeName)/film", timeout: 60)
+    }
+
+    func testStatusBarTapManyTimes() throws {
+        var arrived = 0
+        for turn in 1...10 {
+            try resetFake("live")
+            launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
+            try require(waitFor(120) { visible(live) }, "Chat D did not open at its running answer")
+            pause(3)
+            tapStatusBar()
+            pause(3)
+            let start = visible("Абзац Г1.1")
+            arrived += start ? 1 : 0
+            note("turn \(turn) at the start \(start)")
+            host("scrolllog", "\(probeName)/many-\(turn)", timeout: 60)
+        }
+        XCTAssertEqual(arrived, 10)
+    }
+
     func testStatusBarTapGoesToTheStart() throws {
         try resetFake("live")
         launchHub(appearance: .dark, arguments: ["-AkaiOpenChat", chatD, "-AkaiScrollLog", "YES"])
