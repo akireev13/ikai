@@ -34,10 +34,10 @@ enum ScrollLog {
         return work.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value.calls)x \($0.value.spent / 1_000_000)" }.joined(separator: " ")
     }
 
-    static func note(_ text: @autoclosure () -> String) {
+    static func note(_ text: @autoclosure () -> String, late: TimeInterval = 0) {
         guard enabled else { return }
         let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("probe-scroll.txt")
-        let line = String(format: "%8.3f ", Date().timeIntervalSince(start)) + text() + "\n"
+        let line = String(format: "%8.3f ", Date().timeIntervalSince(start) - late) + text() + "\n"
         if handle == nil {
             if !FileManager.default.fileExists(atPath: url.path) {
                 try? Data().write(to: url)
