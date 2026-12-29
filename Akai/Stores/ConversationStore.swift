@@ -2310,6 +2310,9 @@ extension ConversationStore {
         }
         guard let id = UserDefaults.standard.string(forKey: "AkaiOpenChat"), !id.isEmpty, selectedConversation?.id != id else { return }
         let conversation = conversations.first(where: { $0.id == id }) ?? Conversation(id: id, title: "")
+        if UserDefaults.standard.bool(forKey: "ProbeFresh") {
+            ChatCache.clear()
+        }
         await selectConversation(conversation)
     }
 
