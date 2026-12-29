@@ -252,15 +252,24 @@ enum FileSaver {
     @MainActor
     private static func finish(_ response: NSApplication.ModalResponse, panel: NSSavePanel, local: URL) {
         guard response == .OK, let destination = panel.url else { return }
-        let fileManager = FileManager.default
         do {
-            if fileManager.fileExists(atPath: destination.path) {
-                try fileManager.removeItem(at: destination)
-            }
-            try fileManager.copyItem(at: local, to: destination)
+            try put(local, at: destination)
         } catch {
             _ = NSAlert(error: error).runModal()
         }
+    }
+
+    private static func put(_ local: URL, at destination: URL) throws {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: destination.path) else {
+            try fileManager.copyItem(at: local, to: destination)
+            return
+        }
+        let folder = try fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: destination, create: true)
+        defer { try? fileManager.removeItem(at: folder) }
+        let fresh = folder.appendingPathComponent(destination.lastPathComponent)
+        try fileManager.copyItem(at: local, to: fresh)
+        _ = try fileManager.replaceItemAt(destination, withItemAt: fresh)
     }
 }
 #endif
