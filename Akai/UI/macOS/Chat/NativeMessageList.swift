@@ -37,7 +37,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
     private var widths: [String: CGFloat] = [:]
     private var pending: [String: CGFloat] = [:]
     private var flushing = false
-    private var environment = EnvironmentValues()
+    private var surroundings = NativeListSurroundings()
     private var insets = NSEdgeInsets()
     private var width: CGFloat = 0
     private var bounds = NSRect.zero
@@ -101,7 +101,7 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
     }
 
     func update(rows new: [NativeListRow], environment: EnvironmentValues, insets edges: EdgeInsets) {
-        self.environment = environment
+        surroundings = NativeListSurroundings(environment)
         generation &+= 1
         let inset = NSEdgeInsets(top: edges.top + 16, left: 0, bottom: edges.bottom, right: 0)
         let old = rows
@@ -497,28 +497,30 @@ final class NativeListCoordinator: NSObject, NSTableViewDataSource, NSTableViewD
 
     private func content(_ row: NativeListRow) -> AnyView {
         AnyView(
-            row.view
-                .fixedSize(horizontal: false, vertical: true)
-                .ignoresSafeArea()
-                .environment(\.self, environment)
+            surroundings.wrap(
+                row.view
+                    .fixedSize(horizontal: false, vertical: true)
+                    .ignoresSafeArea()
+            )
         )
     }
 
     private func host(_ row: NativeListRow) -> AnyView {
         let id = row.id
         return AnyView(
-            row.view
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { proxy in
-                    proxy.size.height
-                } action: { [weak self] value in
-                    Task { @MainActor in
-                        self?.reported(id, value)
+            surroundings.wrap(
+                row.view
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGFloat.self) { proxy in
+                        proxy.size.height
+                    } action: { [weak self] value in
+                        Task { @MainActor in
+                            self?.reported(id, value)
+                        }
                     }
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-                .ignoresSafeArea()
-                .environment(\.self, environment)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea()
+            )
         )
     }
 
