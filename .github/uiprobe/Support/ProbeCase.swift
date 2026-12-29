@@ -264,7 +264,7 @@ class ProbeCase: XCTestCase {
         write(Data(text.utf8), to: "\(probeName)/tree-\(clean(label)).txt")
     }
 
-    func host(_ command: String, _ argument: String = "", timeout: TimeInterval = 20) {
+    func host(_ command: String, _ argument: String = "", timeout: TimeInterval = 150) {
         guard !ProbeCase.hostSilent, let channel = ProcessInfo.processInfo.environment["PROBE_CHANNEL"] else { return }
         ProbeCase.sequence += 1
         let id = "\(ProbeCase.session)-\(String(format: "%05d", ProbeCase.sequence))"
