@@ -30,26 +30,25 @@ struct MarkdownColours {
     static let checkboxBackground = Palette.control
 
     static func assistant(_ scale: CGFloat) -> Theme {
-        let size = (Metrics.messageSize * scale).rounded()
-        return theme(size).text {
-            FontSize(size)
-            ForegroundColor(Palette.text)
-        }
+        known((Metrics.messageSize * scale).rounded(), "assistant", color: Palette.text)
     }
 
     static func user(_ scale: CGFloat) -> Theme {
-        let size = (Metrics.userMessageSize * scale).rounded()
-        return theme(size).text {
-            FontSize(size)
-            ForegroundColor(Palette.text)
-        }
+        known((Metrics.userMessageSize * scale).rounded(), "user", color: Palette.text)
     }
 
     static func reasoning(_ scale: CGFloat) -> Theme {
-        let size = (Metrics.messageSize * scale).rounded()
-        return theme(size).text {
-            FontSize(size)
-            ForegroundColor(Palette.secondaryText)
+        known((Metrics.messageSize * scale).rounded(), "reasoning", color: Palette.secondaryText)
+    }
+
+    private static let themes = RenderMemo<Theme>(count: 24, bytes: 10_000)
+
+    private static func known(_ size: CGFloat, _ name: String, color: Color) -> Theme {
+        themes.value(for: "\(name) \(size)") {
+            theme(size).text {
+                FontSize(size)
+                ForegroundColor(color)
+            }
         }
     }
 
@@ -190,7 +189,13 @@ struct MarkdownColours {
     }
 }
 
+private let wordWidths = RenderMemo<CGFloat>(count: 2000, bytes: 400_000)
+
 private func longestWord(_ text: String, size: CGFloat, limit: CGFloat) -> CGFloat {
+    wordWidths.value(for: "\(size) \(limit) \(text)") { measuredWord(text, size: size, limit: limit) }
+}
+
+private func measuredWord(_ text: String, size: CGFloat, limit: CGFloat) -> CGFloat {
 #if canImport(UIKit)
     let fonts = [UIFont.systemFont(ofSize: size, weight: .semibold), UIFont.monospacedSystemFont(ofSize: size * 0.88, weight: .regular)]
 #elseif canImport(AppKit)
