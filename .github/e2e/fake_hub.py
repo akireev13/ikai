@@ -868,6 +868,7 @@ class State:
         self.start_delay = 0.0
         self.messages_delay = 0.0
         self.files_delay = 0.0
+        self.connections_delay = 0.0
         self.sessions = {}
         self.messages = {}
         self.runs = {}
@@ -2260,6 +2261,8 @@ class Handler(BaseHTTPRequestHandler):
             key = header[7:].strip() if header.lower().startswith("bearer ") else ""
             if not key:
                 return self.error(401, "unauthorized", "Invalid or missing API key")
+        if method == "GET" and path.startswith("/api/sessions/"):
+            time.sleep(float(getattr(HUB, "network", 0) or 0))
         for route_method, pattern, handler in ROUTES:
             if route_method != method:
                 continue
@@ -2864,7 +2867,18 @@ class Handler(BaseHTTPRequestHandler):
     def connections(self):
         with COND:
             items = [dict(item) for item in HUB.state.connections]
+            wait = HUB.state.connections_delay
+        time.sleep(wait)
         self.send_json(200, {"connections": items, "checked_at": int(time.time()), "claude": {"connected": True, "email": "andrei@example.org", "plan": "max"}})
+
+    def connection_confirm(self, name):
+        with COND:
+            item = self.find_connection(name)
+            if not item:
+                return self.error(404, "not_found", "No such connection")
+            item["confirm"] = self.data.get("confirm") or "ask"
+            payload = {"connection": dict(item)}
+        self.send_json(200, payload)
 
     def connection_missing(self, name, *args):
         self.error(404, "not_found", "No such connection")
@@ -3321,6 +3335,10 @@ class Handler(BaseHTTPRequestHandler):
     def resolve_unknown(self, run_id):
         self.send_json(200, {"status": "resolved"})
 
+    def fake_network(self):
+        HUB.network = float(self.data.get("seconds") or 0)
+        return self.send_json(200, {"seconds": HUB.network})
+
     def fake_reset(self):
         scenario = self.data.get("scenario") or "probe"
         if scenario not in SCENARIOS:
@@ -3387,7 +3405,7 @@ class Handler(BaseHTTPRequestHandler):
         with COND:
             value = self.data.get("new_chat_seconds")
             HUB.state.start_delay = max(0.0, min(float(value), 10.0)) if isinstance(value, (int, float)) else 0.0
-            for key, name in (("messages_seconds", "messages_delay"), ("files_seconds", "files_delay")):
+            for key, name in (("messages_seconds", "messages_delay"), ("files_seconds", "files_delay"), ("connections_seconds", "connections_delay")):
                 value = self.data.get(key)
                 setattr(HUB.state, name, max(0.0, min(float(value), 10.0)) if isinstance(value, (int, float)) else 0.0)
         self.fake_state()
@@ -3521,7 +3539,7 @@ ROUTES = [
     route("PATCH", rf"/x/projects/{SEGMENT}/groups/{SEGMENT}", Handler.rename_group),
     route("DELETE", rf"/x/projects/{SEGMENT}/groups/{SEGMENT}", Handler.delete_group),
     route("GET", r"/x/connections", Handler.connections),
-    route("PUT", rf"/x/connections/{SEGMENT}/confirm", Handler.connection_missing),
+    route("PUT", rf"/x/connections/{SEGMENT}/confirm", Handler.connection_confirm),
     route("DELETE", rf"/x/connections/{SEGMENT}", Handler.connection_missing),
     route("POST", rf"/x/connections/{SEGMENT}/{SEGMENT}", Handler.connection_action),
     route("GET", r"/x/macs", Handler.macs),
@@ -3535,6 +3553,7 @@ ROUTES = [
     route("POST", r"/x/pair", Handler.pair),
     route("POST", r"/x/auth/google", Handler.pair),
     route("POST", r"/fake/reset", Handler.fake_reset),
+    route("POST", r"/fake/network", Handler.fake_network),
     route("POST", r"/fake/send", Handler.fake_send),
     route("POST", r"/fake/release", Handler.fake_release),
     route("POST", r"/fake/joins", Handler.fake_joins),
