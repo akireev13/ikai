@@ -22,6 +22,9 @@ struct AkaiApp: App {
 #endif
 
     init() {
+#if DEBUG && os(iOS)
+        ZashHook.apply()
+#endif
         AppLanguage.start()
         UserDefaults.standard.register(defaults: ["vibrations": true])
         WatchLink.shared.activate()

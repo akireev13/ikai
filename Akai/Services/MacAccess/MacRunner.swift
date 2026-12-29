@@ -43,6 +43,19 @@ final class MacTailBuffer: @unchecked Sendable {
 final class MacStopState: @unchecked Sendable {
     private let lock = NSLock()
     private var reason: String?
+    private var ended = false
+
+    func finish() {
+        lock.lock()
+        ended = true
+        lock.unlock()
+    }
+
+    var finished: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return ended
+    }
 
     func mark(_ value: String) -> Bool {
         lock.lock()
@@ -77,8 +90,24 @@ enum MacRunner {
         return try await sandbox(command: command, directory: directory, timeout: timeout, cancel: cancel, sink: sink)
     }
 
+    private static let leftovers = "[Neron stopped the processes this command left in the background]"
+
+    private static func home() -> String? {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("commands", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            return url.path
+        } catch {
+            return nil
+        }
+    }
+
     private static func environment() -> [String: String] {
         var environment = ProcessInfo.processInfo.environment
+        if let home = home() {
+            environment["HOME"] = home
+            environment["CFFIXED_USER_HOME"] = nil
+        }
         environment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
         environment["TERM"] = "dumb"
         environment["NO_COLOR"] = "1"
@@ -150,9 +179,11 @@ enum MacRunner {
             guard state.mark(reason) else { return }
             kill(-group, SIGINT)
             DispatchQueue.global().asyncAfter(deadline: .now() + 5) {
+                guard !state.finished else { return }
                 kill(-group, SIGTERM)
             }
             DispatchQueue.global().asyncAfter(deadline: .now() + 10) {
+                guard !state.finished else { return }
                 kill(-group, SIGKILL)
             }
         }
@@ -170,6 +201,19 @@ enum MacRunner {
         }
         timer.cancel()
         try? await Task.sleep(for: .milliseconds(300))
+        if kill(-group, 0) == 0 {
+            kill(-group, SIGTERM)
+            for _ in 0..<20 where kill(-group, 0) == 0 {
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+            if kill(-group, 0) == 0 {
+                kill(-group, SIGKILL)
+            }
+            let note = Data("\n\(leftovers)\n".utf8)
+            stderr.append(note)
+            sink?("stderr", note)
+        }
+        state.finish()
         output.fileHandleForReading.readabilityHandler = nil
         errors.fileHandleForReading.readabilityHandler = nil
         try? output.fileHandleForReading.close()
