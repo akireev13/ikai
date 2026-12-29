@@ -377,10 +377,20 @@ final class MacTools: @unchecked Sendable {
         lock.lock()
         uploads[target.real] = nil
         lock.unlock()
+        Self.carryAttributes(from: target.real, to: upload.temp)
+        let access = acl_get_file(target.real, ACL_TYPE_EXTENDED)
+        defer {
+            if let access {
+                acl_free(UnsafeMutableRawPointer(access))
+            }
+        }
         guard Darwin.rename(upload.temp, target.real) == 0 else {
             let reason = String(cString: strerror(errno))
             unlink(upload.temp)
             throw MacFailure("failed", "Could not replace \(target.path): \(reason)")
+        }
+        if let access {
+            acl_set_file(target.real, ACL_TYPE_EXTENDED, access)
         }
         if let mtime {
             setMtime(target.real, mtime)
@@ -389,6 +399,32 @@ final class MacTools: @unchecked Sendable {
             throw MacFailure("failed", "\(target.path) is missing after the write")
         }
         return ["size": info.size, "mtime": info.mtime]
+    }
+
+    private static func carryAttributes(from old: String, to new: String) {
+        var info = Darwin.stat()
+        guard fstatat(AT_FDCWD, old, &info, 0) == 0, (info.st_mode & S_IFMT) == S_IFREG else { return }
+        for name in attributeNames(old) {
+            let size = getxattr(old, name, nil, 0, 0, 0)
+            guard size >= 0 else { continue }
+            var value = [UInt8](repeating: 0, count: size)
+            let read = getxattr(old, name, &value, size, 0, 0)
+            guard read >= 0 else { continue }
+            setxattr(new, name, value, read, 0, 0)
+        }
+        let created = Date(timeIntervalSince1970: Double(info.st_birthtimespec.tv_sec) + Double(info.st_birthtimespec.tv_nsec) / 1_000_000_000)
+        try? FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: new)
+        chown(new, uid_t.max, info.st_gid)
+        chmod(new, info.st_mode & 0o777)
+    }
+
+    private static func attributeNames(_ path: String) -> [String] {
+        let size = listxattr(path, nil, 0, 0)
+        guard size > 0 else { return [] }
+        var buffer = [CChar](repeating: 0, count: size)
+        let read = listxattr(path, &buffer, size, 0)
+        guard read > 0 else { return [] }
+        return buffer.prefix(read).split(separator: 0).map { String(decoding: $0.map(UInt8.init(bitPattern:)), as: UTF8.self) }
     }
 
     private func writeInPlace(_ target: Target, data: Data, offset: Int64, truncate: Bool) throws {
