@@ -87,7 +87,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private let scroll = NativeChatScrollView()
     private let model: NativeListModel
     private let mark: ChatScrollMark?
-    private var environment = EnvironmentValues()
+    private var surroundings = NativeListSurroundings()
     private var style: NativeListStyle?
     private var rows: [NativeListRow] = []
     private var indexes: [String: Int] = [:]
@@ -96,6 +96,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private var heights: [String: CGFloat] = [:]
     private var measured: [String: NativeRowState] = [:]
     private var pending: [String: CGFloat] = [:]
+    private var probed: (id: String, height: CGFloat?)?
     private var hosts: [String: Host] = [:]
     private var insets = EdgeInsets()
     private var size = CGSize.zero
@@ -104,6 +105,8 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private var opened = Date.distantPast
     private var following = true
     private var arranging = false
+    private var updating = false
+    private var caller = ""
     private var keyboard: (at: Date, duration: Double, curve: UInt)?
 
     private var interacting: Bool {
@@ -155,11 +158,13 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         let began = ScrollLog.spent
         defer { ScrollLog.add("update", since: began) }
 #endif
+        updating = true
+        defer { updating = false }
         let anchors = visibleAnchors()
         let old = rows
         let look = NativeListStyle(environment)
         let restyled = style != look
-        self.environment = environment
+        surroundings = NativeListSurroundings(environment)
         style = look
         indexes.removeAll(keepingCapacity: true)
         rows = new.filter { indexes.updateValue(0, forKey: $0.id) == nil }
@@ -198,10 +203,19 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             UIView.animate(withDuration: keyboard.duration, delay: 0, options: [UIView.AnimationOptions(rawValue: keyboard.curve << 16), .beginFromCurrentState, .allowUserInteraction]) {
                 self.arrange(anchors)
             }
+        } else if following, !look.reduceMotion, joined(old) {
+            UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction]) {
+                self.arrange(anchors, animated: true)
+            }
         } else {
             arrange(anchors)
         }
         report()
+    }
+
+    private func joined(_ old: [NativeListRow]) -> Bool {
+        guard !old.isEmpty, rows.count == old.count + 1, let last = rows.last, last.state.unfinished, !last.state.message.isUser else { return false }
+        return rows[old.count - 1].id == old.last?.id
     }
 
     func jump() {
@@ -296,7 +310,10 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             report()
             return
         }
-        guard positioned else { return }
+        guard positioned else {
+            position()
+            return
+        }
         if abs(scroll.contentOffset.y - settled) > 0.5 {
             following = !scroll.isTracking && distanceToEnd < 4
         }
@@ -305,9 +322,8 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     }
 
     private func position() {
-        guard size.width > 1, size.height > 1, !rows.isEmpty else { return }
+        guard scroll.window != nil, size.width > 1, size.height > 1, !rows.isEmpty else { return }
         positioned = true
-        opened = .now
         if let mark, indexes[mark.id] != nil {
             following = false
             arrange([Anchor(id: mark.id, offset: mark.offset)])
@@ -316,6 +332,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             following = true
             arrange([])
         }
+        opened = .now
 #if DEBUG
         ScrollLog.note("native position mark \(mark.map { "\($0)" } ?? "none") offset \(scroll.contentOffset.y) content \(contentHeight) size \(size) insets \(insets.top)/\(insets.bottom)")
 #endif
@@ -436,6 +453,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         var changed = false
         for index in range {
             let row = rows[index]
+            var drawn: CGFloat?
             if let host = hosts[row.id] {
                 if host.state != row.state {
                     show(row, in: host)
@@ -447,13 +465,34 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
                 scroll.addSubview(host.controller.view)
                 host.controller.didMove(toParent: self)
                 hosts[row.id] = host
+                if measured[row.id] != row.state {
+                    probed = (row.id, nil)
+                    let started = CACurrentMediaTime()
+                    host.controller.view.layoutIfNeeded()
+                    var trail = "1:\(probed?.height ?? -1)"
+                    for pass in 2...5 {
+                        host.controller.view.setNeedsLayout()
+                        host.controller.view.layoutIfNeeded()
+                        trail += " \(pass):\(probed?.height ?? -1)"
+                    }
+                    let fitted = host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height
+                    host.controller.view.setNeedsLayout()
+                    host.controller.view.layoutIfNeeded()
+                    trail += " fit \(fitted) 6:\(probed?.height ?? -1)"
+                    host.controller.rootView = content(row)
+                    host.controller.view.layoutIfNeeded()
+                    trail += " root 7:\(probed?.height ?? -1) fit \(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)"
+                    ScrollLog.note("trail \(row.id) length \(row.state.message.content.count) updating \(updating) from \(caller) ms \(Int((CACurrentMediaTime() - started) * 1000)) \(trail)")
+                    drawn = probed?.height
+                    probed = nil
+                }
             }
             guard measured[row.id] != row.state, let host = hosts[row.id] else { continue }
 #if DEBUG
             let began = ScrollLog.spent
 #endif
             measured[row.id] = row.state
-            let height = rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
+            let height = drawn ?? rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
 #if DEBUG
             ScrollLog.add("measure", since: began)
 #endif
@@ -485,6 +524,10 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
 
     private func reported(_ id: String, _ value: CGFloat) {
         let height = rounded(value)
+        if probed?.id == id {
+            probed?.height = height
+            return
+        }
         guard measured[id] != nil, let known = heights[id], abs(known - height) > 0.5 else {
             pending[id] = nil
             return
@@ -546,15 +589,16 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private func content(_ row: NativeListRow) -> AnyView {
         let id = row.id
         return AnyView(
-            NativeRowLayout {
-                row.view
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { [weak self] value in
-                        self?.reported(id, value)
-                    }
-            }
-            .environment(\.self, environment)
+            surroundings.wrap(
+                NativeRowLayout {
+                    row.view
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { [weak self] value in
+                            self?.reported(id, value)
+                        }
+                }
+            )
         )
     }
 }
@@ -564,6 +608,12 @@ final class NativeChatScrollView: UIScrollView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        onLayout?()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
         onLayout?()
     }
 }
