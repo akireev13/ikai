@@ -20,10 +20,41 @@ extension FocusedValues {
     }
 }
 
+@MainActor
+enum MainWindow {
+    static var current: NSWindow? {
+        NSApp.windows.first { window in
+            window.identifier?.rawValue.hasPrefix(AkaiApp.mainWindow + "-") == true && (window.isVisible || window.isMiniaturized)
+        }
+    }
+
+    static func show(_ openWindow: OpenWindowAction) {
+        NSApp.activate(ignoringOtherApps: true)
+        guard let window = current else {
+            openWindow(id: AkaiApp.mainWindow)
+            return
+        }
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        window.makeKeyAndOrderFront(nil)
+    }
+}
+
 struct Menus: Commands {
    @FocusedValue(\.showSettings) var showSettings
+   @Environment(\.openWindow) private var openWindow
 
    var body: some Commands {
+       CommandGroup(replacing: .newItem) {
+           Button("New Chat") {
+               let busy = MainWindow.current?.attachedSheet != nil
+               MainWindow.show(openWindow)
+               guard !busy, AccountStore.shared.isSignedIn else { return }
+               ConversationStore.shared.newConversation()
+           }
+           .keyboardShortcut("n", modifiers: .command)
+       }
        CommandGroup(replacing: .appSettings) {
            Button("Settings…") {
                showSettings?.wrappedValue = true
