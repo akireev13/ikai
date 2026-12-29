@@ -25,8 +25,11 @@ final class MacOnce: @unchecked Sendable {
 }
 
 final class MacOutputPump: @unchecked Sendable {
+    private static let limit = 4 * 1024 * 1024
+
     private let lock = NSLock()
     private var pending: [String: Data] = [:]
+    private var skipped: [String: Int] = [:]
     private var order: [String] = []
 
     func add(_ stream: String, _ data: Data) {
@@ -35,6 +38,10 @@ final class MacOutputPump: @unchecked Sendable {
             order.append(stream)
         }
         pending[stream, default: Data()].append(data)
+        if let size = pending[stream]?.count, size > Self.limit * 2 {
+            pending[stream] = pending[stream].map { Data($0.suffix(Self.limit)) }
+            skipped[stream, default: 0] += size - Self.limit
+        }
         lock.unlock()
     }
 
@@ -52,7 +59,8 @@ final class MacOutputPump: @unchecked Sendable {
             let piece = data.prefix(cut)
             data.removeFirst(cut)
             pending[stream] = data
-            out.append((stream, String(decoding: piece, as: UTF8.self)))
+            let lost = skipped.removeValue(forKey: stream).map { "\n[\($0) bytes skipped]\n" } ?? ""
+            out.append((stream, lost + String(decoding: piece, as: UTF8.self)))
         }
         return out
     }

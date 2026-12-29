@@ -112,7 +112,7 @@ final class MacAccess {
     }
 
     var fullAvailable: Bool {
-        full && helperState == .ready
+        full && helperState.works
     }
 
     var mode: String {
@@ -610,7 +610,12 @@ extension MacAccess {
         demo = true
         enabled = true
         full = true
-        helperState = .ready
+        switch UserDefaults.standard.string(forKey: "ZashHelper") {
+        case "older": helperState = .older
+        case "outdated": helperState = .outdated
+        case "missing": helperState = .missing
+        default: helperState = .ready
+        }
         let home = MacFolder.home
         let now = Date()
         folders = [

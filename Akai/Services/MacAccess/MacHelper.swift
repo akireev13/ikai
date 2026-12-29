@@ -1,12 +1,18 @@
 #if os(macOS)
 import AppKit
+import CryptoKit
 import Foundation
 
 enum MacHelper {
     enum State: Equatable {
         case missing
         case outdated
+        case older
         case ready
+
+        var works: Bool {
+            self == .ready || self == .older
+        }
     }
 
     enum InstallError: LocalizedError {
@@ -27,19 +33,32 @@ enum MacHelper {
 
     static let script = """
     #!/bin/zsh
-    stop() { local child; for child in $(/usr/bin/pgrep -P $1); do stop $child $2; done; kill -$2 $1 2>/dev/null }
+    stop() { kill -$2 -- -$1 2>/dev/null; local child; for child in $(/usr/bin/pgrep -P $1); do stop $child $2; done; kill -$2 $1 2>/dev/null }
     cd -- "$1" 2>/dev/null || { print -u2 -r -- "$3 126"; exit 0 }
     export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-    /bin/zsh -l -c 'trap - INT QUIT; '"$2" </dev/null &
+    /usr/bin/perl -e 'setpgrp(0, 0); exec @ARGV' /bin/zsh -l -c 'trap - INT QUIT; '"$2" </dev/null &
     pid=$!
     { cat >/dev/null; stop $pid INT; sleep 5; stop $pid TERM; sleep 5; stop $pid KILL } <&0 &
     watch=$!
     wait $pid
     code=$?
     stop $watch KILL
+    sleep 0.2
+    if kill -0 -- -$pid 2>/dev/null; then
+      kill -TERM -- -$pid 2>/dev/null
+      for turn in {1..20}; do
+        kill -0 -- -$pid 2>/dev/null || break
+        sleep 0.1
+      done
+      kill -KILL -- -$pid 2>/dev/null
+      print -u2
+      print -u2 -r -- "[Neron stopped the processes this command left in the background]"
+    fi
     print -u2 -r -- "$3 $code"
 
     """
+
+    private static let previous = "daebde27d5375293990fbe8fd82188b7375f56f492f44aca8704b7394c74fdf1"
 
     static var directory: URL? {
         try? FileManager.default.url(for: .applicationScriptsDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -51,7 +70,11 @@ enum MacHelper {
 
     static func state() -> State {
         guard let url = scriptURL, let data = FileManager.default.contents(atPath: url.path) else { return .missing }
-        return String(decoding: data, as: UTF8.self) == script ? .ready : .outdated
+        if data == Data(script.utf8) {
+            return .ready
+        }
+        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        return digest == previous ? .older : .outdated
     }
 
     @MainActor
