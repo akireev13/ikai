@@ -87,7 +87,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private let scroll = NativeChatScrollView()
     private let model: NativeListModel
     private let mark: ChatScrollMark?
-    private var environment = EnvironmentValues()
+    private var surroundings = NativeListSurroundings()
     private var style: NativeListStyle?
     private var rows: [NativeListRow] = []
     private var indexes: [String: Int] = [:]
@@ -159,7 +159,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
         let old = rows
         let look = NativeListStyle(environment)
         let restyled = style != look
-        self.environment = environment
+        surroundings = NativeListSurroundings(environment)
         style = look
         indexes.removeAll(keepingCapacity: true)
         rows = new.filter { indexes.updateValue(0, forKey: $0.id) == nil }
@@ -456,6 +456,7 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
             let height = rounded(host.controller.sizeThatFits(in: CGSize(width: size.width, height: NativeRowLayout.open)).height)
 #if DEBUG
             ScrollLog.add("measure", since: began)
+            ScrollLog.note("native measure \(row.id) \(heights[row.id] ?? -1) -> \(height) done \(row.state.message.done) length \(row.state.message.content.count)")
 #endif
             if abs(height - (heights[row.id] ?? 0)) > 0.25 {
                 heights[row.id] = height
@@ -546,15 +547,16 @@ final class NativeListCoordinator: UIViewController, UIScrollViewDelegate {
     private func content(_ row: NativeListRow) -> AnyView {
         let id = row.id
         return AnyView(
-            NativeRowLayout {
-                row.view
-                    .onGeometryChange(for: CGFloat.self) { proxy in
-                        proxy.size.height
-                    } action: { [weak self] value in
-                        self?.reported(id, value)
-                    }
-            }
-            .environment(\.self, environment)
+            surroundings.wrap(
+                NativeRowLayout {
+                    row.view
+                        .onGeometryChange(for: CGFloat.self) { proxy in
+                            proxy.size.height
+                        } action: { [weak self] value in
+                            self?.reported(id, value)
+                        }
+                }
+            )
         )
     }
 }

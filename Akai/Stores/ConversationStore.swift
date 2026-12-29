@@ -971,7 +971,15 @@ final class ConversationStore {
 
     private func update(_ id: String, save: Bool = true, _ change: (inout Conversation) -> Void) {
         if let index = conversations.firstIndex(where: { $0.id == id }) {
+#if os(macOS)
+            let background = conversations[index].background
+#endif
             change(&conversations[index])
+#if os(macOS)
+            if conversations[index].background != background {
+                DockFace.update(conversations)
+            }
+#endif
         }
         if var selected = selectedConversation, selected.id == id {
             change(&selected)
@@ -2302,6 +2310,9 @@ extension ConversationStore {
         }
         guard let id = UserDefaults.standard.string(forKey: "AkaiOpenChat"), !id.isEmpty, selectedConversation?.id != id else { return }
         let conversation = conversations.first(where: { $0.id == id }) ?? Conversation(id: id, title: "")
+        if UserDefaults.standard.bool(forKey: "ProbeFresh") {
+            ChatCache.clear()
+        }
         await selectConversation(conversation)
     }
 
