@@ -1,83 +1,53 @@
 #!/bin/bash
-set -euo pipefail
-
-root="$PWD"
-out="$root/macprobe"
-rm -rf "$out"
-mkdir -p "$out"
-
-python3 -m venv "$root/.macprobe-venv"
-"$root/.macprobe-venv/bin/pip" -q install pillow
-
-flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePackagesDirPath .spm -derivedDataPath .build COMPILER_INDEX_STORE_ENABLE=NO)
-xcodebuild build "${flags[@]}" -destination "generic/platform=macOS" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS=.github/e2e/Akai-e2e.entitlements | xcbeautify --renderer github-actions
-app="$root/.build/Build/Products/Debug/Neron.app"
-
-fake_port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
-hub="http://127.0.0.1:$fake_port"
-FAKE_LONG_SECONDS=${FAKE_LONG_SECONDS:-50} python3 "$root/.github/e2e/fake_hub.py" --port "$fake_port" --scenario scroll > "$out/fake-hub.log" 2>&1 &
-fake=$!
-cleanup() {
-  pkill -f "$app/Contents/MacOS/Neron" 2>/dev/null || true
-  kill "$fake" 2>/dev/null || true
-}
-trap cleanup EXIT
-for _ in $(seq 1 50); do
-  curl -sf "$hub/health" >/dev/null && break
-  sleep 0.2
-done
-curl -sf "$hub/health" >/dev/null
-
-system_profiler SPDisplaysDataType > "$out/display.txt" 2>&1 || true
-
-case "${GITHUB_REF_NAME:-}" in
-  check/macprobe-stream-*)
-    export MAC_PROBE_ONLY=${MAC_PROBE_ONLY:-stream}
-    export MAC_PROBE_REPEAT=${MAC_PROBE_REPEAT:-3}
-    ;;
-  check/macprobe-quiet-*)
-    export MAC_PROBE_ONLY=${MAC_PROBE_ONLY:-quiet}
-    export MAC_PROBE_REPEAT=${MAC_PROBE_REPEAT:-3}
-    ;;
-  check/macprobe-combo-*)
-    export MAC_PROBE_ONLY=${MAC_PROBE_ONLY:-combo}
-    export MAC_PROBE_REPEAT=${MAC_PROBE_REPEAT:-3}
-    ;;
-  check/macprobe-composer-*)
-    export MAC_PROBE_ONLY=${MAC_PROBE_ONLY:-composer}
-    ;;
-esac
-case "${GITHUB_REF_NAME:-}" in
-  *-nomomentum*) export MAC_PROBE_GESTURE=${MAC_PROBE_GESTURE:-nomomentum} ;;
-  *-wheel*) export MAC_PROBE_GESTURE=${MAC_PROBE_GESTURE:-wheel} ;;
-esac
-case "${GITHUB_REF_NAME:-}" in
-  check/macprobe-combo-all-*)
-    export MAC_PROBE_LAST=${MAC_PROBE_LAST:-8}
-    export MAC_PROBE_WHEEL_REPEAT=${MAC_PROBE_WHEEL_REPEAT:-2}
-    ;;
-esac
-case "${GITHUB_REF_NAME:-}" in
-  *-nothoughts*) export MAC_PROBE_THOUGHTS=${MAC_PROBE_THOUGHTS:-no} ;;
-esac
-
-probe_script="$root/.github/e2e/mac_probe.py"
-case "${GITHUB_REF_NAME:-}" in
-  check/macprobe-groups-*) probe_script="$root/.github/e2e/mac_groups.py" ;;
-  check/macprobe-select-*) probe_script="$root/.github/e2e/mac_select.py" ;;
-  check/macprobe-live-*) probe_script="$root/.github/e2e/mac_live.py" ;;
-  check/macprobe-question-*) probe_script="$root/.github/e2e/mac_question.py" ;;
-  check/macprobe-chat-*) probe_script="$root/.github/e2e/mac_chat.py" ;;
-esac
-
-status=0
-"$root/.macprobe-venv/bin/python" "$probe_script" --app "$app" --hub "$hub" --out "$out" || status=$?
-
-if [ -f "$out/summary.md" ]; then
-  cat "$out/summary.md" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-else
-  echo "## Mac probe: no report" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-  status=1
+out="$PWD/macprobe"; mkdir -p "$out"; exec > "$out/opyt.txt" 2>&1
+sw_vers; /bin/zsh --version; ls -l /usr/bin/perl
+mk() {
+cat > "$1" <<'Z'
+#!/bin/zsh
+MODE
+stop() { kill -$2 -- -$1 2>/dev/null; local child; for child in $(/usr/bin/pgrep -P $1); do stop $child $2; done; kill -$2 $1 2>/dev/null }
+cd -- "$1" 2>/dev/null || { print -u2 -r -- "$3 126"; exit 0 }
+START
+pid=$!
+{ cat >/dev/null; stop $pid INT; sleep 5; stop $pid TERM; sleep 5; stop $pid KILL } <&0 &
+watch=$!
+wait $pid
+code=$?
+stop $watch KILL
+sleep 0.2
+if kill -0 -- -$pid 2>/dev/null; then
+  stop $pid TERM
+  { sleep 2; kill -KILL -- -$pid } </dev/null >/dev/null 2>&1 &!
+  print -u2 -r -- "LEFTOVERS"
 fi
-ls -la "$out"
-exit $status
+print -u2 -r -- "$3 $code"
+Z
+}
+mk a.zsh; python3 - <<'P'
+t=open('a.zsh').read()
+open('monitor.zsh','w').write(t.replace('MODE','setopt monitor').replace('START',"/bin/zsh -l -c 'trap - INT QUIT; '\"$2\" </dev/null &"))
+open('perl.zsh','w').write(t.replace('MODE\n','').replace('START',"/usr/bin/perl -e 'setpgrp(0, 0); exec @ARGV' /bin/zsh -l -c 'trap - INT QUIT; '\"$2\" </dev/null &"))
+P
+cat > drive.py <<'P'
+import subprocess,time,sys
+def ps(tag):
+    return [l for l in subprocess.run(['ps','-axo','pid,ppid,pgid,command'],capture_output=True,text=True).stdout.splitlines() if tag in l and 'drive.py' not in l]
+def run(kind,cmd,tag,close=None):
+    p=subprocess.Popen(['/bin/zsh',kind,'/tmp',cmd,'TOKEN'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True)
+    t=time.time()
+    if close is not None:
+        time.sleep(close); print('  до стоп:',ps(tag)); p.stdin.close(); p.stdin=None
+    try: o,e=p.communicate(timeout=25) if close is None else (p.stdout.read(),p.stderr.read())
+    except subprocess.TimeoutExpired: print('  ВИСИТ'); p.kill(); return
+    p.wait(); print('  код',p.returncode,'за %.1f с'%(time.time()-t),repr(o),repr(e)); time.sleep(3); print('  осталось:',ps(tag))
+for kind in ('monitor.zsh','perl.zsh'):
+    print('=====',kind)
+    print('обычная'); run(kind,'echo hi; exit 3','zzz')
+    print('фоновая'); run(kind,'sleep 311 & echo hi','sleep 311')
+    print('nohup'); run(kind,'nohup sleep 312 >/dev/null 2>&1 & disown; echo hi','sleep 312')
+    print('упрямая'); run(kind,'(trap "" TERM INT HUP; sleep 313) & echo hi','sleep 313')
+    print('конвейер'); run(kind,'yes | head -2','yes')
+    print('стоп'); run(kind,'sleep 314 & sleep 315','sleep 31',close=1.5)
+    print('стоп вложенный'); run(kind,'bash -c "sleep 316 & sleep 317"','sleep 31',close=1.5)
+P
+python3 drive.py
