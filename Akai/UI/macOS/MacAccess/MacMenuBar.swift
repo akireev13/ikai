@@ -51,10 +51,7 @@ struct MacMenuBarContent: View {
         }
 
         Button("Open Neron") {
-            NSApp.activate(ignoringOtherApps: true)
-            if !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
-                openWindow(id: AkaiApp.mainWindow)
-            }
+            MainWindow.show(openWindow)
         }
     }
 }

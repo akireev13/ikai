@@ -144,9 +144,8 @@ struct VoiceChoiceSection: View {
             NSWorkspace.shared.open(url)
         }
 #else
-        let url = URL(string: "App-Prefs:root=General&path=ACCESSIBILITY")
-        if let url = url, UIApplication.shared.canOpenURL(url) {
-            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
         }
 #endif
     }
