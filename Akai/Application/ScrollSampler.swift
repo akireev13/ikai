@@ -76,9 +76,8 @@ final class ScrollSampler: NSObject {
     private var link: CADisplayLink?
     private var written = ""
     private var ticked: CFTimeInterval = 0
-#if os(macOS)
     private var due = false
-#endif
+    private var stamp: CFTimeInterval = 0
     private var spent: (main: UInt64, app: UInt64) = (0, 0)
 
     func track(_ view: SampledRowView) {
@@ -92,7 +91,6 @@ final class ScrollSampler: NSObject {
 #endif
         link.add(to: .main, forMode: .common)
         self.link = link
-#if os(macOS)
         let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, CFIndex.max) { [weak self] _, _ in
             MainActor.assumeIsolated {
                 guard let self, self.due else { return }
@@ -101,7 +99,6 @@ final class ScrollSampler: NSObject {
             }
         }
         CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
-#endif
     }
 
     @objc private func tick(_ link: CADisplayLink) {
@@ -113,11 +110,8 @@ final class ScrollSampler: NSObject {
         }
         ticked = now
         spent = used
-#if os(macOS)
         due = true
-#else
-        sample()
-#endif
+        stamp = link.timestamp
     }
 
     private func sample() {
@@ -156,7 +150,7 @@ final class ScrollSampler: NSObject {
         let text = head + " | " + places.sorted { $0.min < $1.min }.map(\.text).joined(separator: " ")
         guard text != written else { return }
         written = text
-        ScrollLog.note("frame \(text)")
+        ScrollLog.note("frame \(text)", late: CACurrentMediaTime() - stamp)
     }
 }
 #endif
