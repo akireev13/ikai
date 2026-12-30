@@ -1,4 +1,5 @@
 #if os(iOS)
+import UIKit
 import WidgetKit
 
 @MainActor
@@ -18,6 +19,21 @@ enum HomeWidget {
         guard state != last else { return }
         last = state
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    static func probe() {
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
+                Task { @MainActor in
+                    for _ in 0..<4 {
+                        try? await Task.sleep(for: .seconds(6))
+                        WidgetCenter.shared.reloadAllTimelines()
+                    }
+                    UIApplication.shared.endBackgroundTask(task)
+                }
+            }
+        }
     }
 
     static func reload() {
