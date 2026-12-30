@@ -295,7 +295,7 @@ class ProbeCase: XCTestCase {
         return String(label.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" })
     }
 
-    private func write(_ data: Data, to relative: String) {
+    func write(_ data: Data, to relative: String) {
         guard let folder = ProcessInfo.processInfo.environment["PROBE_OUT"] else { return }
         let url = URL(fileURLWithPath: folder).appendingPathComponent(relative)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
