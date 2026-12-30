@@ -3,9 +3,12 @@ import Security
 import SwiftUI
 import WidgetKit
 
+let PROBE_RELOAD = true
+
 struct NeronHomeEntry: TimelineEntry {
     let date: Date
     let snapshot: NeronWidgetSnapshot
+    var step = 0
 }
 
 struct NeronHomeProvider: TimelineProvider {
@@ -23,7 +26,28 @@ struct NeronHomeProvider: TimelineProvider {
         }
     }
 
+    static let steps: [NeronWidgetChat.State] = [.thinking, .unread, .thinking, .waiting]
+
+    static func scripted(_ index: Int) -> NeronWidgetSnapshot {
+        let state = steps[index % steps.count]
+        return NeronWidgetSnapshot(status: .ready, chats: [
+            NeronWidgetChat(id: "c1", title: "План на неделю", state: state),
+            NeronWidgetChat(id: "c2", title: "Письмо поставщику", state: .idle),
+            NeronWidgetChat(id: "c3", title: "Идеи для отпуска", state: .idle),
+        ], updatedAt: .now)
+    }
+
     func getTimeline(in context: Context, completion: @escaping (Timeline<NeronHomeEntry>) -> Void) {
+        let key = "probe.\(context.family)"
+        let count = UserDefaults.standard.integer(forKey: key)
+        if PROBE_RELOAD {
+            UserDefaults.standard.set(count + 1, forKey: key)
+            completion(Timeline(entries: [NeronHomeEntry(date: .now, snapshot: Self.scripted(count), step: count)], policy: .after(.now.addingTimeInterval(6))))
+        } else {
+            let entries = (0..<60).map { NeronHomeEntry(date: .now.addingTimeInterval(Double($0) * 6), snapshot: Self.scripted($0), step: $0) }
+            completion(Timeline(entries: entries, policy: .atEnd))
+        }
+        if count >= 0 { return }
         Task {
             let snapshot = await NeronWidgetFeed.load()
             let minutes: Double
@@ -116,7 +140,7 @@ struct NeronHomeWidgetView: View {
     var body: some View {
         Group {
             if family == .systemMedium {
-                NeronWidgetMedium(snapshot: entry.snapshot)
+                LabView(step: entry.step)
             } else {
                 NeronWidgetSmall(snapshot: entry.snapshot)
             }
@@ -136,5 +160,46 @@ struct NeronHomeWidget: Widget {
         .configurationDisplayName(Text("Neron", tableName: "Activity"))
         .description(Text("Whether Neron is thinking and what is unread.", tableName: "Activity"))
         .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct LabView: View {
+    let step: Int
+    private let slow = Animation.easeInOut(duration: 1.6)
+
+    private var bar: some View {
+        Color.red.frame(width: 40, height: 10)
+    }
+
+    private var up: Bool {
+        step % 2 == 0
+    }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                cell { bar.offset(y: up ? -25 : 25).animation(slow, value: step) }
+                cell { ZStack { if up { bar.offset(y: 25).transition(.offset(y: -50)) } }.animation(slow, value: step) }
+                cell { bar.offset(y: 25).id(step).transition(.offset(y: -50)).animation(slow, value: step) }
+                cell { bar.offset(y: 25).id(step).transition(.move(edge: .top)).animation(slow, value: step) }
+                cell { ZStack { bar.offset(y: 25).id(step).transition(.offset(y: -50)).animation(slow, value: step) }.frame(width: 40, height: 60).mask { Rectangle() } }
+                cell { ZStack { bar.offset(y: 25).id(step).transition(.offset(y: -50)).animation(slow, value: step) }.frame(width: 40, height: 60).mask { Canvas { context, size in context.fill(Path(ellipseIn: CGRect(origin: .zero, size: size)), with: .color(.white)) } } }
+            }
+            HStack(spacing: 4) {
+                cell { GeometryReader { _ in bar.offset(y: up ? 5 : 45).animation(slow, value: step) } }
+                cell { LinearGradient(stops: [Gradient.Stop(color: .white, location: 0), Gradient.Stop(color: .red, location: up ? 0.1 : 0.9), Gradient.Stop(color: .white, location: 1)], startPoint: .top, endPoint: .bottom).animation(slow, value: step) }
+                cell { Text(verbatim: up ? "A" : "B").font(.title).foregroundStyle(.black).animation(.easeOut(duration: 0.5).delay(0.95), value: step) }
+                cell { bar.id(step).transition(.push(from: .top)).animation(slow, value: step) }
+                cell { bar.offset(y: 25).id(step).transition(.asymmetric(insertion: .offset(y: -50), removal: .identity)).animation(slow, value: step) }
+                cell { Color.red.mask { Rectangle().frame(width: 40, height: 10).offset(y: up ? -25 : 25).animation(slow, value: step) } }
+            }
+        }
+    }
+
+    private func cell(@ViewBuilder _ content: () -> some View) -> some View {
+        ZStack { content() }
+            .frame(width: 46, height: 62)
+            .background(Color.white)
+            .clipped()
     }
 }
