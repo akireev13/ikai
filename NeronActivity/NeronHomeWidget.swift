@@ -3,6 +3,8 @@ import Security
 import SwiftUI
 import WidgetKit
 
+let PROBE_RELOAD = false
+
 struct NeronHomeEntry: TimelineEntry {
     let date: Date
     let snapshot: NeronWidgetSnapshot
@@ -23,7 +25,28 @@ struct NeronHomeProvider: TimelineProvider {
         }
     }
 
+    static let steps: [NeronWidgetChat.State] = [.thinking, .unread, .thinking, .waiting]
+
+    static func scripted(_ index: Int) -> NeronWidgetSnapshot {
+        let state = steps[index % steps.count]
+        return NeronWidgetSnapshot(status: .ready, chats: [
+            NeronWidgetChat(id: "c1", title: "План на неделю", state: state),
+            NeronWidgetChat(id: "c2", title: "Письмо поставщику", state: .idle),
+            NeronWidgetChat(id: "c3", title: "Идеи для отпуска", state: .idle),
+        ], updatedAt: .now)
+    }
+
     func getTimeline(in context: Context, completion: @escaping (Timeline<NeronHomeEntry>) -> Void) {
+        let key = "probe.\(context.family)"
+        let count = UserDefaults.standard.integer(forKey: key)
+        if PROBE_RELOAD {
+            UserDefaults.standard.set(count + 1, forKey: key)
+            completion(Timeline(entries: [NeronHomeEntry(date: .now, snapshot: Self.scripted(count))], policy: .after(.now.addingTimeInterval(6))))
+        } else {
+            let entries = (0..<60).map { NeronHomeEntry(date: .now.addingTimeInterval(Double($0) * 6), snapshot: Self.scripted($0)) }
+            completion(Timeline(entries: entries, policy: .atEnd))
+        }
+        if count >= 0 { return }
         Task {
             let snapshot = await NeronWidgetFeed.load()
             let minutes: Double

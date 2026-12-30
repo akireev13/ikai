@@ -71,7 +71,7 @@ command -v xcodegen >/dev/null || brew install xcodegen
 grep -o 'systemAttachmentLifetime = "[a-zA-Z]*"\|preferredScreenCaptureFormat = "[a-zA-Z]*"' "$probe"/UIProbe.xcodeproj/xcshareddata/xcschemes/UIProbe.xcscheme || true
 
 flags=(-project Akai.xcodeproj -scheme Akai -configuration Debug -clonedSourcePackagesDirPath .spm -derivedDataPath .build COMPILER_INDEX_STORE_ENABLE=NO ENABLE_DEBUG_DYLIB=NO "OTHER_LDFLAGS=\$(inherited) -Wl,-stack_size,0x100000")
-xcodebuild build "${flags[@]}" -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+xcodebuild build "${flags[@]}" -destination "generic/platform=iOS Simulator" CODE_SIGN_STYLE=Manual "CODE_SIGN_IDENTITY=-" DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= | xcbeautify --renderer github-actions
 
 device=$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
@@ -273,7 +273,7 @@ for _ in $(seq 1 60); do
 done
 kill -KILL "$server" 2>/dev/null || true
 wait "$server" || true
-find "$out" -name '*.mp4' -size +60M | while read -r film; do
+find "$out" -name '*.mp4' -size +300M | while read -r film; do
   if avconvert --preset PresetMediumQuality --source "$film" --output "${film%.mp4}-small.mp4" < /dev/null > /dev/null 2>&1 && [ -s "${film%.mp4}-small.mp4" ]; then
     rm "$film"
   fi
