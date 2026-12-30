@@ -28,6 +28,9 @@ struct AkaiApp: App {
 #if DEBUG
         DemoMode.apply()
         HubHook.apply()
+#if os(iOS)
+        HomeWidget.probe()
+#endif
 #if os(macOS)
         MacAccess.shared.applyE2E()
 #endif
