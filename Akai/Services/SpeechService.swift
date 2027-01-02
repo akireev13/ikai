@@ -12,19 +12,14 @@ import SwiftUI
 
 
 class SpeechSynthesizerDelegate: NSObject, AVSpeechSynthesizerDelegate {
-    var onSpeechFinished: (() -> Void)?
-    var onSpeechStart: (() -> Void)?
-    
+    var onSpeechFinished: ((AVSpeechUtterance) -> Void)?
+
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        onSpeechFinished?()
+        onSpeechFinished?(utterance)
     }
-    
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
-        onSpeechStart?()
-    }
-    
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didReceiveError error: Error, for utterance: AVSpeechUtterance, at characterIndex: UInt) {
-        print("Speech synthesis error: \(error)")
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        onSpeechFinished?(utterance)
     }
 }
 
@@ -32,18 +27,36 @@ class SpeechSynthesizerDelegate: NSObject, AVSpeechSynthesizerDelegate {
     static let shared = SpeechSynthesizer()
     private let synthesizer = AVSpeechSynthesizer()
     private let delegate = SpeechSynthesizerDelegate()
-    private let reader = ServerSpeechReader()
+    let reader = ServerSpeechReader()
     private var request = 0
-    
+    private var onFinished: (() -> Void)?
+    private var utterance: AVSpeechUtterance?
+    private var interruption: NSObjectProtocol?
+
     @Published var isSpeaking = false
     @Published var voices: [AVSpeechSynthesisVoice] = []
-    
+    @Published var failure: String?
+
     override init() {
         super.init()
         synthesizer.delegate = delegate
+        delegate.onSpeechFinished = { @Sendable [weak self] utterance in
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.utterance === utterance else { return }
+                    self.complete()
+                }
+            }
+        }
+#if os(iOS)
+        interruption = SpeechInterruption.observe { [weak self] in
+            guard let self, self.utterance != nil else { return }
+            self.halt()
+        }
+#endif
         fetchVoices()
     }
-    
+
     func getVoiceIdentifier(for text: String) -> String? {
         let language = text.range(of: "\\p{Cyrillic}", options: .regularExpression) != nil ? "ru" : "en"
         let stored = UserDefaults.standard.string(forKey: "voiceIdentifier")
@@ -59,21 +72,24 @@ class SpeechSynthesizerDelegate: NSObject, AVSpeechSynthesizerDelegate {
         return voices.first?.identifier
     }
     
-    var lastCancelation: (()->Void)? = {}
-    
     func speak(text: String, onFinished: @escaping () -> Void = {}) async {
-        request += 1
+        halt()
+        failure = nil
         let current = request
-        if let client = AccountStore.shared.client, await Self.serverSpeaks(client), current == request {
-            read(text, client: client, onFinished: onFinished)
+        self.onFinished = onFinished
+        guard text.contains(where: { $0.isLetter || $0.isNumber }) else {
+            complete()
+            return
+        }
+        if let client = AccountStore.shared.client, await Self.serverSpeaks(client) {
+            guard current == request else { return }
+            read(text, client: client)
             return
         }
         guard current == request else { return }
-        if reader.isActive {
-            reader.stop()
-            lastCancelation?()
+        if !speakOnDevice(text: text) {
+            fail(String(localized: "This device has no voice to read with."))
         }
-        speakOnDevice(text: text, onFinished: onFinished)
     }
 
     private static func serverSpeaks(_ client: HubClient) async -> Bool {
@@ -81,76 +97,72 @@ class SpeechSynthesizerDelegate: NSObject, AVSpeechSynthesizerDelegate {
         return SpeechCapabilities.shared.flag("hub_speech") == true && SpeechVoices.shared.available != false
     }
 
-    private func read(_ text: String, client: HubClient, onFinished: @escaping () -> Void) {
-        if reader.isActive {
-            lastCancelation?()
-        }
-        synthesizer.stopSpeaking(at: .immediate)
-        lastCancelation = onFinished
+    private func read(_ text: String, client: HubClient) {
+        let current = request
         withAnimation {
             isSpeaking = true
         }
-        reader.read(text, client: client, voice: SpeechVoices.shared.voice) { [weak self] played in
-            guard let self else { return }
-            if played || !self.speakOnDevice(text: text, onFinished: onFinished) {
-                withAnimation {
-                    self.isSpeaking = false
+        reader.read(text, client: client, voice: SpeechVoices.shared.voice) { [weak self] result in
+            guard let self, current == self.request else { return }
+            switch result {
+            case .finished:
+                self.complete()
+            case .failed(let started):
+                if !started, self.speakOnDevice(text: text) {
+                    return
                 }
-                onFinished()
+                self.fail(String(localized: "Lost connection to the server."))
             }
         }
     }
 
-    @discardableResult
-    private func speakOnDevice(text: String, onFinished: @escaping () -> Void) -> Bool {
-        guard let voiceIdentifier = getVoiceIdentifier(for: text) else {
-            print("could not find identifier")
+    private func speakOnDevice(text: String) -> Bool {
+        guard let identifier = getVoiceIdentifier(for: text), let voice = AVSpeechSynthesisVoice(identifier: identifier) else {
             return false
         }
-        
-        print("selected", voiceIdentifier)
-        
-#if os(iOS)
-        let audioSession = AVAudioSession.sharedInstance()
-        do {
-            try audioSession.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-            try audioSession.setActive(true)
-        } catch let error {
-            print("❓", error.localizedDescription)
-        }
-#endif
-        
-        lastCancelation = onFinished
-        delegate.onSpeechFinished = {
-            withAnimation {
-                self.isSpeaking = false
-            }
-            onFinished()
-        }
-        delegate.onSpeechStart = {
-            withAnimation {
-                self.isSpeaking = true
-            }
-        }
-        
+        SpeechPlaybackSession.begin()
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(identifier: voiceIdentifier)
+        utterance.voice = voice
         utterance.rate = 0.5
+        self.utterance = utterance
+        withAnimation {
+            isSpeaking = true
+        }
         synthesizer.speak(utterance)
         return true
     }
-    
-    func stopSpeaking() async {
-        request += 1
-        withAnimation {
-            isSpeaking = false
+
+    private func complete() {
+        let finished = onFinished
+        onFinished = nil
+        utterance = nil
+        if isSpeaking {
+            withAnimation {
+                isSpeaking = false
+            }
         }
-        reader.stop()
-        lastCancelation?()
-        synthesizer.stopSpeaking(at: .immediate)
+        SpeechPlaybackSession.end()
+        finished?()
     }
-    
-    
+
+    private func fail(_ message: String) {
+        failure = message
+        complete()
+    }
+
+    private func halt() {
+        request += 1
+        reader.stop()
+        utterance = nil
+        synthesizer.stopSpeaking(at: .immediate)
+        complete()
+    }
+
+    func stopSpeaking() async {
+        halt()
+    }
+
+
     func fetchVoices() {
         let voices = AVSpeechSynthesisVoice.speechVoices().sorted { (firstVoice: AVSpeechSynthesisVoice, secondVoice: AVSpeechSynthesisVoice) -> Bool in
             return firstVoice.quality.rawValue > secondVoice.quality.rawValue

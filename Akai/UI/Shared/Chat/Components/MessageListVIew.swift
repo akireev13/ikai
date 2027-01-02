@@ -220,6 +220,11 @@ struct MessageListView: View, Equatable {
                     removal: AnyTransition.opacity.combined(with: .scale(scale: 0.7, anchor: .top)))
                 )
         }
+        .alert(String(localized: "Reading aloud stopped"), isPresented: Binding(get: { speechSynthesizer.failure != nil }, set: { if !$0 { speechSynthesizer.failure = nil } }), presenting: speechSynthesizer.failure) { _ in
+            Button(String(localized: "OK"), role: .cancel) {}
+        } message: { failure in
+            Text(failure)
+        }
 #if os(iOS) || os(visionOS)
         .sheet(item: $messageSelected) { message in
             SelectTextSheet(text: text(of: message), isUser: message.isUser)
