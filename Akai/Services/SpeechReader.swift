@@ -6,7 +6,7 @@ final class ServerSpeechReader {
     static let audioFormat = "pcm"
 
     private let format = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
-    private var engine: AVAudioEngine?
+    var engine: AVAudioEngine?
     private var player: AVAudioPlayerNode?
     private var observer: NSObjectProtocol?
     private var task: Task<Void, Never>?

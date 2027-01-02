@@ -212,6 +212,9 @@ final class ChainDictation: DictationEngine, @unchecked Sendable {
 
 enum DictationPermissions {
     static func microphone() async -> Bool {
+        if GolosMic.shared.speed > 0 {
+            return true
+        }
 #if os(iOS)
         switch AVAudioApplication.shared.recordPermission {
         case .granted:

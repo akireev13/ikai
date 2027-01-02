@@ -18,6 +18,7 @@ import uuid
 import zipfile
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import voice_fake
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlsplit
 
 HEARTBEAT = 15
@@ -2297,13 +2298,13 @@ class Handler(BaseHTTPRequestHandler):
                 "jobs": False,
                 "toolsets": False,
                 "hub_files": True,
-                "hub_transcribe": False,
-                "hub_transcribe_stream": False,
+                "hub_transcribe": True,
+                "hub_transcribe_stream": True,
                 "hub_connections": True,
                 "hub_mac": True,
                 "hub_join": HUB.state.join,
-                "hub_speech": False,
-                "hub_voice_runs": False,
+                "hub_speech": True,
+                "hub_voice_runs": True,
                 "hub_login": True,
                 "hub_devices": True,
                 "hub_google_signin": False,
@@ -3526,12 +3527,16 @@ ROUTES = [
     route("POST", rf"/x/connections/{SEGMENT}/{SEGMENT}", Handler.connection_action),
     route("GET", r"/x/macs", Handler.macs),
     route("DELETE", rf"/x/macs/{SEGMENT}", Handler.connection_missing),
-    route("GET", r"/x/speech", Handler.speech),
-    route("PUT", r"/x/speech", Handler.speech),
-    route("POST", r"/x/speech/say", Handler.speech_off),
+    route("GET", r"/x/speech", voice_fake.settings),
+    route("PUT", r"/x/speech", voice_fake.settings),
+    route("POST", r"/x/speech/say", voice_fake.say),
     route("GET", rf"/x/speech/runs/{SEGMENT}", Handler.speech_off),
-    route("GET", rf"/x/speech/runs/{SEGMENT}/events", Handler.speech_off),
-    route("POST", r"/x/transcribe", Handler.transcribe),
+    route("GET", rf"/x/speech/runs/{SEGMENT}/events", voice_fake.speech_events),
+    route("GET", r"/x/transcribe/stream", voice_fake.stream),
+    route("POST", r"/x/transcribe", voice_fake.transcribe),
+    route("POST", r"/fake/voice/plan", voice_fake.control),
+    route("POST", r"/fake/voice/report", voice_fake.report),
+    route("GET", r"/fake/voice", voice_fake.state),
     route("POST", r"/x/pair", Handler.pair),
     route("POST", r"/x/auth/google", Handler.pair),
     route("POST", r"/fake/reset", Handler.fake_reset),
