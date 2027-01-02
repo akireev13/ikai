@@ -67,9 +67,9 @@ final class FileTransfer {
             }
         }
         let gate = ProgressGate()
-        observation = task.progress.observe(\.completedUnitCount) { [weak self] progress, _ in
-            let done = progress.completedUnitCount
-            let total = progress.totalUnitCount
+        observation = task.observe(\.countOfBytesReceived) { [weak self] task, _ in
+            let done = task.countOfBytesReceived
+            let total = task.countOfBytesExpectedToReceive
             guard gate.shouldReport(done: done, total: total) else { return }
             Task { @MainActor in
                 self?.update(done: done, total: total, generation: current)
@@ -102,6 +102,8 @@ final class FileTransfer {
         received = done
         if total > 0 {
             expected = total
+        } else if let size = expected, done > size {
+            expected = nil
         }
     }
 

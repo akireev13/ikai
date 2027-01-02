@@ -30,6 +30,10 @@ struct VoiceActivityDetector {
         speechRun = 0
     }
 
+    mutating func assumeSpeech() {
+        heardSpeech = true
+    }
+
     mutating func process(level: Float, duration: Double) -> Event {
         let level = level.isFinite ? max(level, -120) : -120
         recent.append((level, duration))
