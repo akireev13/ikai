@@ -15,6 +15,8 @@ final class AppleSpeechDictation: DictationEngine, @unchecked Sendable {
     private var outcome: Result<String, Error>?
     private var waiter: CheckedContinuation<String, Error>?
     private var finishing = false
+    private var progress = Date()
+    private var heardSeconds: Double = 0
 
     init?(locale: Locale) {
         guard SFSpeechRecognizer.authorizationStatus() == .authorized,
@@ -43,7 +45,10 @@ final class AppleSpeechDictation: DictationEngine, @unchecked Sendable {
     }
 
     func append(_ buffer: AVAudioPCMBuffer) {
-        let request = lock.run { outcome == nil ? self.request : nil }
+        let request: SFSpeechAudioBufferRecognitionRequest? = lock.run {
+            heardSeconds += Double(buffer.frameLength) / max(buffer.format.sampleRate, 1)
+            return outcome == nil ? self.request : nil
+        }
         request?.append(buffer)
     }
 
@@ -52,6 +57,7 @@ final class AppleSpeechDictation: DictationEngine, @unchecked Sendable {
             let transcript = result.bestTranscription.formattedString
             lock.run {
                 text = transcript
+                progress = Date()
             }
             DispatchQueue.main.async { [weak self] in
                 self?.onPartial?(transcript)
@@ -63,8 +69,13 @@ final class AppleSpeechDictation: DictationEngine, @unchecked Sendable {
         }
         if let error {
             let current = lock.run { text }
-            resolve(current.isEmpty ? .failure(error) : .success(current))
+            resolve(!current.isEmpty && Self.isSilence(error) ? .success(current) : .failure(error))
         }
+    }
+
+    private static func isSilence(_ error: Error) -> Bool {
+        let error = error as NSError
+        return error.domain == "kAFAssistantErrorDomain" && error.code == 1110
     }
 
     private func resolve(_ result: Result<String, Error>) {
@@ -87,6 +98,7 @@ final class AppleSpeechDictation: DictationEngine, @unchecked Sendable {
     func finish() async throws -> String {
         let (request, done): (SFSpeechAudioBufferRecognitionRequest?, Result<String, Error>?) = lock.run {
             finishing = true
+            progress = Date()
             return (self.request, outcome)
         }
         if let done {
@@ -94,11 +106,17 @@ final class AppleSpeechDictation: DictationEngine, @unchecked Sendable {
         }
         request?.endAudio()
         let timeout = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard let self, !Task.isCancelled else { return }
-            let (current, task) = self.lock.run { (self.text, self.task) }
-            task?.finish()
-            self.resolve(.success(current))
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard let self, !Task.isCancelled else { return }
+                let (idle, patience, current, task) = self.lock.run {
+                    (Date().timeIntervalSince(self.progress), min(3 + self.heardSeconds * 0.05, 20), self.text, self.task)
+                }
+                guard idle >= patience else { continue }
+                self.resolve(current.isEmpty ? .success("") : .failure(DictationError.unfinished))
+                task?.cancel()
+                return
+            }
         }
         defer {
             timeout.cancel()

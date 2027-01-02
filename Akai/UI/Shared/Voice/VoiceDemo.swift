@@ -11,6 +11,7 @@ final class DemoVoiceSession: VoiceScreenModel {
     private(set) var transcript: String
     private(set) var caption: String
     private(set) var errorMessage: String?
+    private(set) var isReconnecting = false
     @ObservationIgnored private var ticker: Task<Void, Never>?
 
     var isActive: Bool {
@@ -29,6 +30,10 @@ final class DemoVoiceSession: VoiceScreenModel {
             return DemoVoiceSession(phase: .speaking, caption: "Начните с Атенеума и Kiasma — они стоят рядом. Пообедайте на крытом рынке Хаканиеми, а вечером сходите в сауну Löyly: в дождь она даже лучше.")
         case "voice-muted":
             return DemoVoiceSession(phase: .listening, muted: true)
+        case "voice-reconnecting":
+            let demo = DemoVoiceSession(phase: .listening, transcript: question)
+            demo.isReconnecting = true
+            return demo
         default:
             return DemoVoiceSession(phase: .listening, transcript: question)
         }
