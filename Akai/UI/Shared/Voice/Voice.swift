@@ -22,6 +22,7 @@ protocol VoiceScreenModel: AnyObject {
     var caption: String { get }
     var errorMessage: String? { get }
     var isActive: Bool { get }
+    var isReconnecting: Bool { get }
     func toggleMute()
     func interrupt(preroll: Bool)
     func retry()
@@ -242,7 +243,10 @@ struct VoiceScreen: View {
         case .starting:
             return String(localized: "Connecting…")
         case .listening:
-            return session.isMuted ? String(localized: "Muted") : ""
+            if session.isMuted {
+                return String(localized: "Muted")
+            }
+            return session.isReconnecting ? String(localized: "Reconnecting…") : ""
         case .transcribing:
             return ""
         case .thinking, .speaking:
@@ -257,7 +261,10 @@ struct VoiceScreen: View {
         case .starting:
             return String(localized: "Connecting…")
         case .listening:
-            return session.isMuted ? String(localized: "Muted") : String(localized: "Listening…")
+            if session.isMuted {
+                return String(localized: "Muted")
+            }
+            return session.isReconnecting ? String(localized: "Reconnecting…") : String(localized: "Listening…")
         case .transcribing:
             return String(localized: "Transcribing…")
         case .thinking:

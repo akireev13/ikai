@@ -3,7 +3,8 @@ import AVFoundation
 
 final class ServerBatchDictation: DictationEngine, @unchecked Sendable {
     static let sampleRate = 16000
-    static let longest = sampleRate * 2 * 60 * 12
+    static let longestMinutes = 12
+    static let longest = sampleRate * 2 * 60 * longestMinutes
 
     let kind = DictationEngineKind.serverBatch
     var onPartial: ((String) -> Void)?
