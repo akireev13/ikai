@@ -259,10 +259,8 @@ struct ChatMessageView: View {
                 actionButton("speaker.wave.2", size: 16.5, help: "Read Aloud") {
                     Task {
                         await speechSynthesizer.stopSpeaking()
+                        isSpeaking = true
                         await speechSynthesizer.speak(text: SpeechText.plain(content), onFinished: { isSpeaking = false })
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            isSpeaking = true
-                        }
                     }
                 }
             }

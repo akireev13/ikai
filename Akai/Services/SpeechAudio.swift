@@ -19,7 +19,6 @@ final class SpeechAudioIO: @unchecked Sendable {
     let playback: Bool
     var onLevel: ((Float, Double) -> Void)?
     var onOutputLevel: ((Float) -> Void)?
-    var onRestart: (() -> Void)?
     var onFailure: ((Error) -> Void)?
 
     private let engine = AVAudioEngine()
@@ -32,8 +31,10 @@ final class SpeechAudioIO: @unchecked Sendable {
     private var converter: AVAudioConverter?
     private var outputConverters: [String: AVAudioConverter] = [:]
     private var generation = 0
+    private var playing = SpeechPlaybackQueue()
     private var observers: [NSObjectProtocol] = []
     private var attached = false
+    private var sessionActive = false
     private(set) var isRunning = false
 
     var isEngineRunning: Bool {
@@ -61,6 +62,7 @@ final class SpeechAudioIO: @unchecked Sendable {
             try session.setCategory(.playAndRecord, mode: .measurement, options: [.duckOthers, .defaultToSpeaker])
         }
         try session.setActive(true, options: .notifyOthersOnDeactivation)
+        sessionActive = true
 #endif
         try startEngine()
         if observers.isEmpty {
@@ -125,6 +127,7 @@ final class SpeechAudioIO: @unchecked Sendable {
 
     func restart() {
         guard isRunning else { return }
+        let stopped = SpeechPlaybackQueue.now
         lock.run {
             generation += 1
         }
@@ -135,23 +138,33 @@ final class SpeechAudioIO: @unchecked Sendable {
             onFailure?(error)
             return
         }
-        onRestart?()
+        let (entries, current) = lock.run {
+            (playing.resume(stoppedAt: stopped, at: SpeechPlaybackQueue.now), generation)
+        }
+        for entry in entries {
+            schedule(entry.buffer, id: entry.id, generation: current)
+        }
     }
 
     func stop() {
-        guard isRunning else { return }
-        lock.run {
-            consumer = nil
-            preroll = []
-            prerollFrames = 0
-            generation += 1
-        }
-        stopEngine()
-        if voiceProcessing {
-            try? engine.inputNode.setVoiceProcessingEnabled(false)
+        if isRunning {
+            lock.run {
+                consumer = nil
+                preroll = []
+                prerollFrames = 0
+                generation += 1
+                playing.removeAll()
+            }
+            stopEngine()
+            if voiceProcessing {
+                try? engine.inputNode.setVoiceProcessingEnabled(false)
+            }
         }
 #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if sessionActive {
+            sessionActive = false
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
 #endif
     }
 
@@ -213,17 +226,32 @@ final class SpeechAudioIO: @unchecked Sendable {
     }
 
     func play(_ buffer: AVAudioPCMBuffer, completion: @escaping () -> Void) {
-        guard playback, isRunning, engine.isRunning, let output = convertPlayback(buffer) else {
+        guard playback, isRunning, let output = convertPlayback(buffer) else {
             DispatchQueue.main.async(execute: completion)
             return
         }
-        let scheduled = lock.run { generation }
+        let running = engine.isRunning
+        let (id, current) = lock.run {
+            (playing.add(output, at: running ? SpeechPlaybackQueue.now : nil, completion: completion), generation)
+        }
+        if running {
+            schedule(output, id: id, generation: current)
+        }
+    }
+
+    private func schedule(_ buffer: AVAudioPCMBuffer, id: Int, generation scheduled: Int) {
         if !player.isPlaying {
             player.play()
         }
-        player.scheduleBuffer(output, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            guard let self, self.lock.run({ self.generation }) == scheduled else { return }
-            DispatchQueue.main.async(execute: completion)
+        player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            guard let self else { return }
+            let completion: (() -> Void)? = self.lock.run {
+                guard self.generation == scheduled else { return nil }
+                return self.playing.played(id, at: SpeechPlaybackQueue.now)
+            }
+            if let completion {
+                DispatchQueue.main.async(execute: completion)
+            }
         }
     }
 
@@ -231,6 +259,7 @@ final class SpeechAudioIO: @unchecked Sendable {
         guard playback else { return }
         let converters: [AVAudioConverter] = lock.run {
             generation += 1
+            playing.removeAll()
             return Array(outputConverters.values)
         }
         player.stop()
@@ -304,6 +333,26 @@ final class SpeechAudioIO: @unchecked Sendable {
     static func data(of buffer: AVAudioPCMBuffer) -> Data {
         guard let samples = buffer.int16ChannelData else { return Data() }
         return Data(bytes: samples[0], count: Int(buffer.frameLength) * MemoryLayout<Int16>.size)
+    }
+
+    static func buffers(from data: Data) -> [AVAudioPCMBuffer] {
+        var result: [AVAudioPCMBuffer] = []
+        let frameBytes = 3200
+        var offset = data.startIndex
+        while offset < data.endIndex {
+            let end = min(offset + frameBytes, data.endIndex)
+            let frames = (end - offset) / 2
+            guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: captureFormat, frameCapacity: AVAudioFrameCount(frames)), let target = buffer.int16ChannelData else { break }
+            data[offset..<offset + frames * 2].withUnsafeBytes { raw in
+                if let base = raw.baseAddress {
+                    memcpy(target[0], base, frames * 2)
+                }
+            }
+            buffer.frameLength = AVAudioFrameCount(frames)
+            result.append(buffer)
+            offset = end
+        }
+        return result
     }
 }
 
