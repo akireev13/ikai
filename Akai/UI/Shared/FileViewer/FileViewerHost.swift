@@ -81,6 +81,11 @@ struct FileViewerHost: ViewModifier {
             .onChange(of: resetKey) { _, _ in
                 presenter.reset()
             }
+            .task {
+                guard let text = UserDefaults.standard.string(forKey: "AkaiFileProbe"), let url = URL(string: text) else { return }
+                try? await Task.sleep(for: .seconds(2))
+                presenter.open(ChatAttachment(name: "Пробный файл.html", mime: "text/html", size: 4_404_019, url: url))
+            }
     }
 
 #if os(macOS)

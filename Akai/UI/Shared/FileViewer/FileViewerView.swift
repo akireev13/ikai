@@ -321,11 +321,14 @@ struct FileDownloadCard: View {
     var transfer: FileTransfer
 
     private var progressText: String {
+        guard transfer.received > 0 else {
+            return String(localized: "Downloading…")
+        }
         let done = FileKind.sizeText(transfer.received)
         if let expected = transfer.expected, expected > 0 {
             return String(localized: "\(done) of \(FileKind.sizeText(expected))")
         }
-        return transfer.received > 0 ? done : String(localized: "Downloading…")
+        return done
     }
 
     var body: some View {
