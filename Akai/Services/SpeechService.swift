@@ -32,7 +32,7 @@ class SpeechSynthesizerDelegate: NSObject, AVSpeechSynthesizerDelegate {
     static let shared = SpeechSynthesizer()
     private let synthesizer = AVSpeechSynthesizer()
     private let delegate = SpeechSynthesizerDelegate()
-    private let reader = ServerSpeechReader()
+    let reader = ServerSpeechReader()
     private var request = 0
     
     @Published var isSpeaking = false

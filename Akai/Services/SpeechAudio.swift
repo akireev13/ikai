@@ -11,7 +11,7 @@ final class SpeechLock: @unchecked Sendable {
     }
 }
 
-final class SpeechAudioIO: @unchecked Sendable {
+final class RealSpeechAudioIO: @unchecked Sendable {
     static let captureFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
     static let playbackFormat = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
 
