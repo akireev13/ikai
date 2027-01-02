@@ -33,6 +33,11 @@ final class SpeechRecognizer: ObservableObject {
     private var finishing: Task<Void, Never>?
     private var activity = VoiceActivityDetector()
     private var onUpdate: ((String) -> Void)?
+    private var recordedSeconds: Double = 0
+    private var unrecognised: Data?
+    private var interruption: NSObjectProtocol?
+
+    private static let longest = Double(ServerBatchDictation.longestMinutes * 60 - 1)
 
     var isActive: Bool {
         state != .idle
@@ -46,6 +51,8 @@ final class SpeechRecognizer: ObservableObject {
         guard state == .idle else { return false }
         state = .starting
         transcript = ""
+        recordedSeconds = 0
+        unrecognised = nil
         self.onUpdate = onUpdate
         var made: DictationEngine?
         var opened: SpeechAudioIO?
@@ -84,10 +91,16 @@ final class SpeechRecognizer: ObservableObject {
             io.attach({ @Sendable buffer in
                 engine.append(buffer)
             }, preroll: false)
+            SpeechPlaybackSession.taken()
             try io.start()
             self.engine = engine
             self.io = io
             state = .recording
+#if os(iOS)
+            interruption = SpeechInterruption.observe { [weak self] in
+                self?.stop(.interrupted)
+            }
+#endif
             return true
         } catch {
             made?.cancel()
@@ -104,10 +117,15 @@ final class SpeechRecognizer: ObservableObject {
         if activity.process(level: level, duration: duration) == .started {
             engine?.noteSpeech()
         }
+        recordedSeconds += duration
+        if recordedSeconds >= Self.longest {
+            stop(.limit)
+        }
     }
 
     private func ended(_ result: Result<String, Error>) {
         guard state == .recording else { return }
+        stopAudio()
         switch result {
         case .success(let text):
             if !text.isEmpty {
@@ -116,21 +134,18 @@ final class SpeechRecognizer: ObservableObject {
             }
         case .failure(let error):
             if !(error is CancellationError) {
-                show(error)
+                show(error, recorded: engine?.recorded)
             }
         }
-        stopAudio()
         engine = nil
         state = .idle
     }
 
     private func audioFailed(_ error: Error) {
-        guard state == .recording else { return }
-        cancel()
-        show(error)
+        stop(.microphone)
     }
 
-    func stop() {
+    func stop(_ reason: DictationStop? = nil) {
         guard state == .recording, let engine else {
             if state == .starting {
                 state = .idle
@@ -138,8 +153,13 @@ final class SpeechRecognizer: ObservableObject {
             return
         }
         stopAudio()
+        transcribe(engine, reason: reason)
+    }
+
+    private func transcribe(_ engine: DictationEngine, reason: DictationStop? = nil) {
         state = .transcribing
         finishing = Task { [weak self] in
+            var problem: Error?
             do {
                 let text = try await engine.finish()
                 guard let self, !Task.isCancelled else { return }
@@ -147,18 +167,42 @@ final class SpeechRecognizer: ObservableObject {
                     self.transcript = text
                     self.onUpdate?(text)
                 }
-            } catch is CancellationError {
             } catch {
-                self?.show(error)
+                problem = error
             }
             guard let self, !Task.isCancelled else { return }
             self.engine = nil
             self.finishing = nil
             self.state = .idle
+            if let problem, !(problem is CancellationError) {
+                self.show(problem, recorded: engine.recorded)
+            } else if let reason {
+                self.failure = DictationFailure(reason)
+            }
         }
     }
 
+    func retry() {
+        guard state == .idle, let recorded = unrecognised else { return }
+        unrecognised = nil
+        do {
+            let engine = try DictationEngines.make(speechAuthorized: DictationEngines.speechAuthorized, allowStreaming: false)
+            try engine.start()
+            engine.append(recorded: recorded)
+            engine.noteSpeech()
+            self.engine = engine
+            transcribe(engine)
+        } catch {
+            show(error, recorded: recorded)
+        }
+    }
+
+    func discard() {
+        unrecognised = nil
+    }
+
     func cancel() {
+        unrecognised = nil
         finishing?.cancel()
         finishing = nil
         engine?.cancel()
@@ -168,18 +212,33 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     private func stopAudio() {
+        if let interruption {
+            NotificationCenter.default.removeObserver(interruption)
+        }
+        interruption = nil
         io?.detach()
         io?.stop()
         io = nil
         level = 0
     }
 
-    private func show(_ error: Error) {
+    private func show(_ error: Error, recorded: Data? = nil) {
         if case DictationError.nothingRecognised = error {
             return
         }
-        failure = DictationFailure(error)
+        if let recorded, recorded.count >= ServerBatchDictation.sampleRate {
+            unrecognised = recorded
+            failure = DictationFailure(error, partial: !transcript.isEmpty)
+        } else {
+            failure = DictationFailure(error)
+        }
     }
+}
+
+enum DictationStop {
+    case interrupted
+    case microphone
+    case limit
 }
 
 struct DictationFailure: Identifiable, Equatable {
@@ -192,6 +251,33 @@ struct DictationFailure: Identifiable, Equatable {
     let title: String
     let message: String
     let setting: Setting?
+    var canRetry = false
+
+    init(_ reason: DictationStop) {
+        title = String(localized: "Recording stopped")
+        setting = nil
+        switch reason {
+        case .interrupted:
+            message = String(localized: "A call or another app took the microphone. To continue, start dictation again.")
+        case .microphone:
+            message = String(localized: "The microphone stopped working. To continue, start dictation again.")
+        case .limit:
+            message = String(localized: "One dictation can last up to \(ServerBatchDictation.longestMinutes) minutes. To continue, start dictation again.")
+        }
+    }
+
+    init(_ error: Error, partial: Bool) {
+        title = partial ? String(localized: "Not everything was transcribed") : String(localized: "Could not transcribe")
+        let cause: Error
+        if case HubError.server(_, let code, _) = error, code != "too_large" {
+            cause = StreamingDictationError.server("recognition_failed")
+        } else {
+            cause = error
+        }
+        message = cause.localizedDescription + "\n" + String(localized: "The recording is kept, you can try again.")
+        setting = nil
+        canRetry = true
+    }
 
     init(_ error: Error) {
         switch error {

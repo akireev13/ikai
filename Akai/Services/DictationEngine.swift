@@ -13,6 +13,7 @@ enum DictationError: LocalizedError {
     case noMicrophone
     case unavailable
     case nothingRecognised
+    case unfinished
 
     var errorDescription: String? {
         switch self {
@@ -32,6 +33,8 @@ enum DictationError: LocalizedError {
 #endif
         case .nothingRecognised:
             return String(localized: "Could not make out any words.")
+        case .unfinished:
+            return String(localized: "Speech recognition stopped before the end.")
         }
     }
 }
@@ -40,6 +43,7 @@ protocol DictationEngine: AnyObject {
     var kind: DictationEngineKind { get }
     var onPartial: ((String) -> Void)? { get set }
     var onEnded: ((Result<String, Error>) -> Void)? { get set }
+    var recorded: Data { get }
     func start() throws
     func append(_ buffer: AVAudioPCMBuffer)
     func noteSpeech()
@@ -48,7 +52,17 @@ protocol DictationEngine: AnyObject {
 }
 
 extension DictationEngine {
+    var recorded: Data {
+        Data()
+    }
+
     func noteSpeech() {}
+
+    func append(recorded data: Data) {
+        for buffer in SpeechAudioIO.buffers(from: data) {
+            append(buffer)
+        }
+    }
 }
 
 final class ChainDictation: DictationEngine, @unchecked Sendable {
@@ -78,6 +92,10 @@ final class ChainDictation: DictationEngine, @unchecked Sendable {
 
     var kind: DictationEngineKind {
         lock.run { current.kind }
+    }
+
+    var recorded: Data {
+        lock.run { recording }
     }
 
     func start() throws {
@@ -130,35 +148,13 @@ final class ChainDictation: DictationEngine, @unchecked Sendable {
                 let old = current
                 current = engine
                 if replay {
-                    for buffer in Self.buffers(from: recording) {
-                        engine.append(buffer)
-                    }
+                    engine.append(recorded: recording)
                 }
                 return old
             }
             old.cancel()
             return true
         }
-    }
-
-    private static func buffers(from data: Data) -> [AVAudioPCMBuffer] {
-        var result: [AVAudioPCMBuffer] = []
-        let frameBytes = 3200
-        var offset = data.startIndex
-        while offset < data.endIndex {
-            let end = min(offset + frameBytes, data.endIndex)
-            let frames = (end - offset) / 2
-            guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: SpeechAudioIO.captureFormat, frameCapacity: AVAudioFrameCount(frames)), let target = buffer.int16ChannelData else { break }
-            data[offset..<offset + frames * 2].withUnsafeBytes { raw in
-                if let base = raw.baseAddress {
-                    memcpy(target[0], base, frames * 2)
-                }
-            }
-            buffer.frameLength = AVAudioFrameCount(frames)
-            result.append(buffer)
-            offset = end
-        }
-        return result
     }
 
     func append(_ buffer: AVAudioPCMBuffer) {
@@ -267,6 +263,10 @@ enum DictationEngines {
         AccountStore.shared.client != nil && DictationRecognition.current != .device && SpeechCapabilities.shared.flag("hub_transcribe_stream") == true
     }
 
+    static var speechAuthorized: Bool {
+        SFSpeechRecognizer.authorizationStatus() == .authorized
+    }
+
     static func prepare() async throws -> Bool {
         guard await DictationPermissions.microphone() else {
             throw DictationError.microphoneDenied
@@ -277,7 +277,7 @@ enum DictationEngines {
             return await DictationPermissions.speech()
         case .automatic, .server:
             if streamingAvailable || (DictationRecognition.current == .server && serverAvailable) {
-                return SFSpeechRecognizer.authorizationStatus() == .authorized
+                return speechAuthorized
             }
             return await DictationPermissions.speech()
         }
@@ -317,6 +317,6 @@ enum DictationEngines {
 
     static func makeStream(pause: Int) -> ServerStreamingDictation? {
         guard streamingAvailable, let client = AccountStore.shared.client else { return nil }
-        return ServerStreamingDictation(client: client, pause: pause)
+        return ServerStreamingDictation(client: client, pause: pause, watched: true)
     }
 }

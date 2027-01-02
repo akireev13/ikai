@@ -102,6 +102,15 @@ struct DictationLeading<Content: View>: View {
                     failure.openSettings()
                 }
                 Button(String(localized: "Cancel"), role: .cancel) {}
+            } else if failure.canRetry {
+                Button(String(localized: "Try again")) {
+                    Task {
+                        speechRecognizer.retry()
+                    }
+                }
+                Button(String(localized: "Cancel"), role: .cancel) {
+                    speechRecognizer.discard()
+                }
             } else {
                 Button(String(localized: "OK"), role: .cancel) {}
             }

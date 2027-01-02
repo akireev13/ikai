@@ -4,14 +4,24 @@ import Security
 enum Keychain {
     static let service = "dev.kireyeu.ikai"
 
-    static func data(for account: String) -> Data? {
-        let query: [String: Any] = [
+#if os(iOS)
+    private static let access = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+#else
+    private static let access = kSecAttrAccessibleAfterFirstUnlock
+#endif
+
+    private static func entry(_ account: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
         ]
+    }
+
+    static func data(for account: String) -> Data? {
+        var query = entry(account)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &item)
         guard status == errSecSuccess else { return nil }
@@ -20,18 +30,29 @@ enum Keychain {
 
     @discardableResult
     static func set(_ data: Data?, for account: String) -> Bool {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        SecItemDelete(query as CFDictionary)
-        guard let data else { return true }
-        var attributes = query
-        attributes[kSecValueData as String] = data
-        attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
+        let query = entry(account)
+        guard let data else {
+            let status = SecItemDelete(query as CFDictionary)
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        var changes: [String: Any] = [kSecValueData as String: data]
+#if os(iOS)
+        changes[kSecAttrAccessible as String] = access
+#endif
+        let status = SecItemUpdate(query as CFDictionary, changes as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
+        var fresh = query
+        fresh[kSecValueData as String] = data
+        fresh[kSecAttrAccessible as String] = access
+        return SecItemAdd(fresh as CFDictionary, nil) == errSecSuccess
     }
+
+#if os(iOS)
+    static func keepOnThisDevice(_ account: String) -> Bool {
+        let status = SecItemUpdate(entry(account) as CFDictionary, [kSecAttrAccessible as String: access] as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
+    }
+#endif
 }
 
 enum CredentialStore {

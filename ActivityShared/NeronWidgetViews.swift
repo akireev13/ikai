@@ -49,9 +49,12 @@ struct NeronWidgetBackground: View {
         Rectangle()
             .fill(style.background)
             .overlay {
-                if let state {
-                    NeronWidgetGlow(state: state, style: style, shape: ContainerRelativeShape(), line: 3)
+                ZStack {
+                    if let state {
+                        NeronWidgetGlow(state: state, style: style, shape: ContainerRelativeShape(), line: 3)
+                    }
                 }
+                .animation(NeronWidgetMood(state).reveal, value: state)
             }
     }
 }
@@ -87,18 +90,18 @@ struct NeronWidgetGlow<Outline: InsettableShape>: View {
     }
 }
 
-enum NeronWidgetMood {
+enum NeronWidgetMood: String, Codable {
     case calm
     case thinking
     case waiting
     case done
 
     init(_ snapshot: NeronWidgetSnapshot) {
-        guard snapshot.status == .ready else {
-            self = .calm
-            return
-        }
-        switch snapshot.lead?.state {
+        self.init(snapshot.status == .ready ? snapshot.lead?.state : nil)
+    }
+
+    init(_ state: NeronWidgetChat.State?) {
+        switch state {
         case .waiting:
             self = .waiting
         case .thinking, .background:
@@ -108,6 +111,68 @@ enum NeronWidgetMood {
         case .idle, nil:
             self = .calm
         }
+    }
+
+    var lit: Bool {
+        self == .waiting || self == .done
+    }
+
+    var reveal: Animation {
+        lit ? .easeOut(duration: 0.5).delay(0.95) : .default
+    }
+}
+
+struct NeronWidgetSweep: View {
+    let mood: NeronWidgetMood
+    let size: CGFloat
+    let dark: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        ZStack {
+            LinearGradient(stops: Self.stops(dark: dark), startPoint: .top, endPoint: .bottom)
+                .frame(width: size, height: size * 0.9)
+                .offset(y: size)
+                .id(mood)
+                .transition(mood.lit && !still ? .asymmetric(insertion: .offset(y: size * -2), removal: .identity) : .identity)
+                .animation(.easeInOut(duration: 1.6), value: mood)
+        }
+        .frame(width: size, height: size)
+        .mask {
+            ZStack {
+                EllipticalGradient(stops: Self.halo, center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                    .frame(width: size * 0.8, height: size * 1.08)
+                    .offset(y: size * -0.01)
+                Canvas { context, canvas in
+                    NeronWidgetFace.fit(&context, canvas)
+                    for line in NeronFace.lines {
+                        context.fill(line, with: .color(.white))
+                    }
+                }
+                .frame(width: size, height: size)
+            }
+            .frame(width: size, height: size)
+        }
+    }
+
+    private static let halo: [Gradient.Stop] = [
+        Gradient.Stop(color: .white.opacity(0.5), location: 0),
+        Gradient.Stop(color: .white.opacity(0.4), location: 0.45),
+        Gradient.Stop(color: .white.opacity(0.15), location: 0.75),
+        Gradient.Stop(color: .white.opacity(0), location: 1),
+    ]
+
+    private static func stops(dark: Bool) -> [Gradient.Stop] {
+        let edge = NeronFace.gold(dark: dark)
+        let core = NeronFace.color(dark ? 0xFFE7AE : 0xD9AE62)
+        let side = dark ? 0.75 : 0.7
+        return [
+            Gradient.Stop(color: edge.opacity(0), location: 0),
+            Gradient.Stop(color: edge.opacity(side), location: 0.3),
+            Gradient.Stop(color: core, location: 0.5),
+            Gradient.Stop(color: edge.opacity(side), location: 0.7),
+            Gradient.Stop(color: edge.opacity(0), location: 1),
+        ]
     }
 }
 
@@ -138,34 +203,33 @@ struct NeronWidgetFace: View {
                 }
                 .widgetAccentable()
             }
-            if let color = bubble(dark: dark) {
-                Canvas { context, canvas in
-                    Self.fit(&context, canvas)
-                    NeronFace.bubble(&context, color: color)
-                }
+            NeronWidgetSweep(mood: mood, size: size, dark: dark)
                 .widgetAccentable()
-                Canvas { context, canvas in
-                    Self.fit(&context, canvas)
-                    NeronFace.bubbleMark(&context, check: mood == .done)
-                }
-            }
+            bubble(.waiting, color: NeronFace.gold(dark: dark))
+            bubble(.done, color: NeronFace.green(dark: dark))
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
-    private func bubble(dark: Bool) -> Color? {
-        switch mood {
-        case .calm, .thinking:
-            return nil
-        case .waiting:
-            return NeronFace.gold(dark: dark)
-        case .done:
-            return NeronFace.green(dark: dark)
+    private func bubble(_ target: NeronWidgetMood, color: Color) -> some View {
+        ZStack {
+            Canvas { context, canvas in
+                Self.fit(&context, canvas)
+                NeronFace.bubble(&context, color: color)
+            }
+            .widgetAccentable()
+            Canvas { context, canvas in
+                Self.fit(&context, canvas)
+                NeronFace.bubbleMark(&context, check: target == .done)
+            }
         }
+        .frame(width: size, height: size)
+        .opacity(mood == target ? 1 : 0)
+        .animation(mood.reveal, value: mood)
     }
 
-    private static func fit(_ context: inout GraphicsContext, _ canvas: CGSize) {
+    static func fit(_ context: inout GraphicsContext, _ canvas: CGSize) {
         let scale = canvas.width / NeronFace.box.width
         context.scaleBy(x: scale, y: scale)
         context.translateBy(x: -NeronFace.box.minX, y: -NeronFace.box.minY)
@@ -212,28 +276,28 @@ struct NeronWidgetSummary: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
+        .animation(NeronWidgetMood(snapshot).reveal, value: NeronWidgetMood(snapshot))
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private var headline: some View {
+    private var headline: Text {
         switch snapshot.status {
         case .signedOut:
-            Text("Neron", tableName: "Activity")
+            return Text("Neron", tableName: "Activity")
         case .offline:
-            Text("No connection", tableName: "Activity")
+            return Text("No connection", tableName: "Activity")
         case .ready:
             switch snapshot.lead?.state {
             case .waiting:
-                Text("Waiting for you", tableName: "Activity")
+                return Text("Waiting for you", tableName: "Activity")
             case .thinking:
-                Text("Thinking…", tableName: "Activity")
+                return Text("Thinking…", tableName: "Activity")
             case .background:
-                Text("In background…", tableName: "Activity")
+                return Text("In background…", tableName: "Activity")
             case .unread:
-                Text("Done", tableName: "Activity")
+                return Text("Done", tableName: "Activity")
             case .idle, nil:
-                Text("All read", tableName: "Activity")
+                return Text("All read", tableName: "Activity")
             }
         }
     }
@@ -284,10 +348,11 @@ struct NeronWidgetSmall: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) {
-            if !snapshot.unread.isEmpty {
-                NeronWidgetCount(count: snapshot.unread.count, style: style)
-                    .offset(x: showsDetail ? 2 : 8, y: showsDetail ? -2 : -6)
-            }
+            NeronWidgetCount(count: max(snapshot.unread.count, 1), style: style)
+                .opacity(snapshot.unread.isEmpty ? 0 : 1)
+                .animation(NeronWidgetMood(snapshot).reveal, value: NeronWidgetMood(snapshot))
+                .accessibilityHidden(snapshot.unread.isEmpty)
+                .offset(x: showsDetail ? 2 : 8, y: showsDetail ? -2 : -6)
         }
     }
 }

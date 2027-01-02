@@ -183,7 +183,7 @@ struct MacAccessView: View {
 
                         Text(commandsSubtitle)
                             .appFont(size: 12)
-                            .foregroundStyle(access.full && access.helperState != .ready ? Palette.danger : Palette.secondaryText)
+                            .foregroundStyle(access.full && !access.helperState.works ? Palette.danger : Palette.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -192,11 +192,12 @@ struct MacAccessView: View {
 
             if access.full && access.helperState != .ready {
                 HStack {
-                    Text(access.helperState == .outdated ? "The helper needs an update." : "The helper is missing.")
+                    Text(helperNote)
                         .appFont(size: 13)
                         .foregroundStyle(Color(.label))
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer()
-                    Button("Install Helper…") {
+                    Button(access.helperState == .missing ? "Install Helper…" : "Update Helper…") {
                         access.setFull(true)
                     }
                 }
@@ -220,12 +221,23 @@ struct MacAccessView: View {
             return "Simple commands only, inside the sandbox"
         }
         switch access.helperState {
-        case .ready:
+        case .ready, .older:
             return "Builds, git and scripts work"
         case .outdated:
             return "The helper needs an update"
         case .missing:
             return "The helper is missing"
+        }
+    }
+
+    private var helperNote: LocalizedStringKey {
+        switch access.helperState {
+        case .older:
+            return "A new version of the helper is ready: it also stops what a command leaves running in the background."
+        case .outdated:
+            return "The helper needs an update."
+        case .missing, .ready:
+            return "The helper is missing."
         }
     }
 

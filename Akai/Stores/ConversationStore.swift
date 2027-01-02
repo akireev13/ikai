@@ -400,10 +400,11 @@ final class ConversationStore {
             }
             ChatCache.saveConversations(sorted)
             if let selected = selectedConversation, !reloading.contains(selected.id), selected.runs.contains(where: { ref in !isFollowing(ref.runID) }) {
+                var fresh: HubSession?
                 if !hasLiveRuns(selected.id) {
-                    await reloadMessages(selected.id)
+                    fresh = await reloadMessages(selected.id, joining: true)
                 }
-                await attach(selected.id)
+                await attach(selected.id, known: fresh)
             } else if visible, let selected = selectedConversation, selected.unread, !reloading.contains(selected.id), !hasLiveRuns(selected.id) {
                 update(selected.id, save: false) { $0.unread = false }
                 reloading.insert(selected.id)
@@ -455,10 +456,28 @@ final class ConversationStore {
         }
         detachUnseen(conversation.id)
         messages = ChatCache.loadMessages(conversation.id)
-        reloading.insert(conversation.id)
-        await reloadMessages(conversation.id)
-        reloading.remove(conversation.id)
-        await attach(conversation.id)
+        await reopen(conversation.id)
+    }
+
+    private func reopen(_ sessionID: String) async {
+        reloading.insert(sessionID)
+        let running = selectedConversation?.runs.isEmpty == false
+        let fresh = await reloadMessages(sessionID, joining: running || !messages.isEmpty)
+        reloading.remove(sessionID)
+        await attach(sessionID, known: fresh)
+    }
+
+    private static func session(_ sessionID: String, from client: HubClient) async -> HubSession? {
+        await withTaskGroup(of: HubSession?.self) { group in
+            group.addTask { try? await client.session(sessionID) }
+            group.addTask {
+                try? await Task.sleep(for: .milliseconds(700))
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
     }
 
     func scrollMark(for key: String) -> ChatScrollMark? {
@@ -481,16 +500,19 @@ final class ConversationStore {
         stash[key] = messages
     }
 
-    func reloadMessages(_ sessionID: String) async {
-        guard let client else { return }
+    @discardableResult
+    func reloadMessages(_ sessionID: String, joining: Bool = false) async -> HubSession? {
+        guard let client else { return nil }
         isLoadingMessages = messages.isEmpty
         defer { isLoadingMessages = false }
         do {
             let rows = try await client.messages(sessionID)
-            guard selectedConversation?.id == sessionID, !hasLiveRuns(sessionID) else { return }
+            let fresh = joining ? await Self.session(sessionID, from: client) : nil
+            guard selectedConversation?.id == sessionID, !hasLiveRuns(sessionID) else { return fresh }
             let mapped = ConversationStore.carryLinks(from: messages, into: ConversationStore.carryPrompts(from: messages, into: ConversationStore.map(rows)))
             messages = mapped
             ChatCache.saveMessages(mapped, for: sessionID)
+            return fresh
         } catch {
             if case HubError.server(let status, _, _) = error, status == 404 {
                 conversations.removeAll { $0.id == sessionID }
@@ -500,15 +522,19 @@ final class ConversationStore {
                     messages = []
                 }
                 dropDrafts([sessionID])
-                return
+                return nil
             }
             account.handle(error)
+            return nil
         }
     }
 
-    func attach(_ sessionID: String, adding extra: HubRunRef? = nil) async {
+    func attach(_ sessionID: String, adding extra: HubRunRef? = nil, known: HubSession? = nil) async {
         guard let client, currentKey == sessionID else { return }
-        let fresh = try? await client.session(sessionID)
+        var fresh = known
+        if fresh == nil {
+            fresh = try? await client.session(sessionID)
+        }
         guard currentKey == sessionID else { return }
         var refs = fresh?.runs ?? selectedConversation?.runs ?? []
         if let extra, !refs.contains(where: { $0.runID == extra.runID }), !messages.contains(where: { $0.runID == extra.runID }) {
@@ -2051,10 +2077,7 @@ final class ConversationStore {
         if let selected = selectedConversation, !hasLiveRuns(selected.id) {
             let id = selected.id
             Task {
-                reloading.insert(id)
-                await reloadMessages(id)
-                reloading.remove(id)
-                await attach(id)
+                await reopen(id)
             }
         }
     }

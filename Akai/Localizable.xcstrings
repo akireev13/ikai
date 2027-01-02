@@ -235,6 +235,16 @@
         }
       }
     },
+    "A new version of the helper is ready: it also stops what a command leaves running in the background.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Есть новая версия помощника: она ещё и останавливает то, что команда оставила работать в фоне."
+          }
+        }
+      }
+    },
     "A project keeps its own instructions, skills, files and Mac folders. Every chat you start in it works with them.": {
       "localizations": {
         "ru": {
@@ -1903,6 +1913,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Диктовка началась на другом устройстве."
+          }
+        }
+      }
+    },
+    "Speech recognition stopped before the end.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Распознавание остановилось раньше времени."
+          }
+        }
+      }
+    },
+    "This device has no voice to read with.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом устройстве нет голоса для чтения вслух."
+          }
+        }
+      }
+    },
+    "Reading aloud stopped": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение вслух прервалось"
+          }
+        }
+      }
+    },
+    "Recording stopped": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись остановлена"
+          }
+        }
+      }
+    },
+    "A call or another app took the microphone. To continue, start dictation again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Микрофон занял звонок или другое приложение. Чтобы продолжить, начните диктовку снова."
+          }
+        }
+      }
+    },
+    "The microphone stopped working. To continue, start dictation again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Микрофон перестал работать. Чтобы продолжить, начните диктовку снова."
+          }
+        }
+      }
+    },
+    "One dictation can last up to %lld minutes. To continue, start dictation again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна диктовка длится не больше %lld минут. Чтобы продолжить, начните диктовку снова."
+          }
+        }
+      }
+    },
+    "Not everything was transcribed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Распознано не всё"
+          }
+        }
+      }
+    },
+    "The recording is kept, you can try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запись сохранена, можно попробовать снова."
+          }
+        }
+      }
+    },
+    "Reconnecting…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищу связь…"
           }
         }
       }
@@ -5839,6 +5949,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не больше 500 символов."
+          }
+        }
+      }
+    },
+    "Update Helper…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить помощника…"
           }
         }
       }
